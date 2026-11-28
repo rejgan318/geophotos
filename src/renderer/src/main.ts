@@ -3,7 +3,7 @@ import { clipboardText, parseCoords } from '@shared/coords-parse'
 import { photoCounts, photosAt } from '@shared/edits'
 import { formatDuration } from '@shared/duration'
 import { makeTranslate } from '@shared/i18n'
-import type { MapMode, StripPosition, ViewMode } from '@shared/ipc'
+import type { MapMode, StripPosition, TrackForMap, ViewMode } from '@shared/ipc'
 import type { Address, FolderData, LatLon } from '@shared/photo'
 import type { UpdateState } from '@shared/updates'
 import { setDateLocale, statusParts } from './describe'
@@ -274,8 +274,17 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
    */
   const showHint = (): void => {
     const p = sel.current === null ? undefined : folder?.photos[sel.current]
-    const place = p && !p.track && !p.coords ? placeOnTracks(p, tracks.zoned()) : null
+    const zoned = tracks.zoned()
+    const place = p && !p.track && !p.coords ? placeOnTracks(p, zoned) : null
     tracks.showHint(place?.at ?? null)
+    // The other selected photos without coordinates: small rings where they would go.
+    tracks.showSelectedPlaces(
+      [...sel.ids].flatMap((id) => {
+        const q = id === sel.current ? undefined : folder?.photos[id]
+        const at = q && !q.track && !q.coords ? placeOnTracks(q, zoned)?.at : null
+        return at ? [at] : []
+      })
+    )
   }
 
   /** The place of a photo on one track (п. 3.9.7); null — none (no time, outside, a track itself). */
@@ -323,10 +332,55 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     map.setStill(true)
     tracks.showOnly(id)
     summary.show(p.name, data, tracks.colorOf(p))
+    showTrackPhotos(data)
     // The whole track in the room the summary and the profile leave (tz.md, п. 3.9.6).
     tracks.fit(id, { animate: false, ...summary.margins() })
   }
+  /**
+   * The photos taken during the track in the track view (п. 3.9.6), with their moments: at their
+   * own coordinates if they have them, else where the track was then (if it was recorded).
+   */
+  let trackPhotos = new Map<number, number>()
+  const showTrackPhotos = (data: TrackForMap): void => {
+    const times = data.data.segments.flat().flatMap((q) => (q.t === null ? [] : [q.t]))
+    trackPhotos = new Map()
+    const list: { id: number; name: string; at: LatLon; placed: boolean }[] = []
+    if (times.length) {
+      const start = Math.min(...times)
+      const end = Math.max(...times)
+      for (const p of folder?.photos ?? []) {
+        if (p.track || !matchesFilter(p, filter)) continue
+        const t = photoInstant(p, data.zone)
+        if (t === null || t < start || t > end) continue
+        const at = p.coords ?? placeAt(data.data, t)
+        if (!at) continue
+        trackPhotos.set(p.id, t)
+        list.push({ id: p.id, name: p.name, at, placed: !p.coords })
+      }
+    }
+    tracks.showPhotos(list, init.map.hoverThumbSize)
+  }
+  /**
+   * Photos onto a track (its thumbnail in the strip, or the map in the track view): each to its place
+   * by its time (tz.md, п. 3.9.7); photos with no place there do not change. One Undo step (п. 6.6).
+   */
+  const dropOnTrack = async (ids: readonly number[], track: number): Promise<void> => {
+    const group = Date.now()
+    for (const id of ids) {
+      const at = placeOn(id, track)
+      if (at) await setCoords([id], at, undefined, group)
+    }
+    // The track view shows the photos at their new places.
+    const data = tracks.onlyId === track ? tracks.data(track) : null
+    if (data) showTrackPhotos(data)
+  }
+  /** The track under this point of the map that some of these photos have a place on; null — none. */
+  const dropTrack = (ids: readonly number[], px: L.Point): number | null => {
+    const track = tracks.trackAt(px)
+    return track !== null && ids.some((id) => placeOn(id, track) !== null) ? track : null
+  }
   const leaveTrackView = (): void => {
+    trackPhotos = new Map()
     if (!summary.visible && !mapBefore) return
     summary.hide()
     tracks.showOnly(null)
@@ -535,7 +589,14 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       if (!inside.length) return
       select({ ids: new Set(inside), current: inside[0]!, anchor: inside[0]! })
     },
-    onDropPhotos: (ids, at) => void setCoords(ids, at),
+    // Onto a track line: each photo to its place by its time, if some have one there (tz.md,
+    // п. 3.9.7); elsewhere all go to the point of the drop (п. 4.5).
+    onDropPhotos: (ids, at, px) => {
+      const track = dropTrack(ids, px)
+      if (track !== null) void dropOnTrack(ids, track)
+      else void setCoords(ids, at)
+    },
+    onDragOverMap: (px) => tracks.markDropTarget(px && dragged ? dropTrack(dragged, px) : null),
     // Double click on the map places the current photo if it has no coordinates yet (tz.md,
     // п. 4.4.2); the other selected photos do not change.
     onMapDoubleClick: (at) => {
@@ -585,26 +646,42 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       const next = dragSelection(sel, id)
       if (next.ids !== sel.ids || next.current !== sel.current) select(next, false)
       dragged = [...next.ids].sort((a, b) => a - b)
+      // Where those without coordinates would go on the tracks by their times (tz.md, п. 3.9.7).
+      const zoned = tracks.zoned()
+      tracks.showDragPlaces(
+        dragged.flatMap((i) => {
+          const p = folder?.photos[i]
+          const place = p && !p.track && !p.coords ? placeOnTracks(p, zoned) : null
+          return place ? [place.at] : []
+        })
+      )
       return dragged
     },
-    onDragEnd: () => (dragged = null),
+    onDragEnd: () => {
+      dragged = null
+      tracks.showDragPlaces([])
+      tracks.markDropTarget(null)
+    },
     // The hand shook on a click (tz.md, п. 4.5): the click it was, with the selection before it.
-    onDragClick: (id, mods) => select(clickSelect(beforeDrag ?? sel, id, mods, order, isTrackId)),
+    // The drag start already made the photo current without moving the map, so the map would not
+    // follow it now: it is brought into view here, as after a plain click.
+    onDragClick: (id, mods) => {
+      select(clickSelect(beforeDrag ?? sel, id, mods, order, isTrackId))
+      if (view === 'map') map.revealCurrent()
+    },
     onDropOnPhoto: (ids, coords) => void setCoords(ids, coords),
     dragged: () => dragged,
     canDropOnTrack: (ids, track) => ids.some((id) => placeOn(id, track) !== null),
     // Each photo to its place on the track by its time (tz.md, п. 3.9.7); coordinates are
     // replaced; photos with no place there do not change, silently.
-    onDropOnTrack: (ids, track) => {
-      void (async () => {
-        // One drop is one Undo step (tz.md, п. 6.6).
-        const group = Date.now()
-        for (const id of ids) {
-          const at = placeOn(id, track)
-          if (at) await setCoords([id], at, undefined, group)
-        }
-      })()
-    }
+    // The track view: the photo under the mouse stands out on the track and the profile (п. 3.9.6).
+    onHover: (id) => {
+      if (!summary.visible) return
+      const t = id === null ? undefined : trackPhotos.get(id)
+      tracks.markPhoto(t === undefined ? null : id)
+      summary.markTime(t ?? null)
+    },
+    onDropOnTrack: (ids, track) => void dropOnTrack(ids, track)
   })
   const tracks = new TrackLayer(map.leaflet, init.tracks, t, {
     onClick: (id) => {
@@ -693,6 +770,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         e.preventDefault()
         e.stopPropagation()
         leaveGrid()
+        return
+      }
+      // Esc on the map takes away the found place's mark (tz.md, п. 5.3); it goes to the history.
+      if (e.key === 'Escape' && view === 'map' && map.currentPlace()) {
+        e.preventDefault()
+        e.stopPropagation()
+        map.clearPlace()
         return
       }
       // The context menu from the keyboard (tz.md, п. 4.19).

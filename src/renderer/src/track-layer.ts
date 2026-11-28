@@ -1,6 +1,6 @@
 import L from './leaflet-global'
 import type { Translate } from '@shared/i18n'
-import type { TrackForMap } from '@shared/ipc'
+import { thumbUrl, type TrackForMap } from '@shared/ipc'
 import type { Photo } from '@shared/photo'
 import { nearestPoint, trackBounds, type TrackPoint } from '@shared/track'
 import type { LatLon } from '@shared/photo'
@@ -43,6 +43,12 @@ export class TrackLayer {
   private probe: L.CircleMarker | null = null
   /** The place of the current photo on a track (п. 3.9.7); null — none shown. */
   private hintMark: L.Marker | null = null
+  /** Photos taken during the track in the track view (п. 3.9.6), by id. */
+  private photoDots = new Map<number, L.CircleMarker>()
+  /** Where the dragged photos would go on the tracks (п. 3.9.7). */
+  private dragPlaces: L.CircleMarker[] = []
+  /** Where the other selected photos without coordinates would go (п. 3.9.7). */
+  private selectedPlaces: L.CircleMarker[] = []
 
   constructor(
     private readonly map: L.Map,
@@ -75,12 +81,14 @@ export class TrackLayer {
 
   clear(): void {
     this.showHint(null)
+    this.showSelectedPlaces([])
     for (const s of this.shown.values()) for (const l of [...s.casings, ...s.lines, ...s.flags]) l.remove()
     this.shown.clear()
     this.current = null
     this.only = null
     this.probe?.remove()
     this.probe = null
+    this.showPhotos([], 0)
   }
 
   /** Colour of a track by its index (tz.md, п. 3.9.5). */
@@ -176,6 +184,52 @@ export class TrackLayer {
     }
   }
 
+  /** The track whose line is within `tolerance` px of this point of the map (the nearest); null — none. */
+  trackAt(px: L.Point, tolerance = 10): number | null {
+    let best: { id: number; d: number } | null = null
+    for (const s of this.shown.values()) {
+      for (const line of s.lines) {
+        if (!this.map.hasLayer(line)) continue
+        const pts = (line.getLatLngs() as L.LatLng[]).map((ll) => this.map.latLngToContainerPoint(ll))
+        for (let i = 1; i < pts.length; i++) {
+          const d = L.LineUtil.pointToSegmentDistance(px, pts[i - 1]!, pts[i]!)
+          if (d <= tolerance && (!best || d < best.d)) best = { id: s.id, d }
+        }
+      }
+    }
+    return best?.id ?? null
+  }
+
+  /** A drop onto this track is about to happen: its line is wider (photos dragged over it); null — none. */
+  markDropTarget(id: number | null): void {
+    for (const s of this.shown.values()) {
+      const base = s.id === this.current ? WIDTH_SELECTED : WIDTH
+      const w = s.id === id ? WIDTH_SELECTED + 4 : base
+      s.lines.forEach((l) => l.setStyle({ weight: w }))
+      s.casings.forEach((l) => l.setStyle({ weight: w + CASING }))
+    }
+  }
+
+  /**
+   * While photos are dragged over the map (п. 3.9.7): a dashed ring where each of them without
+   * coordinates would go on a track by its time; an empty list removes them.
+   */
+  showDragPlaces(places: readonly LatLon[]): void {
+    for (const m of this.dragPlaces) m.remove()
+    this.dragPlaces = places.map((at) => this.placeRing(at))
+  }
+
+  /** The same small rings for the other selected photos without coordinates (п. 3.9.7); the current one has the big mark. */
+  showSelectedPlaces(places: readonly LatLon[]): void {
+    for (const m of this.selectedPlaces) m.remove()
+    this.selectedPlaces = places.map((at) => this.placeRing(at))
+  }
+
+  private placeRing(at: LatLon): L.CircleMarker {
+    // White inside, a dashed outline of the selected colour: seen on the track line too.
+    return L.circleMarker([at.lat, at.lon], { pane: 'trackHint', radius: 7, color: '#1A73E8', weight: 2.5, fillColor: '#fff', fillOpacity: 0.9, dashArray: '3 3', interactive: false }).addTo(this.map)
+  }
+
   /** Bounds of a track, or of all tracks (null id); null — nothing to show. */
   bounds(id: number | null = null): L.LatLngBounds | null {
     let b: L.LatLngBounds | null = null
@@ -222,6 +276,7 @@ export class TrackLayer {
     if (id === null) {
       this.probe?.remove()
       this.probe = null
+      this.showPhotos([], 0)
     }
   }
 
@@ -235,6 +290,57 @@ export class TrackLayer {
     if (!this.probe) {
       this.probe = L.circleMarker([p.lat, p.lon], { pane: 'trackFlags', radius: 7, color: '#fff', weight: 2.5, fillColor: color, fillOpacity: 1, interactive: false }).addTo(this.map)
     } else this.probe.setLatLng([p.lat, p.lon])
+  }
+
+  /**
+   * The photos taken during the shown track (track view, п. 3.9.6): a dot where each photo is —
+   * filled at its own coordinates, a ring where a photo without coordinates would go by its time.
+   * The mouse over a dot shows the photo's thumbnail. An empty list removes them.
+   */
+  showPhotos(list: readonly { id: number; name: string; at: LatLon; placed: boolean }[], hoverSize: number): void {
+    for (const m of this.photoDots.values()) m.remove()
+    this.photoDots.clear()
+    for (const p of list) {
+      const m = L.circleMarker([p.at.lat, p.at.lon], {
+        pane: 'trackFlags',
+        radius: 6,
+        color: '#fff',
+        weight: 2,
+        fillColor: '#EA4335',
+        fillOpacity: p.placed ? 0 : 1,
+        dashArray: p.placed ? '3 3' : undefined
+      }).addTo(this.map)
+      let tip: HTMLElement | null = null
+      m.bindTooltip(
+        () => {
+          if (tip) return tip
+          tip = document.createElement('div')
+          tip.style.setProperty('--hover-size', `${hoverSize}px`)
+          const img = document.createElement('img')
+          img.alt = ''
+          img.draggable = false
+          img.addEventListener('load', () => m.getTooltip()?.update(), { once: true })
+          img.src = thumbUrl(this.generation, p.id)
+          const name = document.createElement('div')
+          name.className = 'hover-name'
+          name.textContent = p.name
+          tip.append(img, name)
+          return tip
+        },
+        { direction: 'top', className: 'hover-thumb', opacity: 1, offset: [0, -6] }
+      )
+      this.photoDots.set(p.id, m)
+    }
+  }
+
+  /** The photo under the mouse in the strip stands out among the track view's dots; null — none. */
+  markPhoto(id: number | null): void {
+    for (const [pid, m] of this.photoDots) {
+      const on = pid === id
+      m.setRadius(on ? 10 : 6)
+      m.setStyle({ fillColor: on ? '#1A73E8' : '#EA4335', weight: on ? 3 : 2 })
+      if (on) m.bringToFront()
+    }
   }
 
   get onlyId(): number | null {

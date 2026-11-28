@@ -109,8 +109,8 @@ export interface MapHandlers {
   onMarkerContextMenu(photoId: number, x: number, y: number): void
   /** A marker was dragged to a new point: all photos at its old point move there (п. 4.7). */
   onMarkerMoved(photoId: number, to: LatLon): Promise<void>
-  /** Photos dragged from the strip were dropped onto the map (п. 4.5). */
-  onDropPhotos(ids: number[], at: LatLon): void
+  /** Photos dragged from the strip were dropped onto the map (п. 4.5); `px` — the drop point on the map. */
+  onDropPhotos(ids: number[], at: LatLon, px: L.Point): void
   /**
    * Double click on the map (not on a photo marker or group, п. 4.4.2). True if it was used
    * (the current photo got the point); otherwise the map zooms in as usual.
@@ -127,6 +127,8 @@ export interface MapHandlers {
    * dropped photos (null — a double click for the current photo); null — none.
    */
   snapPoint(ids: number[] | null): LatLon | null
+  /** Photos dragged over the map: the point under the mouse (container px); null — they left it. */
+  onDragOverMap(px: L.Point | null): void
   /**
    * A right click on the mark or on a favourite place (`index` in the favourites), or on the empty
    * map, which puts the mark there first (tz.md, п. 5.3): its menu at this point of the window.
@@ -208,7 +210,11 @@ export class MapView {
     this.map = L.map(el, { zoomControl: true, worldCopyJump: true, keyboardPanDelta: 0, doubleClickZoom: false })
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       if (this.still) return
-      if (this.h.onMapDoubleClick(this.dropPoint(e.originalEvent))) return
+      const at = this.dropPoint(e.originalEvent)
+      if (this.h.onMapDoubleClick(at)) {
+        this.placedOnMark(at)
+        return
+      }
       // The same as Leaflet's own double click zoom; Shift zooms out.
       const z = this.map.getZoom()
       const delta = this.map.options.zoomDelta ?? 1
@@ -520,6 +526,7 @@ export class MapView {
         if (this.markers.get(p.id) === m) this.refreshMarker(p.id)
         this.highlightGroups()
       })
+      this.placedOnMark(snapped)
     })
     return m
   }
@@ -689,17 +696,26 @@ export class MapView {
 
   /** Photos from the strip can be dropped anywhere on the map (п. 4.5). */
   private acceptDrops(): void {
+    // The point under the mouse goes to the window too: over a track line the photos go onto the
+    // track by their times (tz.md, п. 3.9.7), and the line stands out meanwhile.
     this.el.addEventListener('dragover', (e) => {
       if (this.still || !this.h.dragged()) return
       e.preventDefault()
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+      this.h.onDragOverMap(this.map.mouseEventToContainerPoint(e))
+    })
+    this.el.addEventListener('dragleave', (e) => {
+      if (!this.el.contains(e.relatedTarget as Node | null)) this.h.onDragOverMap(null)
     })
     this.el.addEventListener('drop', (e) => {
       const ids = this.h.dragged()
       if (!ids || this.still) return
       e.preventDefault()
       e.stopPropagation()
-      this.h.onDropPhotos(ids, this.dropPoint(e, ids))
+      this.h.onDragOverMap(null)
+      const at = this.dropPoint(e, ids)
+      this.h.onDropPhotos(ids, at, this.map.mouseEventToContainerPoint(e))
+      this.placedOnMark(at)
     })
   }
 
@@ -758,6 +774,10 @@ export class MapView {
     for (const id of new Set([previous, current])) {
       if (id !== null) this.markers.get(id)?.setIcon(this.iconFor(id, ids.has(id)))
     }
+    // A photo with coordinates or a track became current: the map goes there, the found place's
+    // mark is not needed any more (п. 5.3). Not when a photo is picked up to be dragged (`pan` false).
+    const cur = current === null ? undefined : this.photos[current]
+    if (moved && pan && this.markFound && (cur?.coords || cur?.track)) this.clearPlace()
     const marker = current === null ? undefined : this.markers.get(current)
     if (marker && moved && pan) {
       const target = this.shownAt(marker)
@@ -883,7 +903,9 @@ export class MapView {
       const mark = L.marker(ll, { icon: placeIcon(this.style.color), keyboard: false, zIndexOffset: MARK_Z, draggable: true })
       // A double click on the mark itself gives the current photo exactly its point (п. 4.4.2).
       mark.on('dblclick', () => {
-        if (this.markPlace) this.h.onMapDoubleClick({ lat: this.markPlace.lat, lon: this.markPlace.lon })
+        if (!this.markPlace) return
+        const at = { lat: this.markPlace.lat, lon: this.markPlace.lon }
+        if (this.h.onMapDoubleClick(at)) this.placedOnMark(at)
       })
       mark.on('dragstart', () => mark.closeTooltip())
       mark.on('dragend', () => {
@@ -916,6 +938,15 @@ export class MapView {
     this.place = null
     this.markPlace = null
     this.markFound = null
+  }
+
+  /**
+   * The mark of a found place goes once a photo is put exactly on it (п. 5.3): the photo stands there
+   * now, the place is in the search history. A mark from a right click stays.
+   */
+  private placedOnMark(at: LatLon | null): void {
+    const m = this.markPlace
+    if (at && m && this.markFound && m.lat === at.lat && m.lon === at.lon) this.clearPlace()
   }
 
   /** The found place the mark stands for — the current place of the search (п. 5.3); null — none. */

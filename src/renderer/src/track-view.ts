@@ -14,6 +14,8 @@ export class TrackSummaryView {
   private readonly chart: HTMLElement
   private resize: ResizeObserver
   private shown: { name: string; track: TrackForMap; color: string } | null = null
+  /** Shows the profile's cursor at an instant (ms) — the photo under the mouse in the strip; null hides it. */
+  private markAt: (t: number | null) => void = () => {}
 
   constructor(
     private readonly host: HTMLElement,
@@ -59,8 +61,14 @@ export class TrackSummaryView {
     this.drawProfile()
   }
 
+  /** The moment a photo was taken (ms; null — none): the profile's cursor stands there (п. 3.9.6). */
+  markTime(t: number | null): void {
+    this.markAt(t)
+  }
+
   hide(): void {
     this.shown = null
+    this.markAt = () => {}
     this.stats.hidden = true
     this.chart.hidden = true
     this.onProbe(null, '')
@@ -213,6 +221,20 @@ export class TrackSummaryView {
       readout.hidden = true
       this.onProbe(null, color)
     })
+    // The photo under the mouse in the strip: the cursor at the point nearest its moment.
+    this.markAt = (t) => {
+      const timed = t === null ? [] : all.filter((q) => q.p.t !== null)
+      if (t === null || !timed.length) {
+        cursor.style.display = 'none'
+        return
+      }
+      let best = timed[0]!
+      for (const q of timed) if (Math.abs(q.p.t! - t) < Math.abs(best.p.t! - t)) best = q
+      const px = x(best.at)
+      cursor.setAttribute('x1', String(px))
+      cursor.setAttribute('x2', String(px))
+      cursor.style.display = ''
+    }
     this.chart.replaceChildren(svg, readout)
   }
 }

@@ -612,8 +612,8 @@ async function restoreSession(): Promise<void> {
 }
 
 /**
- * File → Refresh (F5, tz.md, п. 3.8): the project is read again — new files of the folder come
- * (not those taken off the strip), deleted ones go, changes made outside show. The current and
+ * File → Refresh (F5, tz.md, п. 3.8): the project is read again — the folder as it is on disk:
+ * new files come, those taken off the strip come back, deleted ones go, changes made outside show. The current and
  * selected photos, the filter, the map and the strip scroll stay; unsaved changes are asked about
  * first, as when another folder is opened (п. 6.5).
  */
@@ -624,7 +624,7 @@ async function refresh(): Promise<void> {
   const pathOf = (id: number | null): string | undefined => (id === null ? undefined : folder.data.photos[id]?.path)
   const paths = ui.ids.map(pathOf).filter((p): p is string => !!p)
   log.info(`Refresh: ${folder.data.folder}`)
-  await loadProject(folder.project, {
+  await loadProject({ ...folder.project, removed: [] }, {
     selectPath: pathOf(ui.current),
     restored: { scroll: viewState?.scroll ?? 0 },
     keep: { paths, filter: ui.filter }
@@ -760,6 +760,7 @@ async function loadProject(
   generation++
   thumbnails.clear()
   liveVideos.clear()
+  lastRemoval = null
   const photos = scanned.entries.map((e) => e.photo)
   const chosen = selectPath ? photos.find((p) => samePath(p.path, selectPath)) : undefined
   current = projectOf(scanned.entries, project, chosen?.id ?? null)
@@ -856,6 +857,8 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
   // Saving changes the photos it writes: they are merged after it.
   while (saving) await sleep(200)
   if (!win) return
+  // The project changes: a Del before it is not given back any more (tz.md, п. 6.6).
+  lastRemoval = null
 
   // The strip as it is now: it may have changed meanwhile.
   const kept = entriesOf(current)
@@ -943,6 +946,12 @@ async function removePhotos(req: unknown): Promise<void> {
   if (!win || !folder || folder !== asked || saving) return
   const ids = askedIds
   const gone = folder.data.photos.filter((p) => ids.has(p.id))
+  lastRemoval = {
+    gone: entriesOf(folder).filter((e) => ids.has(e.photo.id)),
+    order: folder.data.photos.map((p) => p.path),
+    project: folder.project,
+    current: ui.current === null ? null : (folder.data.photos[ui.current]?.path ?? null)
+  }
   const nextOld = afterRemoval(folder.data.photos.map((p) => p.id), ids)
   const nextPath = nextOld === null ? null : folder.data.photos[nextOld]!.path
   const entries = renumber(entriesOf(folder).filter((e) => !ids.has(e.photo.id)))
@@ -960,6 +969,38 @@ async function removePhotos(req: unknown): Promise<void> {
     : { folder: '', photos: [], generation, selected: null }
   clearHistory()
   win.webContents.send(IPC.folderLoaded, data)
+  refreshEditState()
+  kickQueues()
+  fitWorkers()
+}
+
+/**
+ * The last Del, for Ctrl+Z (tz.md, п. 6.6): the items taken off with their unsaved changes, the
+ * strip's order and the project before it. Null — nothing to give back (a folder was opened or
+ * refreshed, files were added, or it was given back already).
+ */
+let lastRemoval: { gone: Entry[]; order: string[]; project: Project; current: string | null } | null = null
+
+/** Ctrl+Z after Del: the items come back to their places in the strip, selected. */
+function restoreRemoval(): void {
+  const r = lastRemoval
+  if (!r || !win || saving) return
+  lastRemoval = null
+  const now = entriesOf(current)
+  const rank = new Map(r.order.map((p, i) => [p.toLowerCase(), i]))
+  const pos = (e: Entry, i: number): number => rank.get(e.photo.path.toLowerCase()) ?? r.order.length + i
+  const all = [...now, ...r.gone].map((e, i) => ({ e, at: pos(e, i) }))
+  const entries = renumber(all.sort((a, b) => a.at - b.at).map((x) => x.e))
+  const back = new Set(r.gone.map((e) => e.photo.path))
+  const ids = entries.filter((e) => back.has(e.photo.path)).map((e) => e.photo.id)
+  const cur = entries.find((e) => e.photo.path === r.current && back.has(e.photo.path))?.photo.id ?? ids[0] ?? null
+  generation++
+  current = projectOf(entries, r.project, cur)
+  selection = new Set(ids)
+  clearHistory()
+  log.info(`Undo: back in the strip: ${r.gone.length}: ${r.gone.map((e) => e.photo.path).join(', ')}`)
+  win.webContents.send(IPC.folderLoaded, { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids, filter: ui.filter } })
+  win.webContents.send(IPC.command, { type: 'showPhotos', ids, note: t('undo.done', { what: t('undo.removal', { count: ids.length }) }) })
   refreshEditState()
   kickQueues()
   fitWorkers()
@@ -1073,7 +1114,11 @@ function undoRedo(dir: 'undo' | 'redo'): void {
   if (saving) return
   const photos = current?.data.photos ?? []
   const step = dir === 'undo' ? history.undo(photos, favorites) : history.redo(photos, favorites)
-  if (!step) return
+  // Nothing left to undo since the last Del: it is undone itself (tz.md, п. 6.6).
+  if (!step) {
+    if (dir === 'undo') restoreRemoval()
+    return
+  }
   // The favourite places (п. 5.3): the list as it was; the window shows it.
   if (step.favorites) {
     favorites = step.favorites
@@ -1136,7 +1181,7 @@ function refreshEditState(): void {
   enable(MENU_ID.copyCoords, !!currentPhoto?.coords && !currentPhoto.track)
   // Undo / Redo wait while saving (п. 6.6).
   const next = history.next()
-  enable(MENU_ID.undo, !saving && !!next.undo)
+  enable(MENU_ID.undo, !saving && (!!next.undo || !!lastRemoval))
   enable(MENU_ID.redo, !saving && !!next.redo)
   enable(MENU_ID.pasteCoords, !saving && pickedPhotos.length > 0)
   enable(MENU_ID.clearCoords, !saving && pickedPhotos.some((p) => p.coords))

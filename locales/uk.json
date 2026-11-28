@@ -284,6 +284,7 @@
   "search.unstar": "Прибрати з обраного",
   "search.renameHint": "F2 — перейменувати",
   "undo.direction": "напрямок {count} фото",
+  "undo.removal": "«Прибрати зі стрічки» ({count})",
   "undo.favorites": "зміна обраних місць",
   "help.findPlace": "Місця: пошук за назвою (Enter), під полем — останні й обрані місця",
   "help.action.rightClickMap": "Правий клік по карті",

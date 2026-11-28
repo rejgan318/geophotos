@@ -37,6 +37,8 @@ export interface StripHandlers {
   canDropOnTrack(ids: number[], track: number): boolean
   /** Photos dropped onto a track: each gets its place on it. */
   onDropOnTrack(ids: number[], track: number): void
+  /** The mouse came over a thumbnail (its id) or left it (null): the track view marks the photo (п. 3.9.6). */
+  onHover?(id: number | null): void
 }
 
 /**
@@ -264,6 +266,8 @@ export class Strip {
       e.preventDefault()
       this.h.onContextMenu(p.id, e.clientX, e.clientY)
     })
+    item.addEventListener('mouseenter', () => this.h.onHover?.(p.id))
+    item.addEventListener('mouseleave', () => this.h.onHover?.(null))
     item.addEventListener('dragstart', (e) => this.dragStart(e, p.id))
     item.addEventListener('dragend', (e) => this.endDrag(e))
     // Dropping onto a photo with coordinates gives them to the dragged photos; onto one without,
