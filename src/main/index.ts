@@ -586,6 +586,23 @@ function rememberSession(): void {
 }
 
 /**
+ * The demo photos (tz.md, п. 9.3): the zip carries them next to the program (`Demo`), the installer
+ * puts them into Pictures (`GeoPhotos Demo`) when its box is ticked. Null — there are none.
+ */
+function demoFolder(): string | null {
+  const candidates = [join(dirname(app.getPath('exe')), 'Demo'), join(app.getPath('pictures'), 'GeoPhotos Demo')]
+  return candidates.find(isDirectory) ?? null
+}
+
+/** The very first run (no session, no recent folders yet): the demo folder opens, if there is one. */
+async function openDemoOnFirstRun(): Promise<void> {
+  const demo = demoFolder()
+  if (!demo) return
+  log.info(`First run: opening the demo photos ${demo}`)
+  await loadProject({ folder: demo, subfolders: false, added: [], removed: [] })
+}
+
+/**
  * Start without a parameter: the project and photo of the previous run (tz.md, пп. 7.1–7.2).
  * A missing folder: the program starts without it (the added files stay); missing added files
  * drop out; a missing photo: the first photo is selected. All only go to the log.
@@ -2133,8 +2150,10 @@ void app.whenReady().then(async () => {
     const idleAfter = (p: Promise<void>): void => void p.finally(() => {
       if (!current) win?.webContents.send(IPC.idle)
     })
+    const firstRun = !given.length && !current && !lastSession && !recentFolders.length && !dev
     if (given.length) setImmediate(() => idleAfter(openPaths(given)))
     else if (!current && lastSession) setImmediate(() => idleAfter(restoreSession()))
+    else if (firstRun) setImmediate(() => idleAfter(openDemoOnFirstRun()))
     // The window was reloaded (View → Reload in development): show the open folder again,
     // with its unsaved changes, which live in main.
     else if (current) {
@@ -2145,7 +2164,7 @@ void app.whenReady().then(async () => {
         refreshEditState()
       })
     }
-    return { ...initData(), opening: given.length > 0 || !!current || !!lastSession }
+    return { ...initData(), opening: given.length > 0 || !!current || !!lastSession || (firstRun && demoFolder() !== null) }
   })
   // Folders and files dropped from Explorer (tz.md, п. 3.1).
   ipcMain.handle(IPC.openPaths, (_e, list: unknown) => {

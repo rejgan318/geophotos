@@ -33,6 +33,10 @@ extraFiles:
     to: LICENSE.txt
   - from: out/THIRD-PARTY-NOTICES.txt
     to: THIRD-PARTY-NOTICES.txt
+  # The demo photos and track (tz.md, п. 9.3): the zip keeps them as GeoPhotos\Demo; the installer
+  # copies them to Pictures\GeoPhotos Demo when its box is ticked and removes them from its folder.
+  - from: demo
+    to: Demo
 win:
   # Made from build/icon.svg by scripts/make-icon.mjs.
   icon: build/icon.ico

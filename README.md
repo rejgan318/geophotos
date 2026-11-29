@@ -36,6 +36,14 @@ Two ways, both on the page of the [latest release](https://github.com/rejgan318/
 
 **Checking the download** (optional). The SHA-256 on the release page tells that a file came intact. From 0.29.0 the releases are built by GitHub Actions from this public repository, and GitHub attests each file: with [GitHub CLI](https://cli.github.com/), `gh attestation verify <file> --repo rejgan318/geophotos` checks that it was built from this repository's code and not changed afterwards. Or build the program yourself: [Building from source](#building-from-source).
 
+## Quick start
+
+On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; in the zip version, *GeoPhotos\Demo*): a recorded walk and five photos. One photo is placed already — marker, address, altitude. The rest are not:
+- three were taken during the walk: select them and drag onto the track line — each lands where you were at that moment;
+- the last one was not: find the landmark it shows (Ctrl+F) and drag the photo onto the mark.
+
+**File → Save** writes the coordinates into the files.
+
 ## Features
 
 - **Folder and separate files:** *File → Open Folder…* (Ctrl+O) or dropping a folder always shows the whole folder: in its window you pick one photo, only to point at the folder, and Shift/Ctrl+click is off on purpose; *File → Add Files…* (Ctrl+Shift+O) or dropping files adds them to what is already in the strip, so photos from several folders (say, the camera's and the phone's) can be placed together; its window takes several files (Shift/Ctrl+click). To work with only some photos of a folder, pick them in *Add Files…*, or open the folder and remove the rest from the strip with Del. Del takes the selected photos or track off the strip (the files stay).

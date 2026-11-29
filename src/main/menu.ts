@@ -77,8 +77,9 @@ export function buildMenu(
 ): Menu {
   const recentItems: MenuItemConstructorOptions[] = recent.length
     ? [
-        // "&" would turn the next letter of a path into a shortcut: double it.
-        ...recent.map((folder) => ({ label: folder.replace(/&/g, '&&'), click: () => h.openRecent(folder) })),
+        // "&" would turn the next letter of a path into a shortcut: double it. The number is the
+        // shortcut instead (tz.md, п. 3.1): 1…9, then 0 — digits are the same in every language.
+        ...recent.map((folder, i) => ({ label: `&${(i + 1) % 10}  ${folder.replace(/&/g, '&&')}`, click: () => h.openRecent(folder) })),
         { type: 'separator' as const },
         { label: t('menu.clearRecent'), click: h.clearRecent }
       ]
