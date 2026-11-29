@@ -295,6 +295,7 @@
   "help.panMap": "Move the map (all four arrows)",
   "help.recentKey": "In the list of places: the place of the history with this number, then Enter (with Alt — at once)",
   "help.favoriteKey": "To the favorite place with this number (the first nine)",
+  "help.backForward": "Back and forward through the places the map jumped from (also the side buttons of the mouse)",
   "help.zoomMap": "Zoom the map in / out",
   "help.key.plus": "+"
 }

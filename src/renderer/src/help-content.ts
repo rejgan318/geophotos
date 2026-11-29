@@ -47,7 +47,8 @@ export const SECTIONS: Section[] = [
       { keys: ['F1'], text: 'help.help' },
       { keys: ['Ctrl+F'], text: 'help.findPlace' },
       { keys: ['1…5'], text: 'help.recentKey' },
-      { keys: ['Ctrl+1…9'], text: 'help.favoriteKey' }
+      { keys: ['Ctrl+1…9'], text: 'help.favoriteKey' },
+      { keys: ['Alt+←', 'Alt+→'], text: 'help.backForward' }
     ]
   },
   {

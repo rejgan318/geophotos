@@ -6,6 +6,7 @@ import { makeTranslate } from '@shared/i18n'
 import type { MapMode, StripPosition, TrackForMap, ViewMode } from '@shared/ipc'
 import type { Address, FolderData, LatLon } from '@shared/photo'
 import type { UpdateState } from '@shared/updates'
+import { PlaceHistory, type Place } from '@shared/place-history'
 import { setDateLocale, statusParts } from './describe'
 import { MapView } from './map'
 import { PhotoView } from './viewer'
@@ -253,7 +254,14 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
 
   /** The one place where the selection changes: strip, map, status and main follow it. */
   /** `pan` false: the map stays where it is (a photo picked up to be dragged, tz.md, § 4.5). */
-  const select = (next: Selection, pan = true): void => {
+  /**
+   * `streak` — the arrow keys (§ 9.3): steps one after another that take the map along are one
+   * jump of the back and forward history.
+   */
+  const select = (next: Selection, pan = true, streak: string | null = null): void => {
+    // If the map goes to the new current photo, where it was is kept for Alt+← (§ 9.3).
+    if (pan) jumpFrom(sel, streak)
+    if (streak === null) visited.breakStreak()
     sel = next
     strip.setSelection(sel)
     map.setSelection(sel.ids, sel.current, pan)
@@ -398,6 +406,72 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /** Double click, C, View → Show on Map: the current photo on the map (tz.md, § 4.4.2). */
+  /**
+   * Back and forward through places (tz.md, § 9.3; Alt+← / Alt+→, the side buttons of the mouse):
+   * where one was before the map jumped (a click on a photo, C, search, favourites, Undo) — the
+   * map view with the current photo and the selection. Moves by hand are never kept: a jump is a
+   * move of the map that starts while one is expected (`jumpFrom`).
+   */
+  const visited = new PlaceHistory()
+  let expected: { place: Place; streak: string | null } | null = null
+  let expectedTimer: number | undefined
+  /**
+   * Going back or forward, or a folder being shown (the map fits its photos): what the map does
+   * meanwhile is not a jump.
+   */
+  let goingToPlace = false
+  let loadingFolder = false
+  const placeOf = (s: Selection): Place | null => {
+    if (!folder) return null
+    const path = (id: number): string | undefined => folder?.photos[id]?.path
+    try {
+      const c = map.leaflet.getCenter()
+      return {
+        center: { lat: c.lat, lon: c.lng },
+        zoom: map.leaflet.getZoom(),
+        current: s.current === null ? null : (path(s.current) ?? null),
+        selected: [...s.ids].flatMap((id) => path(id) ?? [])
+      }
+    } catch {
+      // The map has no view yet.
+      return null
+    }
+  }
+  /**
+   * The map may jump now (with `s` the selection before it): if it moves within a moment, where it
+   * was is kept. Animated zooms start a frame later, the fan of a group after its zoom.
+   */
+  const jumpFrom = (s: Selection = sel, streak: string | null = null): void => {
+    if (goingToPlace || loadingFolder) return
+    const place = placeOf(s)
+    if (!place) return
+    expected = { place, streak }
+    window.clearTimeout(expectedTimer)
+    expectedTimer = window.setTimeout(() => (expected = null), 400)
+  }
+  const goToPlace = (dir: 'back' | 'forward'): void => {
+    const now = placeOf(sel)
+    if (!now || !folder) return
+    const place = dir === 'back' ? visited.goBack(now) : visited.goForward(now)
+    if (!place) return
+    expected = null
+    goingToPlace = true
+    try {
+      toMap()
+      // The photos still in the strip and shown; one that is not — only the map view (§ 9.3).
+      const shown = new Map(order.map((id) => [folder!.photos[id]!.path, id] as const))
+      const cur = place.current === null ? undefined : shown.get(place.current)
+      if (cur !== undefined) {
+        const ids = new Set(place.selected.flatMap((p) => shown.get(p) ?? []))
+        ids.add(cur)
+        select({ ids, current: cur, anchor: cur }, false)
+      }
+      map.leaflet.setView([place.center.lat, place.center.lon], place.zoom, { animate: false })
+    } finally {
+      goingToPlace = false
+    }
+  }
+
   /** Ctrl+F, Edit → Find Place (tz.md, § 5.3): the map with the search field and the list of places. */
   const findPlace = (): void => {
     toMap()
@@ -421,11 +495,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     // A track: the whole of it (tz.md, § 3.9.4).
     if (p?.track) {
       if (view === 'photo') toggleView()
+      jumpFrom()
       tracks.fit(p.id)
       return
     }
     if (!p?.coords) return
     if (view === 'photo') toggleView()
+    jumpFrom()
     map.showOnMap(sel.current)
   }
 
@@ -619,7 +695,14 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     // (main picks them); the handle at the end of the sector — the current photo only.
     onTarget: (ids, target) => void window.geophotos.setDirection({ ids: ids ?? [...sel.ids], target }),
     // The marker's photo becomes current; a selection it is in stays (as a drag, § 4.21).
-    onAimPhoto: (id) => select(dragSelection(sel, id), false)
+    onAimPhoto: (id) => select(dragSelection(sel, id), false),
+    onJump: () => jumpFrom()
+  })
+  // A move of the map that starts while a jump is expected is the jump (§ 9.3).
+  map.leaflet.on('movestart', () => {
+    if (!expected) return
+    visited.jumped(expected.place, expected.streak)
+    expected = null
   })
   // Alt released after Alt+drag on the map must not open the menu bar (§ 4.21); a new press of
   // Alt starts afresh.
@@ -701,6 +784,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   })
   const about = new AboutView(t, init.dateLocale, eggs, (id) => {
     toMap()
+    jumpFrom()
     eggs.goTo(id)
   })
   // Help and About are modal (tz.md, § 4.9): main greys the menu bar while one is open, however
@@ -715,6 +799,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     window.geophotos.reportModal(open)
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
   new ResizeObserver(() => map.invalidateSize()).observe(byId('map'))
+  // The side buttons of the mouse: back and forward through places, as Alt+← / Alt+→ (tz.md, § 9.3).
+  window.addEventListener('mouseup', (e) => {
+    if (e.button !== 3 && e.button !== 4) return
+    e.preventDefault()
+    if (help.visible || about.visible || eggs.cardVisible) return
+    goToPlace(e.button === 3 ? 'back' : 'forward')
+  })
 
   // Keys that work wherever the focus is, except text fields (tz.md, §§ 4.4, 4.4.1):
   // ← → Home End move the selection, Ctrl+A selects all. Captured before Leaflet and the strip,
@@ -763,6 +854,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
           toMap()
           places.goFavorite(n)
         }
+        return
+      }
+      // Alt+← / Alt+→: back and forward through places (tz.md, § 9.3), also from the search field.
+      if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault()
+        e.stopPropagation()
+        goToPlace(e.key === 'ArrowLeft' ? 'back' : 'forward')
         return
       }
       if (isTextInput(e.target)) return
@@ -903,8 +1001,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       const next = navigateShown(e.key, sel.current, order, row, strip.pageSize())
       if (next === null) return
       // Shift: from the anchor to the new current one, as Shift+click (tz.md, § 4.4.1).
-      if (e.shiftKey) select(clickSelect(sel.anchor === null ? { ...sel, anchor: sel.current } : sel, next, { ctrl: false, shift: true }, order, isTrackId))
-      else if (next !== sel.current || sel.ids.size !== 1) select(single(next))
+      if (e.shiftKey) select(clickSelect(sel.anchor === null ? { ...sel, anchor: sel.current } : sel, next, { ctrl: false, shift: true }, order, isTrackId), true, 'arrows')
+      else if (next !== sel.current || sel.ids.size !== 1) select(single(next), true, 'arrows')
     },
     true
   )
@@ -976,8 +1074,12 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     folder = data.folder || data.photos.length ? data : null
     // Nothing open: no grid either.
     if (!folder && grid) leaveGrid()
-    // Refresh keeps the selection and the filter (tz.md, § 3.8); any other opening starts afresh.
+    // Refresh keeps the selection and the filter (tz.md, § 3.8); any other opening starts afresh,
+    // and so does the history of places (§ 9.3); added files keep it.
     const keep = data.keep
+    if (!keep && !data.show) visited.clear()
+    expected = null
+    loadingFolder = true
     const cur = keep ? (data.selected ?? keep.ids.at(-1) ?? null) : null
     sel = keep && cur !== null ? { ids: new Set(keep.ids.length ? keep.ids : [cur]), current: cur, anchor: cur } : EMPTY_SELECTION
     filter = keep?.filter ?? 'all'
@@ -994,6 +1096,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     const show = data.show
     void tracks.setTracks(data.photos, data.generation).then(() => {
       if (folder !== data) return
+      loadingFolder = true
       if (fitAll) map.fitMarkers(tracks.bounds())
       else if (show) {
         const added = show.filter(isTrackId)
@@ -1007,6 +1110,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       showHint()
       // The track view of the current track, if it is on (the window was waiting for its data).
       if (view === 'photo') showPhoto()
+      loadingFolder = false
     })
     if (keep && sel.current !== null) select(sel)
     // The photo chosen in the dialog or dropped onto the window becomes selected (tz.md, § 3.1).
@@ -1015,6 +1119,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     // …and the strip scrolls back to where it was.
     if (data.restored) strip.scroll = lastScroll = data.restored.scroll
     reportView()
+    loadingFolder = false
   })
 
   window.geophotos.onPhotosChanged(({ generation, photos }) => {

@@ -7,3 +7,6 @@ logs/
 .env
 .env.*
 *_original
+
+# Personal Claude Code settings
+.claude/settings.local.json

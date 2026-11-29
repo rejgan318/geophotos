@@ -146,6 +146,8 @@ export interface MapHandlers {
   onTarget(ids: number[] | null, target: LatLon): void
   /** Alt+press on a photo's marker (§ 4.21): it becomes the current photo; the selection stays if it is in it. */
   onAimPhoto(id: number): void
+  /** The map is about to go to a found or favourite place (tz.md, § 9.3): where it was is kept for Alt+←. */
+  onJump(): void
 }
 
 /**
@@ -984,6 +986,7 @@ export class MapView {
 
   /** Moves the map to a place (a favourite: no mark, it has its own star). */
   goTo(place: Place): void {
+    this.h.onJump()
     const ll = L.latLng(place.lat, place.lon)
     if (place.bounds) {
       const [s, w, n, e] = place.bounds

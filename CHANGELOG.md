@@ -6,6 +6,11 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.44.0 — Back and forward through places — 2026-11-29
+
+**Added**
+- Back and forward through places, as in a browser: Alt+← returns to where you were before the map jumped — the map view together with the current photo and the selection; Alt+→ goes forward again. The side buttons of the mouse do the same. Jumps are a click on a photo that takes the map to it, C and double click, a found or favourite place, showing a whole track, Undo and Redo; moving and zooming the map by hand are not, and arrow steps one after another count as one jump. Data never change — it is not Undo. About 50 steps, until the end of the session; opening another folder starts afresh.
+
 ## 0.43.0 — Field of view and subject point — 2026-11-29
 
 **Added**
