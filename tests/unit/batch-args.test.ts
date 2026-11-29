@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isBatch, parseBatchArgs } from '@shared/batch-args'
 
-describe('batch mode parameters (tz.md, п. 10)', () => {
+describe('batch mode parameters (tz.md, § 10)', () => {
   it('is recognised by --batch anywhere', () => {
     expect(isBatch(['--batch', 'D:\\Trip'])).toBe(true)
     expect(isBatch(['.', '--BATCH'])).toBe(true)

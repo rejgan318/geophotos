@@ -1,7 +1,7 @@
 import { formatCoords, type LatLon } from './photo'
 
 /**
- * What Ctrl+C puts into the clipboard for a photo (tz.md, п. 4.10): the program's own format, read
+ * What Ctrl+C puts into the clipboard for a photo (tz.md, § 4.10): the program's own format, read
  * back by Ctrl+V. For now it is the coordinates; the address and altitude join them later.
  */
 export function clipboardText(c: LatLon): string {
@@ -9,7 +9,7 @@ export function clipboardText(c: LatLon): string {
 }
 
 /**
- * Lenient parsing of a coordinate pair (tz.md, п. 4.12): whatever can be read unambiguously as
+ * Lenient parsing of a coordinate pair (tz.md, § 4.12): whatever can be read unambiguously as
  * latitude and longitude — decimal degrees, degrees-minutes(-seconds), N/S/E/W (and С/Ю/В/З)
  * before or after the numbers. Null if the text is not one pair, or can be read two ways.
  */

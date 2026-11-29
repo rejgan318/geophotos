@@ -5,7 +5,7 @@ import { profile, trackStats, type TrackPoint } from '@shared/track'
 import { distanceText, numberText, speedText, trackTime } from './describe'
 
 /**
- * The track view (tz.md, п. 3.9.6): over the dimmed, still map — the summary at the top left and
+ * The track view (tz.md, § 3.9.6): over the dimmed, still map — the summary at the top left and
  * the profile at the bottom (altitude, and heart rate under it when the track has them).
  * The mouse over the profile shows the values there and a dot at that place of the track.
  */
@@ -61,7 +61,7 @@ export class TrackSummaryView {
     this.drawProfile()
   }
 
-  /** The moment a photo was taken (ms; null — none): the profile's cursor stands there (п. 3.9.6). */
+  /** The moment a photo was taken (ms; null — none): the profile's cursor stands there (§ 3.9.6). */
   markTime(t: number | null): void {
     this.markAt(t)
   }

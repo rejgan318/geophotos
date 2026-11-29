@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isNewer, latestVersion, releasePageUrl } from '@shared/updates'
 
-describe('checking for updates (tz.md, п. 2.5)', () => {
+describe('checking for updates (tz.md, § 2.5)', () => {
   it('reads the version of latest.yml', () => {
     const yml = [
       'version: 0.30.0',

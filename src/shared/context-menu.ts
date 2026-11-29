@@ -1,6 +1,6 @@
 /**
- * The context menu of a photo (tz.md, п. 9.3, 0.34.0): which items it has and which of them are
- * available. The same conditions as the Edit and View menus (п. 4.9); a track has only the items
+ * The context menu of a photo (tz.md, § 9.3, 0.34.0): which items it has and which of them are
+ * available. The same conditions as the Edit and View menus (§ 4.9); a track has only the items
  * that make sense for it.
  */
 export type ContextItem = 'showOnMap' | 'openGoogleMaps' | 'copyCoords' | 'pasteCoords' | 'clearCoords' | 'removeFromStrip' | 'showInExplorer' | 'openDefault'
@@ -35,7 +35,7 @@ export function contextItems(current: Item, picked: readonly Item[], saving: boo
   return current.track ? all.filter((s) => forTrack.includes(s.item)) : all
 }
 
-/** Size of the thumbnails in the grid, px (tz.md, п. 4.17): Ctrl+wheel, Ctrl + «+» / «−», Ctrl+0. */
+/** Size of the thumbnails in the grid, px (tz.md, § 4.17): Ctrl+wheel, Ctrl + «+» / «−», Ctrl+0. */
 export const GRID_THUMB = { min: 80, max: 240, step: 20, normal: 120 } as const
 
 /** The next size: `dir` 1 — larger, -1 — smaller, 0 — the normal size. Kept within the limits, on the steps. */
@@ -53,7 +53,7 @@ export function validGridThumb(v: unknown): number {
 }
 
 /**
- * The strip thumbnails (tz.md, п. 4.1): from STRIP_THUMB_MIN; up to half the window (the window limits it as it
+ * The strip thumbnails (tz.md, § 4.1): from STRIP_THUMB_MIN; up to half the window (the window limits it as it
  * is) and at most STRIP_THUMB_MAX — the thumbnail pictures are made 320 px.
  */
 export const STRIP_THUMB_MAX = 320

@@ -57,7 +57,7 @@ export const MENU_ID = {
   filter: 'view.filter'
 } as const
 
-/** Names of the filters in View → Filter: … (tz.md, п. 4.9). */
+/** Names of the filters in View → Filter: … (tz.md, § 4.9). */
 const FILTER_NAME: Record<StripFilter, string> = {
   all: 'menu.filterAll',
   coords: 'menu.filterCoords',
@@ -65,7 +65,7 @@ const FILTER_NAME: Record<StripFilter, string> = {
   modified: 'menu.filterModified'
 }
 
-/** Traditional window menu (tz.md, п. 4.9). Reload and developer tools exist only in development. */
+/** Traditional window menu (tz.md, § 4.9). Reload and developer tools exist only in development. */
 export function buildMenu(
   t: Translate,
   h: MenuHandlers,
@@ -78,7 +78,7 @@ export function buildMenu(
   const recentItems: MenuItemConstructorOptions[] = recent.length
     ? [
         // "&" would turn the next letter of a path into a shortcut: double it. The number is the
-        // shortcut instead (tz.md, п. 3.1): 1…9, then 0 — digits are the same in every language.
+        // shortcut instead (tz.md, § 3.1): 1…9, then 0 — digits are the same in every language.
         ...recent.map((folder, i) => ({ label: `&${(i + 1) % 10}  ${folder.replace(/&/g, '&&')}`, click: () => h.openRecent(folder) })),
         { type: 'separator' as const },
         { label: t('menu.clearRecent'), click: h.clearRecent }
@@ -101,7 +101,7 @@ export function buildMenu(
       ]
     }
   ]
-  // Edit (tz.md, п. 4.9): what the keys already do, made visible — Ctrl+C copies coordinates, not
+  // Edit (tz.md, § 4.9): what the keys already do, made visible — Ctrl+C copies coordinates, not
   // the photo. The window handles the keys (text fields keep their own copy, paste and select all),
   // so the shortcuts are only shown here, not registered.
   const editItem = (id: string, label: string, accelerator: string, click: () => void): MenuItemConstructorOptions => ({
@@ -115,7 +115,7 @@ export function buildMenu(
   template.push({
     label: t('menu.edit'),
     submenu: [
-      // Undo / Redo of coordinate changes until Save (tz.md, п. 6.6): plain items — what was undone
+      // Undo / Redo of coordinate changes until Save (tz.md, § 6.6): plain items — what was undone
       // the status bar says afterwards.
       editItem(MENU_ID.undo, 'menu.undo', 'CmdOrCtrl+Z', h.undo),
       editItem(MENU_ID.redo, 'menu.redo', 'CmdOrCtrl+Y', h.redo),
@@ -128,12 +128,12 @@ export function buildMenu(
       { type: 'separator' },
       editItem(MENU_ID.selectAll, 'menu.selectAll', 'CmdOrCtrl+A', h.selectAll),
       { type: 'separator' },
-      // The search field with the history and the favourite places (tz.md, п. 5.3); the window handles the key.
+      // The search field with the history and the favourite places (tz.md, § 5.3); the window handles the key.
       { label: t('menu.findPlace'), accelerator: 'CmdOrCtrl+F', registerAccelerator: false, click: h.findPlace }
     ]
   })
   // View: map / photo (Space; the window handles the key, so Space still types in text fields)
-  // and the filter of the status bar counter (tz.md, пп. 4.9, 4.13).
+  // and the filter of the status bar counter (tz.md, §§ 4.9, 4.13).
   const devItems: MenuItemConstructorOptions[] = dev
     ? [
         { type: 'separator' },
@@ -168,7 +168,7 @@ export function buildMenu(
         click: h.toggleThumbnails
       },
       { type: 'separator' },
-      // Layout (tz.md, пп. 4.1, 4.17): where the strip is, and the strip over the whole window.
+      // Layout (tz.md, §§ 4.1, 4.17): where the strip is, and the strip over the whole window.
       {
         label: t('menu.stripPosition'),
         submenu: (['bottom', 'left'] as const).map((p) => ({
@@ -200,15 +200,15 @@ export function buildMenu(
       ...devItems
     ]
   })
-  // Tools: modes that fill in data for the photos of the folder (tz.md, пп. 5.5, 5.6), the
-  // settings file and the log folder (пп. 8.2, 6.9).
+  // Tools: modes that fill in data for the photos of the folder (tz.md, §§ 5.5, 5.6), the
+  // settings file and the log folder (§§ 8.2, 6.9).
   template.push({
     label: t('menu.tools'),
     submenu: [
       { id: MENU_ID.address, label: t('menu.getAddress'), type: 'checkbox', click: h.toggleAddress },
       { id: MENU_ID.altitude, label: t('menu.getAltitude'), type: 'checkbox', click: h.toggleAltitude },
       { type: 'separator' },
-      // Each language named in itself (tz.md, п. 2.3); applied after a restart (п. 8.5).
+      // Each language named in itself (tz.md, § 2.3); applied after a restart (§ 8.5).
       {
         label: t('menu.language'),
         submenu: languages.list.map(({ code, name }) => ({
@@ -231,12 +231,12 @@ export function buildMenu(
       { label: t('menu.about'), click: h.about }
     ]
   })
-  // Help or About open in the window (tz.md, п. 4.9): the menu bar waits, as for a modal window.
+  // Help or About open in the window (tz.md, § 4.9): the menu bar waits, as for a modal window.
   if (locked) for (const item of template) item.enabled = false
   return Menu.buildFromTemplate(template)
 }
 
-/** Labels and shown keys of the context menu items: the same as in the Edit and View menus (tz.md, п. 4.19). */
+/** Labels and shown keys of the context menu items: the same as in the Edit and View menus (tz.md, § 4.19). */
 const CONTEXT: Record<ContextItem, { label: string; accelerator?: string }> = {
   showOnMap: { label: 'menu.showOnMap', accelerator: 'C' },
   openGoogleMaps: { label: 'menu.openGoogleMaps' },
@@ -276,7 +276,7 @@ const PLACE_LABEL: Record<PlaceMenuItem, string> = {
   removeFavorite: 'menu.removeFavorite'
 }
 
-/** The menu of the mark or of a favourite place (tz.md, п. 5.3): the map items, then the place ones. */
+/** The menu of the mark or of a favourite place (tz.md, § 5.3): the map items, then the place ones. */
 export function buildPlaceMenu(t: Translate, kind: PlaceMenuKind, run: (item: PlaceMenuItem) => void): Menu {
   const template: MenuItemConstructorOptions[] = []
   for (const item of placeMenuItems(kind)) {

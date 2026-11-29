@@ -1,5 +1,5 @@
 /**
- * Where exiftool is usually put on Windows (tz.md, п. 2.2): looked at when the path of the
+ * Where exiftool is usually put on Windows (tz.md, § 2.2): looked at when the path of the
  * settings does not work. The first one that runs is used.
  */
 export function exiftoolCandidates(env: Record<string, string | undefined>, programDir: string): string[] {
@@ -33,7 +33,7 @@ export function exiftoolCandidates(env: Record<string, string | undefined>, prog
 export const EXIFTOOL_DOWNLOAD_URL = 'https://exiftool.org/'
 
 /**
- * Installing exiftool for GeoPhotos (tz.md, п. 2.2): the latest version and the checksums come
+ * Installing exiftool for GeoPhotos (tz.md, § 2.2): the latest version and the checksums come
  * from exiftool.org; the zip itself from SourceForge, where exiftool.org links it. The checksum of
  * exiftool.org is what makes the download from a mirror trustworthy.
  */

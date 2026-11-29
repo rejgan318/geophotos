@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isNavKey, navigate } from '../../src/renderer/src/navigation'
 
-describe('keyboard navigation in the strip (tz.md, п. 4.4.1)', () => {
+describe('keyboard navigation in the strip (tz.md, § 4.4.1)', () => {
   it('→ and ← move by one, without wrap-around', () => {
     expect(navigate('ArrowRight', 3, 10)).toBe(4)
     expect(navigate('ArrowLeft', 3, 10)).toBe(2)
@@ -31,7 +31,7 @@ describe('keyboard navigation in the strip (tz.md, п. 4.4.1)', () => {
   })
 })
 
-describe('↑ ↓ in the strip on the left and in the grid (tz.md, п. 4.17)', () => {
+describe('↑ ↓ in the strip on the left and in the grid (tz.md, § 4.17)', () => {
   it('the strip at the bottom: ↑ ↓ do nothing', () => {
     expect(navigate('ArrowUp', 3, 10)).toBeNull()
     expect(navigate('ArrowDown', 3, 10, 0)).toBeNull()
@@ -63,7 +63,7 @@ describe('↑ ↓ in the strip on the left and in the grid (tz.md, п. 4.17)', (
   })
 })
 
-describe('PageUp / PageDown (tz.md, п. 4.4.1)', () => {
+describe('PageUp / PageDown (tz.md, § 4.4.1)', () => {
   it('move the selection by a screen of photos; beyond the ends — the first or the last', () => {
     expect(navigate('PageDown', 3, 100, 0, 10)).toBe(13)
     expect(navigate('PageUp', 13, 100, 0, 10)).toBe(3)

@@ -7,7 +7,7 @@ export interface LatLon {
 }
 
 /**
- * Place names of a photo, the fields Lightroom shows (tz.md, п. 5.5); a field nobody knows is ''.
+ * Place names of a photo, the fields Lightroom shows (tz.md, § 5.5); a field nobody knows is ''.
  */
 export interface Address {
   country: string
@@ -40,13 +40,15 @@ export function addressText(a: Address): string {
   return [a.location, a.city, a.state, a.country].filter((s) => s).join(', ')
 }
 
-/** What the files of a photo hold: what "modified" is compared with (tz.md, п. 4.3). */
+/** What the files of a photo hold: what "modified" is compared with (tz.md, § 4.3). */
 export interface FileMeta {
   coords: LatLon | null
   address: Address | null
   altitude: number | null
-  /** Where the camera looked (tz.md, пп. 4.20, 4.21); absent — none. */
+  /** Where the camera looked (tz.md, §§ 4.20, 4.21); absent — none. */
   direction?: number
+  /** The point of what was shot (GPSDest…, tz.md, § 4.21); absent — none. Only with a direction. */
+  target?: LatLon
 }
 
 /** Directions are the same to a hundredth of a degree (what files keep). */
@@ -55,18 +57,24 @@ export function sameDirection(a: number | undefined, b: number | undefined): boo
   return Math.abs(a - b) < 0.005
 }
 
+/** Points of what was shot are the same (tz.md, § 4.21): to 7 decimals, as coordinates. */
+export function sameTarget(a: LatLon | undefined, b: LatLon | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b
+  return sameCoords(a, b)
+}
+
 /** Altitudes are the same to a centimetre: more is noise of the number format. */
 export function sameAltitude(a: number | null, b: number | null): boolean {
   if (a === null || b === null) return a === b
   return Math.abs(a - b) < 0.005
 }
 
-/** "290 m" (whole metres: the elevation data are about that exact, tz.md, п. 5.6). */
+/** "290 m" (whole metres: the elevation data are about that exact, tz.md, § 5.6). */
 export function altitudeText(a: number): string {
   return `${Math.round(a)} m`
 }
 
-/** Where the shown coordinates were read from (tz.md, п. 3.7). */
+/** Where the shown coordinates were read from (tz.md, § 3.7). */
 export type CoordSource = 'sidecar' | 'xmp' | 'quicktime' | 'exif' | 'track'
 
 export interface Photo {
@@ -78,49 +86,56 @@ export interface Photo {
   date: string | null
   /**
    * `shot` — date of shooting; `name` — taken from the file name; `file` — file modification time
-   * used instead (п. 4.2).
+   * used instead (§ 4.2).
    */
   dateSource: DateSource
   coords: LatLon | null
   coordSource: CoordSource | null
-  /** Place names (tz.md, п. 5.5); null — none. Removed together with changed coordinates. */
+  /** Place names (tz.md, § 5.5); null — none. Removed together with changed coordinates. */
   address: Address | null
-  /** Altitude above sea level, metres (tz.md, п. 5.6); null — none. Removed with changed coordinates. */
+  /** Altitude above sea level, metres (tz.md, § 5.6); null — none. Removed with changed coordinates. */
   altitude: number | null
-  /** Coordinates or address changed in the program and not saved yet (tz.md, п. 4.3). */
+  /** Coordinates or address changed in the program and not saved yet (tz.md, § 4.3). */
   modified: boolean
   /** Read error reported by exiftool (broken file etc.). */
   error?: string
-  /** Size of the file, bytes (status bar, tz.md, п. 4.13); absent if unknown. */
+  /** Size of the file, bytes (status bar, tz.md, § 4.13); absent if unknown. */
   size?: number
   /**
-   * A live photo (tz.md, п. 3.3.7): a short video inside the file (Motion Photo) or next to it
+   * A live photo (tz.md, § 3.3.7): a short video inside the file (Motion Photo) or next to it
    * (iPhone Live Photo, the MOV of the pair). Absent for others.
    */
   live?: true
   /**
    * Offset of the time zone the photo was taken in, "+03:00" (phones write it, EXIF OffsetTimeOriginal):
-   * with it the shooting time is an exact instant (place on a track, tz.md, п. 3.9.7). Absent if unknown.
+   * with it the shooting time is an exact instant (place on a track, tz.md, § 3.9.7). Absent if unknown.
    */
   offset?: string
   /**
    * Where the camera looked, degrees clockwise from true north (GPSImgDirection, phones write it;
-   * tz.md, п. 4.20): shown as a sector at the marker of the current photo; set by Alt+drag on the
-   * map (п. 4.21). Absent if unknown.
+   * tz.md, § 4.20): shown as a sector at the marker of the current photo; set by Alt+drag on the
+   * map (§ 4.21). Absent if unknown.
    */
   direction?: number
+  /**
+   * The point of what was shot (EXIF GPSDestLatitude/Longitude, tz.md, § 4.21): the sector reaches it.
+   * Only with a direction; absent — none.
+   */
+  target?: LatLon
+  /** The horizontal field of view by the focal length, degrees (tz.md, § 4.20); absent — unknown. */
+  fov?: number
   /** Model of the camera or phone, as written in the file (photo view, tz.md, 0.36.0). Absent if not written. */
   camera?: string
-  /** A video (tz.md, п. 3.3.6): its length in seconds, null if unknown. Absent for photos. */
+  /** A video (tz.md, § 3.3.6): its length in seconds, null if unknown. Absent for photos. */
   video?: { duration: number | null }
   /**
-   * A track (tz.md, п. 3.9): an item of the strip that is not a photo — no coordinates of its own,
+   * A track (tz.md, § 3.9): an item of the strip that is not a photo — no coordinates of its own,
    * never edited or saved, not counted or filtered. Absent for photos and videos.
    */
   track?: TrackInfo
 }
 
-/** Whether an item of the strip is a track (tz.md, п. 3.9.3). */
+/** Whether an item of the strip is a track (tz.md, § 3.9.3). */
 export function isTrack(p: { track?: TrackInfo }): boolean {
   return p.track !== undefined
 }
@@ -128,7 +143,7 @@ export function isTrack(p: { track?: TrackInfo }): boolean {
 export type DateSource = 'shot' | 'name' | 'file'
 
 /**
- * Size of a file for the status bar (tz.md, п. 4.13): one decimal under 10 units ("6.4", "86",
+ * Size of a file for the status bar (tz.md, § 4.13): one decimal under 10 units ("6.4", "86",
  * "1.2"), with the unit key of the locale files. Bytes are 1024-based, as Explorer shows them.
  */
 export function fileSizeParts(bytes: number): { value: number; digits: number; unit: 'size.b' | 'size.kb' | 'size.mb' | 'size.gb' } {
@@ -143,7 +158,7 @@ export function fileSizeParts(bytes: number): { value: number; digits: number; u
   return { value: Number(v.toFixed(digits)), digits, unit: units[i]! }
 }
 
-/** "0:47", "1:02:03": length of a video (tz.md, п. 4.13). */
+/** "0:47", "1:02:03": length of a video (tz.md, § 4.13). */
 export function durationText(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   const h = Math.floor(s / 3600)
@@ -158,7 +173,7 @@ export function sameCoords(a: LatLon | null, b: LatLon | null): boolean {
 }
 
 export interface FolderData {
-  /** The folder the title names (tz.md, п. 4.13); '' — nothing open. */
+  /** The folder the title names (tz.md, § 4.13); '' — nothing open. */
   folder: string
   photos: Photo[]
   /** Generation of the opened folder; part of thumbnail URLs so old ones are not reused. */
@@ -166,17 +181,17 @@ export interface FolderData {
   /** Photo to select right after opening (the chosen or dropped photo), or null. */
   selected: number | null
   /**
-   * Set only when the folder of the last run is opened at start (tz.md, п. 7.1): the strip
+   * Set only when the folder of the last run is opened at start (tz.md, § 7.1): the strip
    * scroll comes back, and the map stays where it was instead of showing all photos.
    */
   restored?: { scroll: number }
   /**
-   * File → Refresh (tz.md, п. 3.8): the selected photos (`selected` is the current one) and the
+   * File → Refresh (tz.md, § 3.8): the selected photos (`selected` is the current one) and the
    * strip filter stay as they were.
    */
   keep?: { ids: number[]; filter: StripFilter }
   /**
-   * Files were added (tz.md, п. 3.1): the map shows these photos (those with coordinates) and
+   * Files were added (tz.md, § 3.1): the map shows these photos (those with coordinates) and
    * nothing else moves; with `keep`, they are the selection.
    */
   show?: number[]

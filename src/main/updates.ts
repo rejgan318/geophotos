@@ -5,12 +5,12 @@ import { isNewer, LATEST_YML_URL, latestVersion, type UpdateState } from '@share
 import { log } from './logger'
 
 /**
- * Updates (tz.md, п. 2.5). The installed program (made by the NSIS installer: its uninstaller lies
+ * Updates (tz.md, § 2.5). The installed program (made by the NSIS installer: its uninstaller lies
  * next to GeoPhotos.exe) is updated by electron-updater: downloaded in the background, installed
  * on exit. The zip version only learns the latest version from `latest.yml` of the release.
  *
  * GEOPHOTOS_UPDATE_URL — a folder with `latest.yml` (and the installer) instead of GitHub: for
- * checking the update locally (make-project.md, п. 7).
+ * checking the update locally (make-project.md, § 7).
  */
 
 /** The program was put by the installer, not unpacked from the zip. */
@@ -57,7 +57,7 @@ export async function checkForUpdates(opts: { userAgent: string; onState: (s: Up
       opts.onState({ kind: 'available', version })
     } else log.info(`No newer version than ${current}`)
   } catch (e) {
-    // Without network or GitHub: silently, only in the log (tz.md, п. 2.5).
+    // Without network or GitHub: silently, only in the log (tz.md, § 2.5).
     log.warn(`Update check failed: ${e instanceof Error ? e.message : String(e)}`)
   }
 }

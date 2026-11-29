@@ -1,5 +1,5 @@
 /**
- * What to open from the launch parameters (tz.md, п. 3.1): every argument that is an existing
+ * What to open from the launch parameters (tz.md, § 3.1): every argument that is an existing
  * folder or file, in their order. Switches (starting with "-") and the app's own folder (in
  * development) are skipped.
  */

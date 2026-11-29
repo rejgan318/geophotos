@@ -263,7 +263,7 @@
   "help.dragMarker": "All shown photos at that point move; the marker of one of several selected photos — all selected ones go there",
   "help.key.drag": "drag on the map",
   "help.boxSelect": "Select the photos in the rectangle (instead of the selection)",
-  "help.direction": "Shooting direction: from a photo marker towards the mouse, for the selected photos (not with thumbnails on the map)",
+  "help.direction": "Shooting direction: from a photo marker to what was shot, for the selected photos (not with thumbnails on the map); the dot at the end of the sector moves it",
   "help.action.dropOnMark": "Drop photos next to the mark or a favorite place",
   "help.dropOnMark": "They land exactly on the mark",
   "help.action.dropFromExplorer": "Drop from Explorer",

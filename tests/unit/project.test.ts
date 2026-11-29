@@ -20,7 +20,7 @@ const TRIP = 'D:\\Trip'
 const photo = (id: number, path: string, date: string | null): Photo =>
   ({ id, name: path, path, date, coords: null, modified: false }) as unknown as Photo
 
-describe('project: paths (tz.md, пп. 3.1–3.2)', () => {
+describe('project: paths (tz.md, §§ 3.1–3.2)', () => {
   it('the folder of a file, a root keeps its slash', () => {
     expect(parentOf('D:\\Trip\\IMG_1.jpg')).toBe('D:\\Trip')
     expect(parentOf('D:/Trip/2024/IMG_1.jpg')).toBe('D:\\Trip\\2024')
@@ -51,7 +51,7 @@ describe('project: paths (tz.md, пп. 3.1–3.2)', () => {
     expect(inFolder(EMPTY_PROJECT, 'D:\\Trip\\IMG_1.jpg')).toBe(false)
   })
 
-  it('the title names the folder; without one, the folder of the first added file (п. 4.13)', () => {
+  it('the title names the folder; without one, the folder of the first added file (§ 4.13)', () => {
     expect(titleFolder({ ...EMPTY_PROJECT, folder: TRIP, added: ['E:\\a\\1.jpg'] })).toBe(TRIP)
     expect(titleFolder({ ...EMPTY_PROJECT, added: ['E:\\a\\1.jpg', 'F:\\b\\2.jpg'] })).toBe('E:\\a')
     expect(titleFolder(EMPTY_PROJECT)).toBe('')
@@ -60,7 +60,7 @@ describe('project: paths (tz.md, пп. 3.1–3.2)', () => {
   })
 })
 
-describe('project: adding and taking off files (пп. 3.1, 6.6)', () => {
+describe('project: adding and taking off files (§§ 3.1, 6.6)', () => {
   const trip: Project = { ...EMPTY_PROJECT, folder: TRIP }
 
   it('files from elsewhere join the added ones once, in their order', () => {
@@ -108,7 +108,7 @@ describe('project: the strip after a change', () => {
     expect(out.map((i) => i.photo.id)).toEqual([0, 1, 2])
   })
 
-  it('after taking off: the next photo, else the one before, else none (п. 6.6)', () => {
+  it('after taking off: the next photo, else the one before, else none (§ 6.6)', () => {
     const order = [0, 1, 2, 3, 4]
     expect(afterRemoval(order, new Set([1, 2]))).toBe(3)
     expect(afterRemoval(order, new Set([4]))).toBe(3)

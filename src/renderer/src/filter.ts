@@ -4,7 +4,7 @@ import type { Photo } from '@shared/photo'
 export type { StripFilter }
 
 export function matchesFilter(p: Photo, f: StripFilter): boolean {
-  // Tracks are shown whatever the filter (tz.md, п. 3.9.3).
+  // Tracks are shown whatever the filter (tz.md, § 3.9.3).
   if (p.track) return true
   if (f === 'coords') return p.coords !== null
   if (f === 'noCoords') return p.coords === null
@@ -27,7 +27,7 @@ export function effectiveFilter(photos: readonly Photo[], f: StripFilter): Strip
 
 const CYCLE: readonly StripFilter[] = ['all', 'coords', 'noCoords', 'modified']
 
-/** F and View → Filter: … (tz.md, п. 4.9): the next filter in turn, skipping the empty ones. */
+/** F and View → Filter: … (tz.md, § 4.9): the next filter in turn, skipping the empty ones. */
 export function nextFilter(photos: readonly Photo[], current: StripFilter): StripFilter {
   const from = CYCLE.indexOf(current)
   for (let i = 1; i < CYCLE.length; i++) {

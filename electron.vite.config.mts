@@ -12,7 +12,7 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: shared },
-    // Two pages: the main window and the progress window of the batch mode (tz.md, п. 10).
+    // Two pages: the main window and the progress window of the batch mode (tz.md, § 10).
     build: {
       rollupOptions: {
         input: {

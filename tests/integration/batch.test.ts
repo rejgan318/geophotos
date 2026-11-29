@@ -40,11 +40,11 @@ async function photoAt(file: string, c: LatLon | null, extra: string[] = []): Pr
   }
 }
 
-describe('batch mode (tz.md, п. 10)', () => {
+describe('batch mode (tz.md, § 10)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
-  it('an altitude of 0 is checked: replaced where the terrain is high, kept near the sea (п. 5.6)', async () => {
+  it('an altitude of 0 is checked: replaced where the terrain is high, kept near the sea (§ 5.6)', async () => {
     const dir = join(tmp.dir, 'zero')
     mkdirSync(dir, { recursive: true })
     const zero = ['-EXIF:GPSAltitude=0', '-EXIF:GPSAltitudeRef=0']

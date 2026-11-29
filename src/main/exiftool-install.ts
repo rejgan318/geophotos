@@ -61,7 +61,7 @@ async function download(deps: InstallDeps, url: string): Promise<Buffer> {
 }
 
 /**
- * Installs exiftool into `dir` (tz.md, п. 2.2): the latest version from exiftool.org, the Windows
+ * Installs exiftool into `dir` (tz.md, § 2.2): the latest version from exiftool.org, the Windows
  * zip checked against the SHA-256 of exiftool.org, `exiftool(-k).exe` as `exiftool.exe` and its
  * folder `exiftool_files`. Returns the path of exiftool.exe and its version; throws with the reason.
  */

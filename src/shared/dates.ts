@@ -2,7 +2,7 @@ import tzLookup from '@photostructure/tz-lookup'
 import type { LatLon } from './photo'
 
 /**
- * Shooting time (tz.md, п. 4.2): only for the order of the strip and to be shown, never written.
+ * Shooting time (tz.md, § 4.2): only for the order of the strip and to be shown, never written.
  * All times are local wall times "YYYY-MM-DD HH:MM:SS".
  */
 
@@ -75,7 +75,7 @@ const CAMERA_MAKERS = [
   'casio', 'kodak', 'leica', 'sigma', 'jvc', 'minolta', 'konica', 'hasselblad', 'gopro'
 ]
 
-/** Whether the video comes from a camera (п. 4.2): by its maker or model, Canon also by `CompressorVersion`. */
+/** Whether the video comes from a camera (§ 4.2): by its maker or model, Canon also by `CompressorVersion`. */
 export function isCameraVideo(rec: Rec): boolean {
   const text = ['Make', 'Model'].map((t) => String(anyGroup(rec, t) ?? '').toLowerCase()).join(' ')
   if (CAMERA_MAKERS.some((m) => text.includes(m))) return true
@@ -83,7 +83,7 @@ export function isCameraVideo(rec: Rec): boolean {
 }
 
 /**
- * Shooting time of a video (п. 4.2), or null when the file has none:
+ * Shooting time of a video (§ 4.2), or null when the file has none:
  * - a date with its own zone (QuickTime CreationDate of an iPhone, an XMP date with "+03:00") —
  *   its wall time; "Z" in XMP does not count (programs add it to the camera's local time);
  * - a camera — the QuickTime date as it is;
@@ -110,7 +110,7 @@ export function videoDate(rec: Rec, coords: LatLon | null): string | null {
 }
 
 /**
- * Date, and time if there is one, from a file name (п. 4.2): "20190816_192927.mp4",
+ * Date, and time if there is one, from a file name (§ 4.2): "20190816_192927.mp4",
  * "VID_20250426_101211.mp4", "1998 03 19 Юля.avi", "1998-03-19", "1998_03_19". Null if none.
  */
 export function dateFromName(fileName: string): string | null {

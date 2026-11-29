@@ -34,21 +34,21 @@ function resized(img: Sharp, size: number): Promise<Buffer> {
 }
 
 /**
- * The thumbnail the system shows for a file (Explorer's, tz.md, п. 3.3.6), as an image file
+ * The thumbnail the system shows for a file (Explorer's, tz.md, § 3.3.6), as an image file
  * (PNG); throws when there is none. Given by main: it needs Electron.
  */
 export type SystemThumbnail = (path: string, size: number) => Promise<Buffer>
 
 const noSystemThumbnail: SystemThumbnail = () => Promise.reject(new Error('no system thumbnails'))
 
-/** Makes one thumbnail JPEG (tz.md, п. 3.3.4). Throws when the photo cannot be shown. */
+/** Makes one thumbnail JPEG (tz.md, § 3.3.4). Throws when the photo cannot be shown. */
 export function makeThumbnail(source: PhotoSource, exiftool: ExifTool, system = noSystemThumbnail): Promise<Buffer> {
   return makeImage(source, exiftool, THUMB_SIZE, system)
 }
 
 /**
  * A JPEG of the photo with the given longest side, from the same source as the thumbnail
- * (п. 3.3.4: RAW, DNG and HEIC — their embedded preview; videos — the system's frame).
+ * (§ 3.3.4: RAW, DNG and HEIC — their embedded preview; videos — the system's frame).
  * Throws when the photo cannot be shown.
  */
 export async function makeImage(

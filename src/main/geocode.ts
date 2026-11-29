@@ -6,7 +6,7 @@ import { REQUEST_TIMEOUT_MS, throttled } from './throttle'
 export type ReverseResult = { ok: true; address: Address | null } | { ok: false; error: string }
 
 /**
- * The address of a point from Nominatim (tz.md, п. 5.5), at most one request per interval
+ * The address of a point from Nominatim (tz.md, § 5.5), at most one request per interval
  * (shared with the place search on the same server); the program names itself in User-Agent.
  */
 export class Geocoder {

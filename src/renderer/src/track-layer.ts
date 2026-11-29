@@ -9,7 +9,7 @@ import { numberText, speedText, trackTime } from './describe'
 import { flagSvg } from './icons'
 
 export interface TrackHandlers {
-  /** A click on the line of a track: select it in the strip (tz.md, п. 3.9.4). */
+  /** A click on the line of a track: select it in the strip (tz.md, § 3.9.4). */
   onClick(id: number): void
 }
 
@@ -29,25 +29,25 @@ const WIDTH_SELECTED = 6
 const CASING = 3
 
 /**
- * Tracks on the map (tz.md, п. 3.9.5): lines in the colours of the settings, waypoints as flags
+ * Tracks on the map (tz.md, § 3.9.5): lines in the colours of the settings, waypoints as flags
  * of the track's colour with their names, a tooltip of the nearest point under the mouse. A click
  * on a line selects the track. The selected track is wider and over the others.
  */
 export class TrackLayer {
   private shown = new Map<number, Shown>()
   private current: number | null = null
-  /** Tracks hidden for the track view (п. 3.9.6): all but this one. */
+  /** Tracks hidden for the track view (§ 3.9.6): all but this one. */
   private only: number | null = null
   private generation = -1
-  /** The point of the track view's profile under the mouse (п. 3.9.6). */
+  /** The point of the track view's profile under the mouse (§ 3.9.6). */
   private probe: L.CircleMarker | null = null
-  /** The place of the current photo on a track (п. 3.9.7); null — none shown. */
+  /** The place of the current photo on a track (§ 3.9.7); null — none shown. */
   private hintMark: L.Marker | null = null
-  /** Photos taken during the track in the track view (п. 3.9.6), by id. */
+  /** Photos taken during the track in the track view (§ 3.9.6), by id. */
   private photoDots = new Map<number, L.CircleMarker>()
-  /** Where the dragged photos would go on the tracks (п. 3.9.7). */
+  /** Where the dragged photos would go on the tracks (§ 3.9.7). */
   private dragPlaces: L.CircleMarker[] = []
-  /** Where the other selected photos without coordinates would go (п. 3.9.7). */
+  /** Where the other selected photos without coordinates would go (§ 3.9.7). */
   private selectedPlaces: L.CircleMarker[] = []
 
   constructor(
@@ -91,7 +91,7 @@ export class TrackLayer {
     this.showPhotos([], 0)
   }
 
-  /** Colour of a track by its index (tz.md, п. 3.9.5). */
+  /** Colour of a track by its index (tz.md, § 3.9.5). */
   colorOf(p: Photo): string {
     const colors = this.config.colors
     return colors[(p.track?.color ?? 0) % colors.length] ?? '#2979FF'
@@ -154,7 +154,7 @@ export class TrackLayer {
     }
   }
 
-  /** "14:32:07 · 1 245 м" and the sensors of the point that has them (tz.md, п. 3.9.5). */
+  /** "14:32:07 · 1 245 м" and the sensors of the point that has them (tz.md, § 3.9.5). */
   pointText(p: TrackPoint, zone: string | null): string {
     const first: string[] = []
     if (p.t !== null) first.push(trackTime(p.t, zone, 'time'))
@@ -169,7 +169,7 @@ export class TrackLayer {
     return [first.join(' · '), second.join(' · ')].filter((s) => s).map(esc).join('<br>')
   }
 
-  /** The selected track: wider, over the others (п. 3.9.4); null — none. */
+  /** The selected track: wider, over the others (§ 3.9.4); null — none. */
   setCurrent(id: number | null): void {
     this.current = id
     for (const s of this.shown.values()) {
@@ -211,7 +211,7 @@ export class TrackLayer {
   }
 
   /**
-   * While photos are dragged over the map (п. 3.9.7): a dashed ring where each of them without
+   * While photos are dragged over the map (§ 3.9.7): a dashed ring where each of them without
    * coordinates would go on a track by its time; an empty list removes them.
    */
   showDragPlaces(places: readonly LatLon[]): void {
@@ -219,7 +219,7 @@ export class TrackLayer {
     this.dragPlaces = places.map((at) => this.placeRing(at))
   }
 
-  /** The same small rings for the other selected photos without coordinates (п. 3.9.7); the current one has the big mark. */
+  /** The same small rings for the other selected photos without coordinates (§ 3.9.7); the current one has the big mark. */
   showSelectedPlaces(places: readonly LatLon[]): void {
     for (const m of this.selectedPlaces) m.remove()
     this.selectedPlaces = places.map((at) => this.placeRing(at))
@@ -243,13 +243,13 @@ export class TrackLayer {
     return b
   }
 
-  /** The selected track came into view only if it is wholly off the map (п. 3.9.4). */
+  /** The selected track came into view only if it is wholly off the map (§ 3.9.4). */
   reveal(id: number): void {
     const b = this.bounds(id)
     if (b && !this.map.getBounds().intersects(b)) this.fit(id)
   }
 
-  /** The whole track on the map: double click, C, View → Show on Map (п. 3.9.4). */
+  /** The whole track on the map: double click, C, View → Show on Map (§ 3.9.4). */
   fit(id: number, opts: { animate?: boolean; topLeft?: [number, number]; bottomRight?: [number, number] } = {}): void {
     const b = this.bounds(id)
     if (!b) return
@@ -262,7 +262,7 @@ export class TrackLayer {
   }
 
   /**
-   * The track view (п. 3.9.6) shows one track only: the others are hidden; null shows all again.
+   * The track view (§ 3.9.6) shows one track only: the others are hidden; null shows all again.
    */
   showOnly(id: number | null): void {
     this.only = id
@@ -293,7 +293,7 @@ export class TrackLayer {
   }
 
   /**
-   * The photos taken during the shown track (track view, п. 3.9.6): a dot where each photo is —
+   * The photos taken during the shown track (track view, § 3.9.6): a dot where each photo is —
    * filled at its own coordinates, a ring where a photo without coordinates would go by its time.
    * The mouse over a dot shows the photo's thumbnail. An empty list removes them.
    */
@@ -347,12 +347,12 @@ export class TrackLayer {
     return this.only
   }
 
-  /** The tracks drawn, in strip order, with their time zones: for the place of a photo (п. 3.9.7). */
+  /** The tracks drawn, in strip order, with their time zones: for the place of a photo (§ 3.9.7). */
   zoned(): ZonedTrack[] {
     return [...this.shown.values()].sort((a, b) => a.id - b.id).map((s) => ({ id: s.id, data: s.track.data, zone: s.track.zone }))
   }
 
-  /** The mark of the place of the current photo on a track (п. 3.9.7): a ring; null hides it. */
+  /** The mark of the place of the current photo on a track (§ 3.9.7): a ring; null hides it. */
   showHint(at: LatLon | null): void {
     if (!at) {
       this.hintMark?.remove()
@@ -369,7 +369,7 @@ export class TrackLayer {
     } else this.hintMark.setLatLng([at.lat, at.lon])
   }
 
-  /** The mark comes into view if it is off the map, as the marker of the current photo (п. 4.4.2). */
+  /** The mark comes into view if it is off the map, as the marker of the current photo (§ 4.4.2). */
   revealHint(): void {
     const ll = this.hintMark?.getLatLng()
     if (ll && !this.map.getBounds().pad(-0.08).contains(ll)) this.map.panTo(ll)

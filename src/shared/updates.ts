@@ -1,5 +1,5 @@
 /**
- * Checking for a newer version (tz.md, п. 2.5): the version of the latest release on GitHub is in
+ * Checking for a newer version (tz.md, § 2.5): the version of the latest release on GitHub is in
  * its `latest.yml` (made by electron-builder for the updater). Pure logic, without Electron.
  */
 
@@ -33,7 +33,7 @@ export function isNewer(candidate: string, current: string): boolean {
   return /-/.test(current) && !/-/.test(candidate)
 }
 
-/** What the status bar shows (tz.md, п. 2.5). */
+/** What the status bar shows (tz.md, § 2.5). */
 export type UpdateState =
   /** Installed program: the new version is downloaded; a click restarts and installs it. */
   | { kind: 'ready'; version: string }

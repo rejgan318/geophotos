@@ -10,35 +10,33 @@ export interface TileSource {
 export interface Settings {
   language: string
   exiftoolPath: string
-  /** Ask GitHub Releases for a newer version at start (tz.md, п. 2.5). */
+  /** Ask GitHub Releases for a newer version at start (tz.md, § 2.5). */
   checkUpdates: boolean
   map: {
     initialView: { lat: number; lon: number; zoom: number }
     defaultSource: string
     markers: MarkerStyle
-    /** Longer side of the thumbnail over a hovered marker, px (tz.md, п. 4.8.2). */
+    /** Longer side of the thumbnail over a hovered marker, px (tz.md, § 4.8.2). */
     hoverThumbSize: number
-    /** Zoom from which the shooting direction is shown (tz.md, п. 4.20). */
-    directionZoom: number
-    /** Thumbnails on the map instead of markers (tz.md, п. 4.8.3). */
+    /** Thumbnails on the map instead of markers (tz.md, § 4.8.3). */
     thumbnails: { size: number }
     tileSources: Record<string, TileSource>
   }
   log: { level: LogLevel; maxSizeKb: number; maxFiles: number }
   search: { url: string }
-  /** Addresses by coordinates (tz.md, п. 5.5). */
+  /** Addresses by coordinates (tz.md, § 5.5). */
   geocode: { url: string; minIntervalMs: number }
-  /** Altitudes by coordinates (tz.md, п. 5.6). */
+  /** Altitudes by coordinates (tz.md, § 5.6). */
   elevation: { url: string }
-  /** Photos from subfolders (tz.md, п. 3.2). */
+  /** Photos from subfolders (tz.md, § 3.2). */
   folders: { subfolders: 'ask' | 'yes' | 'no' }
-  /** Saving: only to XMP files next to the photos, never into the files themselves (tz.md, п. 6.4). */
+  /** Saving: only to XMP files next to the photos, never into the files themselves (tz.md, § 6.4). */
   save: { xmpOnly: boolean }
-  /** Colours of tracks, in their order in the strip; zoom from which waypoint names show (tz.md, п. 3.9.5). */
+  /** Colours of tracks, in their order in the strip; zoom from which waypoint names show (tz.md, § 3.9.5). */
   tracks: { colors: string[]; labelZoom: number }
 }
 
-/** Look of map markers (tz.md, п. 4.8.1). */
+/** Look of map markers (tz.md, § 4.8.1). */
 export interface MarkerStyle {
   color: string
   selectedColor: string
@@ -55,7 +53,7 @@ function isPlainObject(v: Json): v is Record<string, Json> {
 }
 
 /**
- * Overlays the user config on the defaults field by field (tz.md, п. 8.3).
+ * Overlays the user config on the defaults field by field (tz.md, § 8.3).
  * Objects are merged recursively; any other value (including arrays) replaces the default.
  * The `$schema` field is not carried over: it only matters inside a file.
  */

@@ -65,7 +65,7 @@ describe('coordinates', () => {
   const xmp = { 'XMP:GPSLatitude': 2, 'XMP:GPSLongitude': 2 }
   const sidecar = { 'XMP:GPSLatitude': 3, 'XMP:GPSLongitude': 3 }
 
-  it('priority: sidecar XMP, embedded XMP, EXIF (tz.md, п. 3.7)', () => {
+  it('priority: sidecar XMP, embedded XMP, EXIF (tz.md, § 3.7)', () => {
     expect(pickCoords({ ...exif, ...xmp }, sidecar)).toEqual({ coords: { lat: 3, lon: 3 }, source: 'sidecar' })
     expect(pickCoords({ ...exif, ...xmp }, undefined)).toEqual({ coords: { lat: 2, lon: 2 }, source: 'xmp' })
     expect(pickCoords(exif, {})).toEqual({ coords: { lat: 1, lon: 1 }, source: 'exif' })
@@ -74,7 +74,7 @@ describe('coordinates', () => {
 })
 
 describe('dates', () => {
-  it('shooting date first, file date otherwise (tz.md, п. 4.2)', () => {
+  it('shooting date first, file date otherwise (tz.md, § 4.2)', () => {
     expect(pickDate({ 'EXIF:DateTimeOriginal': '2020:01:02 03:04:05', 'File:FileModifyDate': '2024:01:01 00:00:00+02:00' }))
       .toEqual({ date: '2020-01-02 03:04:05', source: 'shot' })
     expect(pickDate({ 'XMP:DateTimeOriginal': '2020:01:02 03:04:05+01:00' }))
@@ -84,7 +84,7 @@ describe('dates', () => {
   })
 })
 
-describe('address (tz.md, п. 5.5)', () => {
+describe('address (tz.md, § 5.5)', () => {
   const xmp = { 'XMP:Country': 'Україна', 'XMP:CountryCode': 'ua', 'XMP:State': 'Львівська', 'XMP:City': 'Львів', 'XMP:Location': 'Ринок, 1' }
   const iptc = { 'IPTC:Country-PrimaryLocationName': 'Ukraine', 'IPTC:City': 'Lviv' }
 
@@ -98,7 +98,7 @@ describe('address (tz.md, п. 5.5)', () => {
   })
 })
 
-describe('altitude (tz.md, п. 5.6)', () => {
+describe('altitude (tz.md, § 5.6)', () => {
   it('sidecar first, then XMP, then EXIF; Ref 1 is below sea level', () => {
     expect(pickAltitude({ 'EXIF:GPSAltitude': 290, 'EXIF:GPSAltitudeRef': 0 }, undefined)).toBe(290)
     expect(pickAltitude({ 'EXIF:GPSAltitude': 430, 'EXIF:GPSAltitudeRef': 1 }, undefined)).toBe(-430)

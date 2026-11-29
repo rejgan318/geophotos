@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { assignCoords, assignDirection } from '@shared/edits'
+import { destination } from '@shared/aim'
+import { assignCoords, assignTarget } from '@shared/edits'
 import type { FileMeta, LatLon, Photo } from '@shared/photo'
 import { scanFolder, type ScannedFolder } from '../../src/main/folder'
 import { savePhotos, type SaveLog, type SaveOutcome } from '../../src/main/save'
@@ -53,7 +54,7 @@ const EXIF_AT = (c: LatLon): string[] => [
   `-EXIF:GPSLongitudeRef=${c.lon < 0 ? 'W' : 'E'}`
 ]
 
-describe('save.xmpOnly (tz.md, п. 6.4)', () => {
+describe('save.xmpOnly (tz.md, § 6.4)', () => {
   it('the JPEG is not changed: coordinates and direction go to IMG_0001.JPG.xmp, read first after', async () => {
     const { dir, file } = await folderWith('new')
     const hash = sha(file)
@@ -62,7 +63,7 @@ describe('save.xmpOnly (tz.md, п. 6.4)', () => {
     const at = { lat: -33.8568, lon: 151.2153 }
     const outcome = await change(folder, (photos, f) => {
       const placed = assignCoords(photos, f, [0], at)
-      return assignDirection(placed, f, [0], 271.6)
+      return assignTarget(placed, f, [0], destination(at, 271.6, 200))
     }, true)
     expect(outcome.failed).toEqual([])
     expect(sha(file)).toBe(hash)
@@ -72,13 +73,15 @@ describe('save.xmpOnly (tz.md, п. 6.4)', () => {
     const saved = outcome.saved[0]!
     expect(saved.photo.coordSource).toBe('sidecar')
     near(saved.photo.coords, at)
-    expect(saved.photo.direction).toBe(272)
+    expect(saved.photo.direction).toBeCloseTo(271.6, 1)
+    expect(saved.photo.target).toBeDefined()
     expect(saved.source.fullSidecar).toEqual({ path: `${file}.xmp`, exists: true, coords: true })
     const again = await scanFolder(dir, et)
     expect(again.photos.map((p) => p.name)).toEqual(['IMG_0001.JPG'])
     expect(again.photos[0]!.coordSource).toBe('sidecar')
     near(again.photos[0]!.coords, at)
-    expect(again.photos[0]!.direction).toBe(272)
+    expect(again.photos[0]!.direction).toBeCloseTo(271.6, 1)
+    expect(again.photos[0]!.target).toEqual(saved.photo.target)
   })
 
   it('coordinates inside the file: new ones go to the XMP and win; Del cannot remove the inner ones', async () => {
@@ -114,7 +117,7 @@ describe('save.xmpOnly (tz.md, п. 6.4)', () => {
   })
 })
 
-describe('the sidecar of the whole file name without save.xmpOnly (tz.md, пп. 3.7, 6.3)', () => {
+describe('the sidecar of the whole file name without save.xmpOnly (tz.md, §§ 3.7, 6.3)', () => {
   it('is read first and gets the same values when the file is written', async () => {
     const { dir, file } = await folderWith('both', EXIF_AT({ lat: 10, lon: 20 }))
     await writeTags(et, `${file}.xmp`, ['-n', '-XMP-exif:GPSLatitude=30', '-XMP-exif:GPSLongitude=40'])
@@ -134,27 +137,36 @@ describe('the sidecar of the whole file name without save.xmpOnly (tz.md, пп. 
   })
 })
 
-describe('the shooting direction (tz.md, п. 4.21)', () => {
-  it('is written to EXIF from true north and read back; a move over 30 m removes it from the file', async () => {
+describe('the shooting direction (tz.md, § 4.21)', () => {
+  it('is written to EXIF with the point of what was shot and read back; a far move removes both from the file', async () => {
     const at = { lat: 48.8584, lon: 2.2945 }
     const { dir, file } = await folderWith('direction', EXIF_AT(at))
     const folder = await scanFolder(dir, et)
-    expect((await change(folder, (p, f) => assignDirection(p, f, [0], 45), false)).failed).toEqual([])
-    const [rec] = await et.json(['-n', '-G0', '-EXIF:GPSImgDirection', '-EXIF:GPSImgDirectionRef', file])
+    expect((await change(folder, (p, f) => assignTarget(p, f, [0], destination(at, 45, 200)), false)).failed).toEqual([])
+    const [rec] = await et.json(['-n', '-G0', '-EXIF:GPSImgDirection', '-EXIF:GPSImgDirectionRef', '-EXIF:GPSDest*', file])
     expect(rec!['EXIF:GPSImgDirection']).toBe(45)
     expect(rec!['EXIF:GPSImgDirectionRef']).toBe('T')
+    expect(rec!['EXIF:GPSDestBearing']).toBe(45)
+    expect(rec!['EXIF:GPSDestDistance']).toBe(0.2)
+    expect(rec!['EXIF:GPSDestDistanceRef']).toBe('K')
+    expect(rec!['EXIF:GPSDestLatitudeRef']).toBe('N')
     const set = await scanFolder(dir, et)
     expect(set.photos[0]!.direction).toBe(45)
+    expect(set.photos[0]!.target).toBeDefined()
     expect(set.photos[0]!.modified).toBe(false)
 
     // About 11 m: the place is only corrected, the direction stays and nothing more is written.
     const corrected = assignCoords(set.photos, set.photos.map(meta), [0], { lat: at.lat + 0.0001, lon: at.lon })
-    expect(corrected[0]!.direction).toBe(45)
+    // The point of what was shot stays; the direction turns to it from the new place (north of the old one).
+    expect(corrected[0]!.target).toEqual(set.photos[0]!.target)
+    expect(corrected[0]!.direction).toBeGreaterThan(45)
+    expect(corrected[0]!.direction).toBeLessThan(50)
 
     // About 1.1 km: the direction goes.
     expect((await change(set, (p, f) => assignCoords(p, f, [0], { lat: at.lat + 0.01, lon: at.lon }), false)).failed).toEqual([])
-    const [gone] = await et.json(['-n', '-G0', '-EXIF:GPSImgDirection', file])
+    const [gone] = await et.json(['-n', '-G0', '-EXIF:GPSImgDirection', '-EXIF:GPSDest*', file])
     expect(gone!['EXIF:GPSImgDirection']).toBeUndefined()
+    expect(gone!['EXIF:GPSDestLatitude']).toBeUndefined()
     expect((await scanFolder(dir, et)).photos[0]!.direction).toBeUndefined()
   })
 })

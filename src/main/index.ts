@@ -8,7 +8,7 @@ import { isBatch, parseBatchArgs } from '@shared/batch-args'
 import { isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
-import { assignAddress, assignAltitude, assignCoords, assignDirection, pastePhotoData, photoCounts, photosAt, photosToSave, isModified } from '@shared/edits'
+import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
 import { pointKey, pointsWithoutAddress } from '@shared/geocode'
@@ -65,7 +65,7 @@ import { log, setupLog } from './logger'
 import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID } from './menu'
 import { savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
-import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, setUserSetting } from './settings'
+import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
 import { readState, writeState, type AppState, type ToolsState } from './state'
 import { runBatch, type BatchOptions } from './batch'
 import { ElevationService } from './elevation'
@@ -95,13 +95,13 @@ const paths = {
   logs: join(app.getPath('userData'), 'logs')
 }
 
-/** The project on the strip (tz.md, п. 3.1); `photos`, `sources` and `fileMeta` go by photo id. */
+/** The project on the strip (tz.md, § 3.1); `photos`, `sources` and `fileMeta` go by photo id. */
 interface OpenFolder {
   data: FolderData
   sources: PhotoSource[]
   /** Coordinates and address as they are in the files: what "modified" is compared with, the log's "old". */
   fileMeta: FileMeta[]
-  /** The folder (with its subfolders choice, п. 3.2), added files, files taken off the strip. */
+  /** The folder (with its subfolders choice, § 3.2), added files, files taken off the strip. */
   project: Project
 }
 
@@ -117,13 +117,14 @@ function entriesOf(folder: OpenFolder | null): Entry[] {
   return folder.data.photos.map((photo, id) => ({ photo, source: folder.sources[id]!, fileMeta: folder.fileMeta[id]! }))
 }
 
-/** What the files of a photo hold, as just read (tz.md, п. 4.3). */
+/** What the files of a photo hold, as just read (tz.md, § 4.3). */
 function fileMetaOf(photo: Photo): FileMeta {
   return {
     coords: photo.coords,
     address: photo.address,
     altitude: photo.altitude,
-    ...(photo.direction !== undefined ? { direction: photo.direction } : {})
+    ...(photo.direction !== undefined ? { direction: photo.direction } : {}),
+    ...(photo.target !== undefined ? { target: photo.target } : {})
   }
 }
 
@@ -135,7 +136,7 @@ function entriesOfScan(scanned: ScannedFolder): Entry[] {
   }))
 }
 
-/** Lower-case paths of the files on the strip, with the MOV of live pairs (п. 3.3.7). */
+/** Lower-case paths of the files on the strip, with the MOV of live pairs (§ 3.3.7). */
 function filesOf(entries: readonly Entry[]): Set<string> {
   const set = new Set<string>()
   for (const e of entries) {
@@ -146,7 +147,7 @@ function filesOf(entries: readonly Entry[]): Set<string> {
 }
 
 /**
- * exiftool processes for the open project (tz.md, п. 3.10): as many as its files call for — they
+ * exiftool processes for the open project (tz.md, § 3.10): as many as its files call for — they
  * read it again (Refresh, adding) and give the previews of RAW while the strip scrolls. A smaller
  * project closes the extra ones.
  */
@@ -157,7 +158,7 @@ function fitWorkers(): void {
 /** Makes the project on the strip of these photos (ids already in order). */
 function projectOf(entries: readonly Entry[], project: Project, selected: number | null): OpenFolder {
   return {
-    // Track colours follow the order of tracks in the strip (tz.md, п. 3.9.5).
+    // Track colours follow the order of tracks in the strip (tz.md, § 3.9.5).
     data: { folder: titleFolder(project), photos: withTrackColors(entries.map((e) => e.photo), settings.tracks.colors.length), generation, selected },
     sources: entries.map((e) => e.source),
     fileMeta: entries.map((e) => e.fileMeta),
@@ -166,11 +167,11 @@ function projectOf(entries: readonly Entry[], project: Project, selected: number
 }
 
 let settings: Settings
-/** Languages there are locale files for (Tools → Language, tz.md, п. 2.3). */
+/** Languages there are locale files for (Tools → Language, tz.md, § 2.3). */
 let languages: { code: string; name: string }[] = []
 /** Tools → Language → Restart: the program starts again once it has really closed. */
 let restartOnQuit = false
-/** A new version is downloaded or released (tz.md, п. 2.5); shown in the status bar. */
+/** A new version is downloaded or released (tz.md, § 2.5); shown in the status bar. */
 let updateState: UpdateState | null = null
 /** "Restart" of the update was clicked: install it when the program exits. */
 let updateOnQuit = false
@@ -183,7 +184,7 @@ let thumbnails: ThumbnailService
 let placeSearch: PlaceSearch
 let geocoder: Geocoder
 let elevation: ElevationService
-/** Modes of the Tools menu (tz.md, пп. 5.5, 5.6); kept between runs. */
+/** Modes of the Tools menu (tz.md, §§ 5.5, 5.6); kept between runs. */
 let tools: ToolsState = { address: false, altitude: false }
 /** Version reported by exiftool at start (Help → About). */
 let exiftoolVer = ''
@@ -193,41 +194,41 @@ let generation = 0
 /** Photos selected in the window (for "Save Selected"). */
 let selection = new Set<number>()
 let saving = false
-/** The window may close: unsaved changes were dealt with (tz.md, п. 6.5). */
+/** The window may close: unsaved changes were dealt with (tz.md, § 6.5). */
 let closeConfirmed = false
 /** An unsaved-changes question is on screen: no second one. */
 let asking = false
-/** The folder files were last added from (Add Files…, tz.md, п. 3.1); kept between runs. */
+/** The folder files were last added from (Add Files…, tz.md, § 3.1); kept between runs. */
 let addFolder: string | null = null
-/** Recent folders, latest first (tz.md, п. 3.1); read from the state file once at start. */
+/** Recent folders, latest first (tz.md, § 3.1); read from the state file once at start. */
 let recentFolders: string[] = []
-/** Folder and photo of the previous run (tz.md, п. 7.1); replaced at exit. */
+/** Folder and photo of the previous run (tz.md, § 7.1); replaced at exit. */
 let lastSession: AppState['lastSession'] = null
-/** Window place, map place and mode of the previous run; updated during this one (tz.md, п. 7.1). */
+/** Window place, map place and mode of the previous run; updated during this one (tz.md, § 7.1). */
 let windowState: AppState['window'] = null
 let mapState: AppState['map'] = null
 /** The map and strip as the window last reported them. */
 let viewState: ViewState | null = null
 /** What the window reports: selection, filter, view mode. */
 let ui: UiState = { ids: [], current: null, filter: 'all', view: 'map', mapMode: 'pins', grid: false }
-/** The search history (tz.md, п. 5.3): places found and gone to, latest first. */
+/** The search history (tz.md, § 5.3): places found and gone to, latest first. */
 let places: Place[] = []
-/** Favourite places (tz.md, п. 5.3), in the order they were added; kept in the state file. */
+/** Favourite places (tz.md, § 5.3), in the order they were added; kept in the state file. */
 let favorites: Place[] = []
-/** Undo and Redo of coordinate changes until Save (tz.md, п. 6.6). */
+/** Undo and Redo of coordinate changes until Save (tz.md, § 6.6). */
 const history = new UndoHistory()
-/** Where the strip is (tz.md, п. 4.1); kept in the state file. */
+/** Where the strip is (tz.md, § 4.1); kept in the state file. */
 let stripPosition: StripPosition = 'bottom'
-/** Size of the thumbnails in the grid (tz.md, п. 4.17); kept in the state file. */
+/** Size of the thumbnails in the grid (tz.md, § 4.17); kept in the state file. */
 let gridThumb: number = GRID_THUMB.normal
-/** Size of the thumbnails in the strip (tz.md, п. 4.1); kept in the state file. */
+/** Size of the thumbnails in the strip (tz.md, § 4.1); kept in the state file. */
 let stripThumb: number = GRID_THUMB.normal
-/** The easter eggs (tz.md, п. 9.3) and those found, in the order found; kept in the state file. */
+/** The easter eggs (tz.md, § 9.3) and those found, in the order found; kept in the state file. */
 let eggs: Eggs | null = null
 let foundEggs: FoundEgg[] = []
 /** Settings groups once added to the user settings file (AppState.settingsAdded). */
 let settingsAdded: string[] = []
-/** Started with --batch (tz.md, п. 10): no main window, the batch and the exit code. */
+/** Started with --batch (tz.md, § 10): no main window, the batch and the exit code. */
 const batchArgs = isBatch(process.argv.slice(1)) ? parseBatchArgs(process.argv.slice(1), app.getAppPath()) : null
 /** The batch window is running: the program state of the main window is not touched. */
 let batchOnly = batchArgs !== null
@@ -235,7 +236,7 @@ let startupPaths = batchArgs ? [] : pathsFromArgv(process.argv.slice(1), (p) => 
 
 /**
  * One window (tz.md, 0.35.0): a second start hands its folders and files to the program already
- * running and ends; the batch mode (п. 10) runs on its own and takes no part in this.
+ * running and ends; the batch mode (§ 10) runs on its own and takes no part in this.
  */
 const secondInstance = !batchArgs && !app.requestSingleInstanceLock({ paths: startupPaths })
 if (secondInstance) app.quit()
@@ -251,7 +252,7 @@ else if (!batchArgs) {
     if (win.isMinimized()) win.restore()
     win.show()
     win.focus()
-    // As if dropped onto the window (п. 3.1): a folder opens (asking about unsaved changes), files are added.
+    // As if dropped onto the window (§ 3.1): a folder opens (asking about unsaved changes), files are added.
     if (paths.length) void openPaths(paths)
   })
 }
@@ -301,6 +302,17 @@ function isDirectory(p: string): boolean {
 /** Settings, language, log and exiftool; false if the program must exit. */
 async function startup(): Promise<boolean> {
   let userProblems
+  // Settings a newer version no longer has go from the user file first, or it would not pass the
+  // schema: map.directionZoom (the sector is shown by its length since 0.43.0, tz.md, § 4.20).
+  // The log is not set up yet: what happened goes to it later.
+  const removed: string[] = []
+  for (const name of ['map.directionZoom']) {
+    try {
+      if (removeUserSetting(paths.user, name.split('.'))) removed.push(`Setting removed from ${paths.user}: ${name}`)
+    } catch (e) {
+      removed.push(`Cannot remove setting ${name} from ${paths.user}: ${String(e)}`)
+    }
+  }
   try {
     ;({ settings, userProblems } = loadSettings(paths))
   } catch (e) {
@@ -326,7 +338,7 @@ async function startup(): Promise<boolean> {
     settings = { ...settings, map: { ...settings.map, markers: { ...settings.map.markers, [field]: now } } }
   }
 
-  // Nothing chosen yet ("auto"): the language of Windows, if the program has it (tz.md, п. 2.3).
+  // Nothing chosen yet ("auto"): the language of Windows, if the program has it (tz.md, § 2.3).
   languages = listLanguages(paths.locales)
   const chosen = settings.language
   settings = { ...settings, language: resolveLanguage(chosen, app.getPreferredSystemLanguages(), languages.map((l) => l.code)) }
@@ -337,6 +349,7 @@ async function startup(): Promise<boolean> {
 
   setupLog(paths.logs, { ...settings.log, console: dev })
   log.info(`GeoPhotos ${app.getVersion()} started; settings: ${paths.user}`)
+  for (const line of removed) log.info(line)
   if (chosen === AUTO_LANGUAGE) log.info(`Language: ${settings.language} (Windows: ${app.getPreferredSystemLanguages().join(', ')})`)
 
   if (userProblems.length) {
@@ -366,7 +379,7 @@ async function startup(): Promise<boolean> {
 }
 
 /**
- * exiftool (tz.md, п. 2.2): the path of the settings; if it does not run, the usual places of
+ * exiftool (tz.md, § 2.2): the path of the settings; if it does not run, the usual places of
  * Windows. Not found — a message with "Download exiftool", "Open Settings File" and "Close";
  * null then, and the program exits.
  */
@@ -419,7 +432,7 @@ async function findExiftool(configured: string): Promise<{ path: string; version
   }
 }
 
-/** Remembers the path of exiftool in the settings file (tz.md, п. 2.2); a failure is logged only. */
+/** Remembers the path of exiftool in the settings file (tz.md, § 2.2); a failure is logged only. */
 function saveExiftoolPath(path: string): void {
   try {
     setUserSetting(paths.user, paths.schema, paths.defaults, ['exiftoolPath'], path)
@@ -454,13 +467,13 @@ async function chooseExiftool(): Promise<{ path: string; version: string } | nul
 let installingExiftool = false
 
 /**
- * "Install for GeoPhotos" (п. 2.2): next to GeoPhotos.exe, or in the user's profile when the
+ * "Install for GeoPhotos" (§ 2.2): next to GeoPhotos.exe, or in the user's profile when the
  * folder of the program is read-only (the path then goes to the settings). The progress is shown
  * in the window of the batch mode, with Cancel.
  */
 async function installForGeoPhotos(): Promise<{ path: string; version: string } | null> {
   const programDir = dirname(process.execPath)
-  // The installed program: its folder is wiped by updating and uninstalling (tz.md, п. 2.5).
+  // The installed program: its folder is wiped by updating and uninstalling (tz.md, § 2.5).
   const inProgram = !isInstalled() && (await canWriteIn(programDir))
   const dir = inProgram ? programDir : join(process.env['LOCALAPPDATA'] ?? app.getPath('userData'), 'GeoPhotos', 'exiftool')
   const abort = new AbortController()
@@ -507,7 +520,7 @@ function userAgent(): string {
 function initData(): Omit<InitData, 'opening'> {
   const { sources, skipped } = mapSources(settings)
   if (skipped.length) log.warn(t('error.tileSources', { keys: skipped.join(', ') }))
-  // The tile source of the last run, if it is still in the settings (tz.md, п. 7.1).
+  // The tile source of the last run, if it is still in the settings (tz.md, § 7.1).
   const lastSource = mapState && sources.some((s) => s.key === mapState?.source) ? mapState.source : null
   return {
     strings,
@@ -517,14 +530,13 @@ function initData(): Omit<InitData, 'opening'> {
       initialView: settings.map.initialView,
       markers: settings.map.markers,
       hoverThumbSize: settings.map.hoverThumbSize,
-      directionZoom: settings.map.directionZoom,
       thumbSize: settings.map.thumbnails.size,
       saved: mapState ? { lat: mapState.lat, lon: mapState.lon, zoom: mapState.zoom } : null,
       thumbnails: mapState?.thumbnails ?? false
     },
     tracks: settings.tracks,
     thumbScheme: THUMB_SCHEME,
-    // Regional format of Windows (as in Explorer), for dates (tz.md, п. 4.13).
+    // Regional format of Windows (as in Explorer), for dates (tz.md, § 4.13).
     dateLocale: app.getSystemLocale() || strings['locale'] || 'en-US',
     update: updateState,
     stripPosition,
@@ -558,7 +570,7 @@ function saveAppState(): void {
 }
 
 /**
- * At exit, for the next start (tz.md, п. 7.1): the open folder, its current photo and the strip
+ * At exit, for the next start (tz.md, § 7.1): the open folder, its current photo and the strip
  * scroll; the map place, tile source and mode. The window place is taken when it closes.
  */
 function rememberSession(): void {
@@ -586,7 +598,7 @@ function rememberSession(): void {
 }
 
 /**
- * The demo photos (tz.md, п. 9.3): the zip carries them next to the program (`Demo`), the installer
+ * The demo photos (tz.md, § 9.3): the zip carries them next to the program (`Demo`), the installer
  * puts them into Pictures (`GeoPhotos Demo`) when its box is ticked. Null — there are none.
  */
 function demoFolder(): string | null {
@@ -603,7 +615,7 @@ async function openDemoOnFirstRun(): Promise<void> {
 }
 
 /**
- * Start without a parameter: the project and photo of the previous run (tz.md, пп. 7.1–7.2).
+ * Start without a parameter: the project and photo of the previous run (tz.md, §§ 7.1–7.2).
  * A missing folder: the program starts without it (the added files stay); missing added files
  * drop out; a missing photo: the first photo is selected. All only go to the log.
  */
@@ -629,10 +641,10 @@ async function restoreSession(): Promise<void> {
 }
 
 /**
- * File → Refresh (F5, tz.md, п. 3.8): the project is read again — the folder as it is on disk:
+ * File → Refresh (F5, tz.md, § 3.8): the project is read again — the folder as it is on disk:
  * new files come, those taken off the strip come back, deleted ones go, changes made outside show. The current and
  * selected photos, the filter, the map and the strip scroll stay; unsaved changes are asked about
- * first, as when another folder is opened (п. 6.5).
+ * first, as when another folder is opened (§ 6.5).
  */
 async function refresh(): Promise<void> {
   const folder = current
@@ -649,7 +661,7 @@ async function refresh(): Promise<void> {
 }
 
 /**
- * Folders and files dropped from Explorer or given at start (tz.md, п. 3.1): the first folder
+ * Folders and files dropped from Explorer or given at start (tz.md, § 3.1): the first folder
  * opens (a new project; other folders are not taken), then the files are added to the strip.
  */
 async function openPaths(list: readonly string[]): Promise<void> {
@@ -660,7 +672,7 @@ async function openPaths(list: readonly string[]): Promise<void> {
   if (files.length) await addFiles(files)
 }
 
-/** Open Recent (п. 3.1): the folder, or a message that it is gone. */
+/** Open Recent (§ 3.1): the folder, or a message that it is gone. */
 async function openRecent(folder: string): Promise<void> {
   if (isDirectory(folder)) await openFolder(folder)
   else await folderMissing(folder)
@@ -680,7 +692,7 @@ async function folderMissing(folder: string): Promise<void> {
 }
 
 /**
- * Whether to load photos from the subfolders too (tz.md, п. 3.2): by the setting, or by asking
+ * Whether to load photos from the subfolders too (tz.md, § 3.2): by the setting, or by asking
  * when the folder has any. "Don't ask again" writes the answer into the user settings file.
  */
 async function askSubfolders(folder: string): Promise<boolean> {
@@ -714,8 +726,8 @@ async function askSubfolders(folder: string): Promise<boolean> {
 }
 
 /**
- * Opens a folder (tz.md, п. 3.1): a new project — the strip is the whole folder; unsaved changes
- * and the subfolders are asked about first (пп. 6.5, 3.2). `selectPath`: the photo to select.
+ * Opens a folder (tz.md, § 3.1): a new project — the strip is the whole folder; unsaved changes
+ * and the subfolders are asked about first (§§ 6.5, 3.2). `selectPath`: the photo to select.
  * False if it did not open (cancelled, cannot be read).
  */
 async function openFolder(folder: string, selectPath?: string): Promise<boolean> {
@@ -745,7 +757,7 @@ async function scanProject(project: Project): Promise<{ entries: Entry[]; unread
 
 /**
  * Reads a project and shows it: opening a folder, Refresh (`keep`), the last session at start
- * (`restored`, tz.md, п. 7.1: the strip scroll comes back, the map stays).
+ * (`restored`, tz.md, § 7.1: the strip scroll comes back, the map stays).
  */
 async function loadProject(
   project: Project,
@@ -768,7 +780,7 @@ async function loadProject(
       detail: String(e),
       buttons: [t('dialog.ok')]
     })
-    // Back to what was shown before; nothing — the start screen (п. 4.18).
+    // Back to what was shown before; nothing — the start screen (§ 4.18).
     if (current) win.webContents.send(IPC.folderLoaded, current.data)
     else win.webContents.send(IPC.idle)
     return false
@@ -782,7 +794,7 @@ async function loadProject(
   const chosen = selectPath ? photos.find((p) => samePath(p.path, selectPath)) : undefined
   current = projectOf(scanned.entries, project, chosen?.id ?? null)
   for (const dir of scanned.unreadable) log.warn(`Folder skipped, cannot be read: ${dir}`)
-  // A new folder: every point may be asked again (tz.md, п. 5.5).
+  // A new folder: every point may be asked again (tz.md, § 5.5).
   addressRetry.clear()
   altitudeRetry.clear()
   selection = new Set(chosen ? [chosen.id] : [])
@@ -792,7 +804,7 @@ async function loadProject(
     ...(restored ? { restored: { scroll: restored.scroll } } : {}),
     ...(keep ? { keep: { ids: idsByPath(current.data.photos, keep.paths), filter: keep.filter } } : {})
   })
-  // Only folders go to Open Recent (п. 3.1).
+  // Only folders go to Open Recent (§ 3.1).
   const opened = project.folder
   if (opened) setRecent((list) => addRecent(list, opened))
   refreshEditState()
@@ -813,7 +825,7 @@ async function loadProject(
   return true
 }
 
-/** Files that could not be read: in the log and in a window (tz.md, п. 6.7). */
+/** Files that could not be read: in the log and in a window (tz.md, § 6.7). */
 function reportReadErrors(photos: readonly Photo[]): void {
   const failed = photos.filter((p) => p.error)
   for (const p of failed) log.warn(`Read error: ${p.path}: ${p.error}`)
@@ -835,7 +847,7 @@ function reportReadErrors(photos: readonly Photo[]): void {
 let addingFiles: Promise<void> = Promise.resolve()
 
 /**
- * Adds files to the strip (tz.md, п. 3.1: Add Files…, dropped files, files given at start)
+ * Adds files to the strip (tz.md, § 3.1: Add Files…, dropped files, files given at start)
  * without starting a new project: what is on the strip stays, with its unsaved changes. Files
  * already on it are not added again. The added photos become selected, the first of them current;
  * the map shows those with coordinates.
@@ -874,7 +886,7 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
   // Saving changes the photos it writes: they are merged after it.
   while (saving) await sleep(200)
   if (!win) return
-  // The project changes: a Del before it is not given back any more (tz.md, п. 6.6).
+  // The project changes: a Del before it is not given back any more (tz.md, § 6.6).
   lastRemoval = null
 
   // The strip as it is now: it may have changed meanwhile.
@@ -890,13 +902,13 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
     if (current) win.webContents.send(IPC.folderLoaded, keptView(current))
     return
   }
-  // A MOV on the strip by itself that is the pair of an added photo goes with the photo (п. 3.3.7).
+  // A MOV on the strip by itself that is the pair of an added photo goes with the photo (§ 3.3.7).
   const paired = new Set(added.flatMap((e) => (e.source.live?.kind === 'pair' ? [e.source.live.video.path.toLowerCase()] : [])))
   const stays = kept.filter((e) => !paired.has(e.source.path.toLowerCase()))
   const addedPaths = new Set(added.map((e) => e.photo.path.toLowerCase()))
   const entries = renumber([...stays, ...added])
   const ids = entries.filter((e) => addedPaths.has(e.photo.path.toLowerCase())).map((e) => e.photo.id)
-  // In the order they were given: the title names the folder of the first one (п. 4.13).
+  // In the order they were given: the title names the folder of the first one (§ 4.13).
   const given = fresh.map((p) => p.toLowerCase())
   const rank = (p: string): number => given.indexOf(p.toLowerCase())
   const next = withAdded(
@@ -904,7 +916,7 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
     added.map((e) => e.photo.path).sort((a, b) => rank(a) - rank(b))
   )
   generation++
-  // The added photos become selected; a track is selected alone (tz.md, п. 3.9.4): only tracks
+  // The added photos become selected; a track is selected alone (tz.md, § 3.9.4): only tracks
   // added — the first of them. The map shows all that was added.
   const photoIds = ids.filter((id) => !entries[id]!.photo.track)
   const chosen = photoIds.length ? photoIds : ids.slice(0, 1)
@@ -930,7 +942,7 @@ function keptView(folder: OpenFolder): FolderData {
 }
 
 /**
- * Del (tz.md, п. 6.6): the selected photos or track leave the strip, the files on disk stay. If
+ * Del (tz.md, § 6.6): the selected photos or track leave the strip, the files on disk stay. If
  * some have unsaved changes, the user is asked first; those changes are then lost. Files of the
  * folder taken off are remembered (Refresh and the next run do not bring them back). The next item
  * of the strip becomes current.
@@ -992,7 +1004,7 @@ async function removePhotos(req: unknown): Promise<void> {
 }
 
 /**
- * The last Del, for Ctrl+Z (tz.md, п. 6.6): the items taken off with their unsaved changes, the
+ * The last Del, for Ctrl+Z (tz.md, § 6.6): the items taken off with their unsaved changes, the
  * strip's order and the project before it. Null — nothing to give back (a folder was opened or
  * refreshed, files were added, or it was given back already).
  */
@@ -1023,7 +1035,7 @@ function restoreRemoval(): void {
   fitWorkers()
 }
 
-/** The file dialog of Open Folder… and Add Files… (п. 3.1): filtered to photos and videos. */
+/** The file dialog of Open Folder… and Add Files… (§ 3.1): filtered to photos and videos. */
 async function chooseFiles(title: string, many: boolean, prefer: string | null = null): Promise<string[]> {
   if (!win) return []
   // `prefer` if it is still there; else the open folder, or the last one opened, also in an earlier run.
@@ -1032,7 +1044,7 @@ async function chooseFiles(title: string, many: boolean, prefer: string | null =
     title,
     properties: many ? ['openFile', 'multiSelections'] : ['openFile'],
     filters: [
-      // Tracks too (tz.md, п. 3.9.2).
+      // Tracks too (tz.md, § 3.9.2).
       { name: t('dialog.photos'), extensions: [...SUPPORTED_EXTENSIONS, ...TRACK_EXTENSIONS] },
       { name: t('dialog.allFiles'), extensions: ['*'] }
     ],
@@ -1042,7 +1054,7 @@ async function chooseFiles(title: string, many: boolean, prefer: string | null =
 }
 
 /**
- * Open Folder… (tz.md, п. 3.1): a file dialog filtered to photos, so the photos in folders are
+ * Open Folder… (tz.md, § 3.1): a file dialog filtered to photos, so the photos in folders are
  * visible (the folder dialog of Windows shows no files); the chosen photo opens its whole folder
  * and becomes selected.
  */
@@ -1051,9 +1063,9 @@ async function chooseFolder(): Promise<void> {
   if (file) await openFolder(parentOf(file), file)
 }
 
-/** Add Files… (п. 3.1): the chosen files join the strip. */
+/** Add Files… (§ 3.1): the chosen files join the strip. */
 async function chooseAddFiles(): Promise<void> {
-  // The dialog opens where files were added from the last time (п. 3.1), not in the open folder.
+  // The dialog opens where files were added from the last time (§ 3.1), not in the open folder.
   const files = await chooseFiles(t('dialog.addFiles'), true, addFolder)
   if (!files.length) return
   addFolder = parentOf(files[0]!)
@@ -1063,7 +1075,7 @@ async function chooseAddFiles(): Promise<void> {
 
 /** The filter named in View → Filter: … of the menu now shown. */
 let menuFilter: StripFilter = 'all'
-/** Help or About is open in the window: the menu bar is unavailable (tz.md, п. 4.9). */
+/** Help or About is open in the window: the menu bar is unavailable (tz.md, § 4.9). */
 let menuLocked = false
 
 function updateMenu(recent: string[]): void {
@@ -1112,7 +1124,7 @@ function updateMenu(recent: string[]): void {
   refreshEditState()
 }
 
-/** "Undo: coordinates of 12 photos" (tz.md, п. 6.6). */
+/** "Undo: coordinates of 12 photos" (tz.md, § 6.6). */
 function undoWhat(kind: UndoKind, count: number): string {
   return t(`undo.${kind}`, { count })
 }
@@ -1124,19 +1136,19 @@ function clearHistory(): void {
 }
 
 /**
- * Ctrl+Z / Ctrl+Y (tz.md, п. 6.6): the photos of the step get back their coordinates with the
+ * Ctrl+Z / Ctrl+Y (tz.md, § 6.6): the photos of the step get back their coordinates with the
  * address and altitude; they become selected in the window, and the status bar says what was done.
  */
 function undoRedo(dir: 'undo' | 'redo'): void {
   if (saving) return
   const photos = current?.data.photos ?? []
   const step = dir === 'undo' ? history.undo(photos, favorites) : history.redo(photos, favorites)
-  // Nothing left to undo since the last Del: it is undone itself (tz.md, п. 6.6).
+  // Nothing left to undo since the last Del: it is undone itself (tz.md, § 6.6).
   if (!step) {
     if (dir === 'undo') restoreRemoval()
     return
   }
-  // The favourite places (п. 5.3): the list as it was; the window shows it.
+  // The favourite places (§ 5.3): the list as it was; the window shows it.
   if (step.favorites) {
     favorites = step.favorites
     saveAppState()
@@ -1150,8 +1162,8 @@ function undoRedo(dir: 'undo' | 'redo'): void {
   const restored = step.states.flatMap((s) => {
     const p = photos[s.id]
     if (!p) return []
-    // The direction comes back too, or goes if the photo had none then (п. 4.21).
-    const { direction: _now, ...base } = p
+    // The direction comes back too, or goes if the photo had none then (§ 4.21).
+    const { direction: _now, target: _at, ...base } = p
     return [{ ...base, ...s, modified: isModified(s, current!.fileMeta[s.id]) }]
   })
   const what = undoWhat(step.kind, restored.length)
@@ -1161,7 +1173,7 @@ function undoRedo(dir: 'undo' | 'redo'): void {
   refreshEditState()
 }
 
-/** View → Strip Position (tz.md, п. 4.1): the window rearranges at once; kept for the next run. */
+/** View → Strip Position (tz.md, § 4.1): the window rearranges at once; kept for the next run. */
 function setStripPosition(position: StripPosition): void {
   stripPosition = position
   saveAppState()
@@ -1173,7 +1185,7 @@ function isDirty(): boolean {
   return !!current?.data.photos.some((p) => p.modified)
 }
 
-/** Title with `*` (tz.md, п. 4.13) and the Save items follow the unsaved changes and the selection. */
+/** Title with `*` (tz.md, § 4.13) and the Save items follow the unsaved changes and the selection. */
 function refreshEditState(): void {
   const photos = current?.data.photos ?? []
   win?.setTitle(windowTitle(current?.data.folder, isDirty()))
@@ -1185,7 +1197,7 @@ function refreshEditState(): void {
   if (saveItem) saveItem.enabled = !saving && photosToSave(photos).length > 0
   if (selItem) selItem.enabled = !saving && photosToSave(photos, selection).length > 0
 
-  // Edit (tz.md, п. 4.9): Copy — the current photo has coordinates; Paste, Clear, Remove — there is
+  // Edit (tz.md, § 4.9): Copy — the current photo has coordinates; Paste, Clear, Remove — there is
   // a selection (photos for Paste and Clear: a track has no coordinates of its own); Select All —
   // there are photos.
   const picked = [...selection].map((id) => photos[id]).filter((p): p is Photo => !!p)
@@ -1196,7 +1208,7 @@ function refreshEditState(): void {
   }
   const currentPhoto = ui.current === null ? undefined : photos[ui.current]
   enable(MENU_ID.copyCoords, !!currentPhoto?.coords && !currentPhoto.track)
-  // Undo / Redo wait while saving (п. 6.6).
+  // Undo / Redo wait while saving (§ 6.6).
   const next = history.next()
   enable(MENU_ID.undo, !saving && (!!next.undo || !!lastRemoval))
   enable(MENU_ID.redo, !saving && !!next.redo)
@@ -1213,7 +1225,7 @@ function refreshEditState(): void {
   }
   // Show on Map: the current photo needs coordinates.
   const showItem = menu?.getMenuItemById(MENU_ID.showOnMap)
-  // A track is shown whole (tz.md, п. 3.9.4).
+  // A track is shown whole (tz.md, § 3.9.4).
   if (showItem) showItem.enabled = ui.current !== null && (!!photos[ui.current]?.coords || !!photos[ui.current]?.track)
   const addressItem = menu?.getMenuItemById(MENU_ID.address)
   if (addressItem) addressItem.checked = tools.address
@@ -1228,7 +1240,7 @@ function refreshEditState(): void {
   }
   const stripItem = menu?.getMenuItemById(MENU_ID.strip[stripPosition])
   if (stripItem) stripItem.checked = true
-  // Filter: … is available while some filter besides "all" has photos (tz.md, п. 4.9).
+  // Filter: … is available while some filter besides "all" has photos (tz.md, § 4.9).
   const counts = photoCounts(photos)
   enable(MENU_ID.filter, counts.withCoords + counts.withoutCoords + counts.modified > 0)
 }
@@ -1240,14 +1252,14 @@ function applyPhotos(changed: Photo[]): void {
   const msg: PhotosChanged = { generation: current.data.generation, photos: changed }
   win?.webContents.send(IPC.photosChanged, msg)
   refreshEditState()
-  // New coordinates may need an address and an altitude (tz.md, пп. 5.5, 5.6).
+  // New coordinates may need an address and an altitude (tz.md, §§ 5.5, 5.6).
   kickQueues()
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /**
- * Points whose address did not come in this folder (п. 5.5): no answer — asked again later in the
+ * Points whose address did not come in this folder (§ 5.5): no answer — asked again later in the
  * background; no address there, or the last try failed — not asked again.
  */
 const addressRetry = new RetryBook()
@@ -1258,7 +1270,7 @@ function addressPoints(blocked: ReadonlySet<string>): number {
   return tools.address && current ? pointsWithoutAddress(current.data.photos, blocked).size : 0
 }
 
-/** Points to ask for their address now (п. 5.5); 0 when the mode is off. */
+/** Points to ask for their address now (§ 5.5); 0 when the mode is off. */
 function addressLeft(): number {
   return addressPoints(addressRetry.blocked(Date.now()))
 }
@@ -1268,7 +1280,7 @@ function addressAll(): number {
   return addressPoints(addressRetry.finalKeys())
 }
 
-/** Points whose altitude did not come (п. 5.6), as for the addresses. */
+/** Points whose altitude did not come (§ 5.6), as for the addresses. */
 const altitudeRetry = new RetryBook()
 let altitudeRunning = false
 
@@ -1329,7 +1341,7 @@ function kickQueues(): void {
 }
 
 /**
- * Get Altitude (п. 5.6): up to 100 points per request, the altitude for every photo at a point
+ * Get Altitude (§ 5.6): up to 100 points per request, the altitude for every photo at a point
  * that has none. Waits while saving; stops when the mode is turned off or the folder closes.
  */
 async function runAltitudes(): Promise<void> {
@@ -1359,7 +1371,7 @@ async function runAltitudes(): Promise<void> {
           altitudeRetry.nothing(key)
           return
         }
-        // A 0 that the terrain confirms stays and is not asked again in this folder (п. 5.6).
+        // A 0 that the terrain confirms stays and is not asked again in this folder (§ 5.6).
         const at = photosAt(folder.data.photos, point).filter((id) => needsAltitude(folder.data.photos[id]!.altitude))
         const ids = at.filter((id) => checkedAltitude(folder.data.photos[id]!.altitude, alt) !== null)
         if (ids.length < at.length) altitudeRetry.nothing(key)
@@ -1379,8 +1391,8 @@ async function runAltitudes(): Promise<void> {
 }
 
 /**
- * Tools → Language (tz.md, п. 2.3): saved in the settings file, and the program restarts at once
- * (settings apply at start, п. 8.5): it closes the usual way (unsaved changes are asked about) and
+ * Tools → Language (tz.md, § 2.3): saved in the settings file, and the program restarts at once
+ * (settings apply at start, § 8.5): it closes the usual way (unsaved changes are asked about) and
  * comes back with its folder as at any start.
  */
 async function setLanguage(code: string): Promise<void> {
@@ -1400,7 +1412,7 @@ async function setLanguage(code: string): Promise<void> {
   app.quit()
 }
 
-/** Tools → Get Altitude (п. 5.6): on — altitudes for all photos of the folder that need one. */
+/** Tools → Get Altitude (§ 5.6): on — altitudes for all photos of the folder that need one. */
 function toggleAltitude(): void {
   tools = { ...tools, altitude: !tools.altitude }
   log.info(`Get Altitude: ${tools.altitude ? 'on' : 'off'}`)
@@ -1411,7 +1423,7 @@ function toggleAltitude(): void {
 }
 
 /**
- * Gets Get Address done (п. 5.5): one point at a time, the found address for every photo at that
+ * Gets Get Address done (§ 5.5): one point at a time, the found address for every photo at that
  * point that has none. Waits while saving; stops when the mode is turned off or the folder closes.
  */
 async function runAddresses(): Promise<void> {
@@ -1454,7 +1466,7 @@ async function runAddresses(): Promise<void> {
   }
 }
 
-/** Tools → Get Address (п. 5.5): on — addresses for all photos of the folder that need one. */
+/** Tools → Get Address (§ 5.5): on — addresses for all photos of the folder that need one. */
 function toggleAddress(): void {
   tools = { ...tools, address: !tools.address }
   log.info(`Get Address: ${tools.address ? 'on' : 'off'}`)
@@ -1466,7 +1478,7 @@ function toggleAddress(): void {
 
 
 /**
- * Photos of the open folder still waiting for an address or an altitude (пп. 5.5, 5.6), also
+ * Photos of the open folder still waiting for an address or an altitude (§§ 5.5, 5.6), also
  * those whose point waits for a retry; points given up on are left out.
  */
 function pendingPhotos(): Photo[] {
@@ -1482,7 +1494,7 @@ function pendingPhotos(): Photo[] {
 }
 
 /**
- * Closing the program (tz.md, пп. 6.5, 10). While addresses or altitudes are still being found:
+ * Closing the program (tz.md, §§ 6.5, 10). While addresses or altitudes are still being found:
  * stay, save and finish them in the background, or exit without them; then, as always, the
  * question about unsaved changes.
  */
@@ -1518,7 +1530,7 @@ async function confirmExit(): Promise<'stay' | 'exit' | 'background'> {
 
 /**
  * The main window closes; the rest of the addresses and altitudes are found and written in the
- * progress window of the batch mode, which closes by itself when done (tz.md, п. 10).
+ * progress window of the batch mode, which closes by itself when done (tz.md, § 10).
  */
 async function finishInBackground(w: BrowserWindow): Promise<void> {
   const paths = pendingPhotos().map((p) => p.path)
@@ -1533,7 +1545,7 @@ async function finishInBackground(w: BrowserWindow): Promise<void> {
 }
 
 /**
- * Saving while addresses or altitudes are still being found (пп. 5.5, 5.6): wait for them, save
+ * Saving while addresses or altitudes are still being found (§§ 5.5, 5.6): wait for them, save
  * without them, or cancel (false).
  */
 async function askPendingBeforeSave(): Promise<boolean> {
@@ -1570,8 +1582,8 @@ function sendSaveState(state: SaveState): void {
 }
 
 /**
- * "Save" (all modified photos) or "Save Selected" (tz.md, п. 6). Returns the photos that could
- * not be written (their list is shown in a window, п. 6.8), or null if saving was cancelled.
+ * "Save" (all modified photos) or "Save Selected" (tz.md, § 6). Returns the photos that could
+ * not be written (their list is shown in a window, § 6.8), or null if saving was cancelled.
  */
 async function save(only?: ReadonlySet<number>, opts: { askPending?: boolean } = {}): Promise<SaveFailure[] | null> {
   if (!current || saving) return []
@@ -1600,7 +1612,7 @@ async function save(only?: ReadonlySet<number>, opts: { askPending?: boolean } =
     }
     saving = false
     if (current === folder) applyPhotos(outcome.saved.map((s) => s.photo))
-    // Saved: what is written is not undone (п. 6.6).
+    // Saved: what is written is not undone (§ 6.6).
     clearHistory()
     sendSaveState({ phase: 'done', saved: outcome.saved.length, failed: failed.length })
     log.info(`Saved: ${outcome.saved.length}, failed: ${failed.length}`)
@@ -1629,7 +1641,7 @@ async function save(only?: ReadonlySet<number>, opts: { askPending?: boolean } =
 }
 
 /**
- * Unsaved changes before leaving the folder or the program (tz.md, п. 6.5): save, don't save,
+ * Unsaved changes before leaving the folder or the program (tz.md, § 6.5): save, don't save,
  * cancel. True if it is fine to go on. If saving fails for some photos, the program stays.
  */
 async function confirmDiscard(): Promise<boolean> {
@@ -1666,7 +1678,7 @@ function setCoords(req: unknown): void {
       ? pastePhotoData(current.data.photos, current.fileMeta, req.ids, req.coords, req.copied.address, req.copied.altitude)
       : assignCoords(current.data.photos, current.fileMeta, req.ids, req.coords)
   if (!changed.length) return
-  // How they were: one Undo step (п. 6.6); the photos of one drop onto a track join one step.
+  // How they were: one Undo step (§ 6.6); the photos of one drop onto a track join one step.
   const kind: UndoKind = req.group !== undefined ? 'track' : req.coords === null ? 'clear' : req.copied ? 'paste' : 'place'
   history.record(kind, changed.map((p) => current!.data.photos[p.id]!), req.group)
   refreshEditState()
@@ -1678,13 +1690,17 @@ function setCoords(req: unknown): void {
   applyPhotos(changed)
 }
 
-/** Alt+drag on the map (tz.md, п. 4.21): the selected photos with coordinates get a direction. */
+/**
+ * Alt+drag on the map, or the end of the sector dragged (tz.md, § 4.21): the photos with
+ * coordinates get the point of what was shot and the direction to it.
+ */
 function setDirection(req: unknown): void {
   if (!current || saving || !validSetDirection(req)) return
-  const changed = assignDirection(current.data.photos, current.fileMeta, req.ids, req.direction)
+  const changed = assignTarget(current.data.photos, current.fileMeta, req.ids, req.target)
   if (!changed.length) return
   history.record('direction', changed.map((p) => current!.data.photos[p.id]!))
-  log.verbose(`Direction set (not saved): ${changed[0]!.direction}° for ${changed.length} photo(s): ${changed.map((p) => p.name).join(', ')}`)
+  const t = changed[0]!.target!
+  log.verbose(`Direction set (not saved): object ${t.lat}, ${t.lon} for ${changed.length} photo(s): ${changed.map((p) => `${p.name} ${p.direction}°`).join(', ')}`)
   applyPhotos(changed)
 }
 
@@ -1703,7 +1719,7 @@ async function openLicenseFile(which: 'license' | 'notices'): Promise<void> {
   }
 }
 
-/** The log folder (link in About): the log has old and new coordinates of every write (tz.md, п. 6.9). */
+/** The log folder (link in About): the log has old and new coordinates of every write (tz.md, § 6.9). */
 async function openLogFolder(): Promise<void> {
   const err = await shell.openPath(paths.logs)
   if (err) {
@@ -1738,7 +1754,7 @@ async function openSettingsFile(): Promise<void> {
 }
 
 /**
- * The frame Explorer shows for a video (tz.md, п. 3.3.6), as PNG. Windows renders it with the
+ * The frame Explorer shows for a video (tz.md, § 3.3.6), as PNG. Windows renders it with the
  * codecs of the system and keeps it in its own thumbnail cache.
  */
 async function systemThumbnail(path: string, size: number): Promise<Buffer> {
@@ -1747,8 +1763,8 @@ async function systemThumbnail(path: string, size: number): Promise<Buffer> {
   return img.toPNG()
 }
 
-/** "Open in Player" of the photo view (п. 4.14): the video in the default program of Windows. */
-/** What the window asks for (tz.md, пп. 4.17–4.19): the context menu, the start screen, the grid size. */
+/** "Open in Player" of the photo view (§ 4.14): the video in the default program of Windows. */
+/** What the window asks for (tz.md, §§ 4.17–4.19): the context menu, the start screen, the grid size. */
 async function windowAction(a: WindowAction): Promise<void> {
   if (a.type === 'openFolder') return chooseFolder()
   if (a.type === 'openRecent') return openRecent(a.folder)
@@ -1759,7 +1775,7 @@ async function windowAction(a: WindowAction): Promise<void> {
     return
   }
   if (a.type === 'setFavorites') {
-    // One Undo step per change (tz.md, пп. 5.3, 6.6).
+    // One Undo step per change (tz.md, §§ 5.3, 6.6).
     history.recordFavorites(favorites)
     favorites = a.favorites
     saveAppState()
@@ -1789,7 +1805,7 @@ async function windowAction(a: WindowAction): Promise<void> {
 }
 
 /**
- * The context menu of the current photo (tz.md, п. 4.19): the window has already selected it.
+ * The context menu of the current photo (tz.md, § 4.19): the window has already selected it.
  * The editing items work as the Edit menu does — the window does them.
  */
 function showContextMenu(x: number, y: number): void {
@@ -1807,7 +1823,7 @@ function showContextMenu(x: number, y: number): void {
 }
 
 /**
- * The menu of the mark or of a favourite place (tz.md, п. 5.3): Google Maps is opened here, the
+ * The menu of the mark or of a favourite place (tz.md, § 5.3): Google Maps is opened here, the
  * other items the window does.
  */
 function showPlaceMenu(kind: PlaceMenuKind, x: number, y: number, at: LatLon): void {
@@ -1826,7 +1842,7 @@ async function openGoogleMaps(coords: LatLon | null): Promise<void> {
   await shell.openExternal(`https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`)
 }
 
-/** The photo, video or track file in the program Windows opens it with (tz.md, п. 4.19). */
+/** The photo, video or track file in the program Windows opens it with (tz.md, § 4.19). */
 async function openDefault(photo: Photo): Promise<void> {
   const err = await shell.openPath(photo.path)
   if (err) {
@@ -1849,7 +1865,7 @@ async function openInPlayer(id: unknown): Promise<void> {
 const liveVideos = new Map<string, Promise<Buffer>>()
 
 /**
- * The video of a live photo (tz.md, п. 3.3.7): taken out of the file by exiftool, or the MOV of
+ * The video of a live photo (tz.md, § 3.3.7): taken out of the file by exiftool, or the MOV of
  * the pair. Ranges are answered, as video players ask for them.
  */
 async function serveLive(source: PhotoSource, range: string | null): Promise<Response> {
@@ -1890,7 +1906,7 @@ async function serveLive(source: PhotoSource, range: string | null): Promise<Res
 /** Thumbnails of tracks by path and colour: the colour changes when tracks are added or taken off. */
 const trackThumbs = new Map<string, Promise<Buffer>>()
 
-/** The shape of a track in its colour (tz.md, п. 3.9.3), as a JPEG like the photo thumbnails. */
+/** The shape of a track in its colour (tz.md, § 3.9.3), as a JPEG like the photo thumbnails. */
 function trackThumbnail(source: PhotoSource, color: string): Promise<Buffer> {
   const key = `${source.path.toLowerCase()}|${color}`
   let p = trackThumbs.get(key)
@@ -1937,7 +1953,7 @@ function serveThumbnails(): void {
 }
 
 function createWindow(): BrowserWindow {
-  // The place of the last run, if it is still on a display (tz.md, п. 7.1).
+  // The place of the last run, if it is still on a display (tz.md, § 7.1).
   const areas = screen.getAllDisplays().map((d) => d.workArea)
   const place = windowState && windowOnScreen(windowState, areas) ? windowState : null
   if (windowState && !place) log.info('The saved window place is off screen: default place')
@@ -1956,7 +1972,7 @@ function createWindow(): BrowserWindow {
     }
   })
   // The window place for the next run, whatever closes the window: the normal size, also when
-  // maximized (tz.md, п. 7.1).
+  // maximized (tz.md, § 7.1).
   const keepPlace = (): void => {
     if (!w.isDestroyed()) windowState = { ...w.getNormalBounds(), maximized: w.isMaximized() }
   }
@@ -1968,7 +1984,7 @@ function createWindow(): BrowserWindow {
   w.once('ready-to-show', () => (place?.maximized ? w.maximize() : w.show()))
   // The title is set by main (folder, unsaved mark), not by the page.
   w.on('page-title-updated', (e) => e.preventDefault())
-  // Closing the window (Exit, Alt+F4, ×) with unsaved changes asks first (tz.md, п. 6.5).
+  // Closing the window (Exit, Alt+F4, ×) with unsaved changes asks first (tz.md, § 6.5).
   w.on('close', (e) => {
     keepPlace()
     if (closeConfirmed || (!isDirty() && !saving && !pendingPhotos().length)) return
@@ -2007,7 +2023,7 @@ function createWindow(): BrowserWindow {
   return w
 }
 
-/** The progress window of the batch mode (tz.md, п. 10): small, no menu. */
+/** The progress window of the batch mode (tz.md, § 10): small, no menu. */
 function createBatchWindow(): BrowserWindow {
   const w = new BrowserWindow({
     // The height follows the content (batch:fit): no empty space under a short text.
@@ -2037,7 +2053,7 @@ function createBatchWindow(): BrowserWindow {
 }
 
 /**
- * Runs a batch in its progress window (tz.md, п. 10) and waits until the window is closed.
+ * Runs a batch in its progress window (tz.md, § 10) and waits until the window is closed.
  * Returns the exit code: 0 — all done, 1 — some errors, 3 — cancelled.
  */
 async function runBatchWindow(paths: string[], opts: BatchOptions): Promise<number> {
@@ -2095,16 +2111,16 @@ async function runBatchWindow(paths: string[], opts: BatchOptions): Promise<numb
   return outcome.cancelled ? 3 : outcome.failed.length ? 1 : 0
 }
 
-/** The window background before the page paints: the same as --bg in style.css (tz.md, п. 4.16). */
+/** The window background before the page paints: the same as --bg in style.css (tz.md, § 4.16). */
 const WINDOW_BG = '#2b2b2b'
 
 void app.whenReady().then(async () => {
   // A second start (tz.md, 0.35.0): it has handed its paths over and quits.
   if (secondInstance) return
   // The program is dark whatever the Windows theme: the menu bar, title bar, scrollbars and the
-  // Windows dialogs too (tz.md, п. 4.16).
+  // Windows dialogs too (tz.md, § 4.16).
   nativeTheme.themeSource = 'dark'
-  // Before startup: the progress window of installing exiftool asks for its texts (tz.md, п. 2.2).
+  // Before startup: the progress window of installing exiftool asks for its texts (tz.md, § 2.2).
   ipcMain.handle(IPC.batchInit, () => ({ strings }))
   // The batch window is as tall as its content, within limits: a long list of errors scrolls.
   ipcMain.on(IPC.batchFit, (e, h: unknown) => {
@@ -2118,7 +2134,7 @@ void app.whenReady().then(async () => {
     return
   }
 
-  // Batch mode (tz.md, п. 10): the batch window only; wrong parameters are told and the program ends.
+  // Batch mode (tz.md, § 10): the batch window only; wrong parameters are told and the program ends.
   if (batchArgs) {
     if ('error' in batchArgs) {
       log.error(`Batch mode: ${batchArgs.error}`)
@@ -2145,8 +2161,8 @@ void app.whenReady().then(async () => {
     // The window is ready: now the folder or photo from the launch parameter can be opened.
     const given = startupPaths
     startupPaths = []
-    // Folders and files given as parameters win over the last session (tz.md, п. 7.2). When it is
-    // over and nothing opened (the folder is gone, say), the start screen may show (п. 4.18).
+    // Folders and files given as parameters win over the last session (tz.md, § 7.2). When it is
+    // over and nothing opened (the folder is gone, say), the start screen may show (§ 4.18).
     const idleAfter = (p: Promise<void>): void => void p.finally(() => {
       if (!current) win?.webContents.send(IPC.idle)
     })
@@ -2166,7 +2182,7 @@ void app.whenReady().then(async () => {
     }
     return { ...initData(), opening: given.length > 0 || !!current || !!lastSession || (firstRun && demoFolder() !== null) }
   })
-  // Folders and files dropped from Explorer (tz.md, п. 3.1).
+  // Folders and files dropped from Explorer (tz.md, § 3.1).
   ipcMain.handle(IPC.openPaths, (_e, list: unknown) => {
     if (Array.isArray(list)) void openPaths(list.filter((p): p is string => typeof p === 'string' && p !== ''))
   })
@@ -2181,7 +2197,7 @@ void app.whenReady().then(async () => {
   ipcMain.on(IPC.uiState, (_e, state: unknown) => {
     ui = validUiState(state) ?? ui
     selection = new Set(ui.ids)
-    // The item names the filter in force, however it was switched (tz.md, п. 4.9).
+    // The item names the filter in force, however it was switched (tz.md, § 4.9).
     if (ui.filter !== menuFilter) updateMenu(recentFolders)
     else refreshEditState()
   })
@@ -2200,7 +2216,7 @@ void app.whenReady().then(async () => {
     if (action) void windowAction(action)
   })
   ipcMain.handle(IPC.aboutInfo, () => aboutInfo())
-  // The update in the status bar (tz.md, п. 2.5): the release page, or exit and install.
+  // The update in the status bar (tz.md, § 2.5): the release page, or exit and install.
   ipcMain.handle(IPC.updateApply, async () => {
     if (updateState?.kind === 'available') await shell.openExternal(releasePageUrl(updateState.version))
     else if (updateState?.kind === 'ready') {
@@ -2212,12 +2228,12 @@ void app.whenReady().then(async () => {
   ipcMain.handle(IPC.aboutOpen, async (_e, target: unknown) => {
     if (target === 'license' || target === 'notices') await openLicenseFile(target)
   })
-  // Ctrl+C / Ctrl+V of coordinates (tz.md, п. 4.10): plain text only.
+  // Ctrl+C / Ctrl+V of coordinates (tz.md, § 4.10): plain text only.
   ipcMain.handle(IPC.clipboardRead, () => clipboard.readText())
   ipcMain.handle(IPC.clipboardWrite, (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
   })
-  // The name of a point for a new favourite place (tz.md, п. 5.3): its address, or null.
+  // The name of a point for a new favourite place (tz.md, § 5.3): its address, or null.
   ipcMain.handle(IPC.placeName, async (_e, lat: unknown, lon: unknown) => {
     if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90) return null
     const res = await geocoder.reverse({ lat, lon })
@@ -2247,8 +2263,8 @@ void app.whenReady().then(async () => {
   foundEggs = saved.eggs
   settingsAdded = saved.settingsAdded
   // Settings that came with a newer version go into an existing user file once, with their
-  // comments, so they can be found there (tz.md, пп. 4.20, 6.4).
-  for (const name of ['save', 'map.directionZoom']) {
+  // comments, so they can be found there (tz.md, §§ 4.20, 6.4).
+  for (const name of ['save']) {
     if (settingsAdded.includes(name)) continue
     try {
       if (addUserSetting(paths.user, paths.schema, paths.defaults, name.split('.'))) log.info(`Setting added to ${paths.user}: ${name}`)
@@ -2264,7 +2280,7 @@ void app.whenReady().then(async () => {
   updateMenu(recentFolders)
   win = createWindow()
   win.on('closed', () => (win = null))
-  // After the window is up: the check never delays the start (tz.md, п. 2.5).
+  // After the window is up: the check never delays the start (tz.md, § 2.5).
   if (settings.checkUpdates) {
     win.webContents.once('did-finish-load', () => {
       void checkForUpdates({
@@ -2278,7 +2294,7 @@ void app.whenReady().then(async () => {
   }
 })
 
-// The progress window of installing exiftool closes before the main window opens (tz.md, п. 2.2).
+// The progress window of installing exiftool closes before the main window opens (tz.md, § 2.2).
 app.on('window-all-closed', () => {
   if (!installingExiftool) app.quit()
 })

@@ -15,7 +15,7 @@ const photo = (id: number, lat: number | null): Photo => ({
   modified: false
 })
 
-describe('Undo and Redo of coordinate changes (tz.md, п. 6.6)', () => {
+describe('Undo and Redo of coordinate changes (tz.md, § 6.6)', () => {
   it('a step puts back how the photos were; Redo puts the change back', () => {
     const h = new UndoHistory()
     const before = [photo(0, 1), photo(1, null)]
@@ -58,7 +58,7 @@ describe('Undo and Redo of coordinate changes (tz.md, п. 6.6)', () => {
   })
 })
 
-describe('Undo and Redo of the favourite places (tz.md, пп. 5.3, 6.6)', () => {
+describe('Undo and Redo of the favourite places (tz.md, §§ 5.3, 6.6)', () => {
   it('a step puts back the whole list; it lives in the same history as the photos', () => {
     const h = new UndoHistory()
     const a = { name: 'A', lat: 1, lon: 1 }
@@ -78,7 +78,7 @@ describe('Undo and Redo of the favourite places (tz.md, пп. 5.3, 6.6)', () => 
   })
 })
 
-describe('Undo of the shooting direction (tz.md, пп. 4.21, 6.6)', () => {
+describe('Undo of the shooting direction (tz.md, §§ 4.21, 6.6)', () => {
   it('a step keeps the direction a photo had, and that it had none', () => {
     const before: Photo = { id: 0, name: 'a.jpg', path: 'a.jpg', date: null, dateSource: 'file', coords: { lat: 1, lon: 2 }, coordSource: 'exif', address: null, altitude: null, modified: false }
     const h = new UndoHistory()

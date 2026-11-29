@@ -2,7 +2,7 @@ import type { LatLon, Photo } from './photo'
 import type { TrackData, TrackPoint } from './track'
 
 /**
- * The place of a photo on a track (tz.md, п. 3.9.7): where the track was at the moment the photo
+ * The place of a photo on a track (tz.md, § 3.9.7): where the track was at the moment the photo
  * was taken. No automatic placing: the program shows it, the user places the photo.
  */
 
@@ -86,7 +86,7 @@ export interface ZonedTrack {
   zone: string | null
 }
 
-/** The place of a photo on the first of the tracks (in strip order) that has one (п. 3.9.7). */
+/** The place of a photo on the first of the tracks (in strip order) that has one (§ 3.9.7). */
 export function placeOnTracks(p: Pick<Photo, 'date' | 'dateSource' | 'offset'>, tracks: readonly ZonedTrack[]): { track: number; at: LatLon } | null {
   for (const tr of tracks) {
     const t = photoInstant(p, tr.zone)

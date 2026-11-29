@@ -16,7 +16,7 @@ function dataDir(sub: string): string {
 }
 
 /**
- * Real test photos (make-project.md, п. 7): `geophotos-testdata\master` (first computer) or
+ * Real test photos (make-project.md, § 7): `geophotos-testdata\master` (first computer) or
  * `geophotos\photo-sample\master` (second one). Tests that need them are skipped if absent.
  */
 export const MASTER_DIR =
@@ -27,7 +27,7 @@ export const MASTER_DIR =
 export const hasMaster = existsSync(MASTER_DIR) && readdirSync(MASTER_DIR).length > 0
 
 /**
- * The user's sample videos (tz.md, п. 3.3.6; make-project.md, п. 7): read only, never changed.
+ * The user's sample videos (tz.md, § 3.3.6; make-project.md, § 7): read only, never changed.
  * Tests that need them are skipped if absent.
  */
 export const VIDEO_DIR = process.env['GEOPHOTOS_VIDEO_DIR'] ?? dataDir('geophotos/video-sample')

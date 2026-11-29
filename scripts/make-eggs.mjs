@@ -1,4 +1,4 @@
-// Prepares the easter eggs (tz.md, п. 9.3) from a folder outside the repository:
+// Prepares the easter eggs (tz.md, § 9.3) from a folder outside the repository:
 //   node scripts/make-eggs.mjs <folder> [--out eggs] [--preview <folder>]
 // The folder holds the photos and eggs-source.json:
 //   [{ "photo": "x.jpg", "sight": [lat, lon], "shot": [lat, lon], "title": { "en": …, "ru": …, "uk": … },

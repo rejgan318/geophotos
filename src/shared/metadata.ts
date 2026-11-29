@@ -1,3 +1,4 @@
+import { bearing, fieldOfView } from './aim'
 import { dateFromName, videoDate } from './dates'
 import { ADDRESS_FIELDS, oneLine, type Address, type CoordSource, type DateSource, type LatLon, type Photo } from './photo'
 
@@ -54,7 +55,7 @@ export function xmpCoords(rec: ExifRecord): LatLon | null {
 }
 
 /**
- * QuickTime GPSCoordinates of a video (tz.md, п. 3.3.6), as phones write them: with -n
+ * QuickTime GPSCoordinates of a video (tz.md, § 3.3.6), as phones write them: with -n
  * "40.6252 -73.2877" or "40.6252 -73.2877 12.3" (signed degrees, altitude in metres).
  */
 function quickTimeGps(rec: ExifRecord): { coords: LatLon; altitude: number | null } | null {
@@ -71,7 +72,7 @@ export function quickTimeCoords(rec: ExifRecord): LatLon | null {
   return quickTimeGps(rec)?.coords ?? null
 }
 
-/** The first point of a GPS track found by reading a video deeper (п. 3.3.6). */
+/** The first point of a GPS track found by reading a video deeper (§ 3.3.6). */
 export interface TrackPoint {
   coords: LatLon
   altitude: number | null
@@ -108,7 +109,7 @@ function altitudeIn(rec: ExifRecord, group: 'EXIF' | 'XMP'): number | null {
 }
 
 /**
- * Altitude by the same priority as the coordinates (tz.md, пп. 3.7, 5.6): sidecar, XMP,
+ * Altitude by the same priority as the coordinates (tz.md, §§ 3.7, 5.6): sidecar, XMP,
  * QuickTime (videos), EXIF, then the first point of a track.
  */
 export function pickAltitude(rec: ExifRecord, sidecar: ExifRecord | undefined, track?: TrackPoint | null): number | null {
@@ -124,7 +125,7 @@ export function pickAltitude(rec: ExifRecord, sidecar: ExifRecord | undefined, t
 
 /**
  * Coordinates by priority: sidecar XMP, then embedded XMP, then the QuickTime metadata of a video,
- * then EXIF (tz.md, пп. 3.7, 3.3.6); a video's track only when there is nothing else.
+ * then EXIF (tz.md, §§ 3.7, 3.3.6); a video's track only when there is nothing else.
  */
 export function pickCoords(
   rec: ExifRecord,
@@ -143,7 +144,7 @@ export function pickCoords(
 }
 
 /**
- * Tags of the place names (tz.md, п. 5.5): XMP as Lightroom writes it, and the older IPTC.
+ * Tags of the place names (tz.md, § 5.5): XMP as Lightroom writes it, and the older IPTC.
  * With -G0 they come back as "XMP:City", "IPTC:City"…
  */
 export const ADDRESS_TAGS = {
@@ -181,13 +182,13 @@ function addressIn(rec: ExifRecord, kind: 'xmp' | 'iptc'): Address | null {
   return any ? a : null
 }
 
-/** The address by the same priority as the coordinates (п. 3.7): sidecar, embedded XMP, IPTC. */
+/** The address by the same priority as the coordinates (§ 3.7): sidecar, embedded XMP, IPTC. */
 export function pickAddress(rec: ExifRecord, sidecar: ExifRecord | undefined): Address | null {
   return (sidecar ? addressIn(sidecar, 'xmp') : null) ?? addressIn(rec, 'xmp') ?? addressIn(rec, 'iptc')
 }
 
 /**
- * Shooting time (tz.md, п. 4.2): a photo's EXIF time, a video's time by the rules of
+ * Shooting time (tz.md, § 4.2): a photo's EXIF time, a video's time by the rules of
  * `videoDate`; then a date in the file name; then the file modification time.
  */
 export function pickDate(
@@ -224,13 +225,59 @@ export function videoDuration(rec: ExifRecord): number | null {
 
 /** Where the camera looked, degrees 0–360 from north (EXIF, then XMP); null — not written or not a number. */
 export function pickDirection(rec: ExifRecord, sidecar?: ExifRecord): number | null {
-  // The sidecar first, as for the coordinates (tz.md, п. 3.7).
+  // The sidecar first, as for the coordinates (tz.md, § 3.7).
   for (const [r, group] of [[sidecar, 'XMP'], [rec, 'EXIF'], [rec, 'XMP']] as const) {
     if (!r) continue
     const v = num(tagValue(r, 'GPSImgDirection', group))
     if (v !== null && v >= 0 && v <= 360) return v % 360
   }
   return null
+}
+
+/**
+ * The point of what was shot (tz.md, § 4.21): GPSDestLatitude/Longitude — the sidecar, then EXIF
+ * (unsigned, the sign in the Ref tags), then the embedded XMP (signed). Null — none.
+ */
+export function pickTarget(rec: ExifRecord, sidecar?: ExifRecord): LatLon | null {
+  const xmp = (r: ExifRecord): LatLon | null => valid(num(tagValue(r, 'GPSDestLatitude', 'XMP')), num(tagValue(r, 'GPSDestLongitude', 'XMP')))
+  const exif = (): LatLon | null => {
+    const lat = num(tagValue(rec, 'GPSDestLatitude', 'EXIF'))
+    const lon = num(tagValue(rec, 'GPSDestLongitude', 'EXIF'))
+    if (lat === null || lon === null) return null
+    const latRef = String(tagValue(rec, 'GPSDestLatitudeRef', 'EXIF') ?? 'N').toUpperCase()
+    const lonRef = String(tagValue(rec, 'GPSDestLongitudeRef', 'EXIF') ?? 'E').toUpperCase()
+    return valid(latRef.startsWith('S') ? -Math.abs(lat) : lat, lonRef.startsWith('W') ? -Math.abs(lon) : lon)
+  }
+  return (sidecar ? xmp(sidecar) : null) ?? exif() ?? xmp(rec)
+}
+
+/**
+ * The direction and the point of what was shot together (tz.md, §§ 4.20, 4.21): a point without a
+ * direction gives the direction to it from the photo; a point at the photo itself means nothing.
+ */
+export function pickAim(rec: ExifRecord, sidecar: ExifRecord | undefined, coords: LatLon | null): { direction?: number; target?: LatLon } {
+  const direction = pickDirection(rec, sidecar)
+  const target = pickTarget(rec, sidecar)
+  if (target && coords && (Math.abs(target.lat - coords.lat) > 1e-7 || Math.abs(target.lon - coords.lon) > 1e-7)) {
+    return { direction: direction ?? Math.round(bearing(coords, target) * 100) / 100, target }
+  }
+  return direction !== null ? { direction } : {}
+}
+
+/**
+ * The horizontal field of view of a photo (tz.md, § 4.20): by the 35 mm equivalent focal length
+ * (written by phones and many cameras), else the focal length times exiftool's crop factor; the
+ * frame as shown (orientation 5–8 turns it). Null — unknown.
+ */
+export function pickFov(rec: ExifRecord): number | null {
+  const focal = num(tagValue(rec, 'FocalLength', 'EXIF'))
+  const scale = num(tagValue(rec, 'ScaleFactor35efl', 'Composite'))
+  const f35 = num(tagValue(rec, 'FocalLengthIn35mmFormat', 'EXIF')) || (focal && scale ? focal * scale : null)
+  let w = num(tagValue(rec, 'ImageWidth', 'File')) ?? num(tagValue(rec, 'ExifImageWidth', 'EXIF'))
+  let h = num(tagValue(rec, 'ImageHeight', 'File')) ?? num(tagValue(rec, 'ExifImageHeight', 'EXIF'))
+  const o = num(tagValue(rec, 'Orientation', 'EXIF'))
+  if (o !== null && o >= 5 && o <= 8) [w, h] = [h, w]
+  return fieldOfView(f35 || null, w, h)
 }
 
 /**
@@ -271,11 +318,13 @@ export function toPhoto(
   // The offset belongs to the EXIF shooting time: only when that is the date used.
   const off = tagValue(rec, 'OffsetTimeOriginal', 'EXIF')
   const offset = dateSource === 'shot' && typeof off === 'string' && /^[+-]\d\d:\d\d$/.test(off.trim()) ? off.trim() : null
-  const direction = pickDirection(rec, sidecar)
+  const aim = pickAim(rec, sidecar, coords)
+  const fov = opts.video ? null : pickFov(rec)
   const camera = cameraModel(rec)
   return {
     name, path, date, dateSource, coords, coordSource, address, altitude, modified: false,
-    ...(direction !== null ? { direction } : {}),
+    ...aim,
+    ...(fov !== null ? { fov } : {}),
     ...(camera ? { camera } : {}),
     ...(error ? { error } : {}),
     ...(size !== null ? { size } : {}),

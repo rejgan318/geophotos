@@ -6,7 +6,7 @@ import { nameLine, photoCoords } from './describe'
 import { FILE_SVG } from './icons'
 
 /**
- * Photo view (tz.md, п. 9.3): the current photo in place of the map, fitted whole, with the
+ * Photo view (tz.md, § 9.3): the current photo in place of the map, fitted whole, with the
  * file name and shooting date. The strip and the status bar stay; ← → change the photo.
  */
 export class PhotoView {
@@ -20,7 +20,7 @@ export class PhotoView {
   constructor(
     private readonly el: HTMLElement,
     private readonly t: Translate,
-    /** "Open in Player" of a video (п. 4.14). */
+    /** "Open in Player" of a video (§ 4.14). */
     onPlay: (id: number) => void
   ) {
     this.img = document.createElement('img')
@@ -76,7 +76,7 @@ export class PhotoView {
       return
     }
     // Name and date (and a video's length); under them the coordinates with the altitude and the
-    // address, if any (п. 4.14).
+    // address, if any (§ 4.14).
     const coords = photoCoords(photo, this.t) + (photo.altitude === null ? '' : ` · ${altitudeText(photo.altitude)}`)
     // The camera or phone (tz.md, 0.36.0): under the name, when the file names it.
     const lines = [nameLine(photo, this.t), ...(photo.camera ? [photo.camera] : []), coords]
@@ -99,7 +99,7 @@ export class PhotoView {
     this.stopLive()
     // The previous image stays until the next one is ready, so switching does not flash.
     this.img.src = url
-    // A live photo plays its video once, muted, then the photo stays (tz.md, п. 3.3.7).
+    // A live photo plays its video once, muted, then the photo stays (tz.md, § 3.3.7).
     if (photo.live) this.playLive(liveUrl(generation, photo.id))
   }
 

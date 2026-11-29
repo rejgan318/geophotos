@@ -6,11 +6,11 @@ import { clipboardText } from '@shared/coords-parse'
 import { addFavorite, addRecentPlace, FAVORITE_KEYS, RECENT_SHOWN, removeFavorite, removeRecentPlace, replaceFavorite, samePlace, type Place } from '@shared/search'
 import type { MapView } from './map'
 
-/** The places of the search box: what the window and the map ask of it (tz.md, п. 5.3). */
+/** The places of the search box: what the window and the map ask of it (tz.md, § 5.3). */
 export interface PlacesBox {
   /** Ctrl+F, Edit → Find Place: the field with the list of places. */
   focus(): void
-  /** The favourite places after Undo or Redo (п. 6.6). */
+  /** The favourite places after Undo or Redo (§ 6.6). */
   setFavorites(list: Place[]): void
   /** A right click on the mark or a favourite (`index`): its menu from main. */
   menu(kind: PlaceMenuKind, x: number, y: number, at: LatLon, index: number): void
@@ -27,7 +27,7 @@ export interface PlacesBox {
 type Row = { place: Place; kind: 'result' | 'recent' | 'favorite' }
 
 /**
- * Place search box on the map (tz.md, п. 5.3): the query goes on Enter only (Nominatim rules),
+ * Place search box on the map (tz.md, § 5.3): the query goes on Enter only (Nominatim rules),
  * results are listed; choosing one moves the map there and puts the mark, and the field is empty
  * again. An empty field shows the places gone to lately and, under a line, the favourite places.
  * Photo coordinates are not changed by the search itself.
@@ -55,7 +55,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
   let history = false
   /** A favourite's name is edited in the list: the field losing focus does not close it. */
   let editing = false
-  /** Whose menu is open (п. 5.3). */
+  /** Whose menu is open (§ 5.3). */
   let target: { kind: PlaceMenuKind; index: number; at: LatLon } | null = null
 
   const show = (text: string): void => {
@@ -90,7 +90,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
     if (old && name && name !== old.name) changeFavorites(replaceFavorite(favorites, old, { ...old, name }))
   }
 
-  /** Goes to a place; a found one goes into the history (п. 5.3). */
+  /** Goes to a place; a found one goes into the history (§ 5.3). */
   const go = (r: Row): void => {
     if (r.kind === 'favorite') return map.goTo(r.place)
     map.showPlace(r.place)
@@ -120,7 +120,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
   }
 
   /**
-   * The history as the list shows it (п. 5.3): without the current place — the one the mark stands
+   * The history as the list shows it (§ 5.3): without the current place — the one the mark stands
    * for; it is the present and comes into the history once it is no longer current.
    */
   const shownRecent = (): Place[] => {
@@ -130,7 +130,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
 
   /** An empty field: the places gone to lately, then under a line the favourite ones. */
   /**
-   * `digit` — the field holds just this digit (п. 5.3): the list stays with that place of the
+   * `digit` — the field holds just this digit (§ 5.3): the list stays with that place of the
    * history lit; otherwise the field must be empty, and the first row is lit (Enter goes there).
    */
   const showList = (digit?: number): void => {
@@ -146,7 +146,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
       const li = L.DomUtil.create('li', '', list)
       if (r.kind === 'favorite' && i === past.length && past.length) li.classList.add('search-first-favorite')
       // Numbers: the history — underlined, Alt + digit while the list is open; the first nine
-      // favourites — plain, Ctrl + digit anywhere (п. 5.3).
+      // favourites — plain, Ctrl + digit anywhere (§ 5.3).
       const n = r.kind === 'recent' ? i + 1 : i - past.length + 1
       const num = L.DomUtil.create('span', 'search-num', li)
       if (r.kind === 'recent' || n <= FAVORITE_KEYS) num.textContent = String(n)
@@ -248,7 +248,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
       e.preventDefault()
       setActive(Math.max(active - 1, 0))
     } else if (e.altKey && !e.ctrlKey && history && /^Digit[1-9]$/.test(e.code)) {
-      // Alt + digit: the place of the history with this number (п. 5.3); none — nothing.
+      // Alt + digit: the place of the history with this number (§ 5.3); none — nothing.
       e.preventDefault()
       const i = Number(e.code.slice(5)) - 1
       if (rows[i]?.kind === 'recent') choose(i)
@@ -277,12 +277,12 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
     hideResults()
     show('')
     // Just a digit of a place of the history: the list stays with it lit — Enter goes there; more
-    // typing is a query as usual (п. 5.3).
+    // typing is a query as usual (§ 5.3).
     const m = /^\s*([1-9])\s*$/.exec(input.value)
     const n = m ? Number(m[1]) : 0
     if (n && n <= shownRecent().length) showList(n)
   })
-  // Only the typed text: the mark stays (п. 5.3).
+  // Only the typed text: the mark stays (§ 5.3).
   clear.addEventListener('click', () => {
     input.value = ''
     hideResults()
@@ -301,13 +301,13 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
   box.parentElement?.prepend(box)
   map.setFavorites(favorites)
 
-  /** The mark becomes a favourite place (п. 5.3): its name, or the address of the point, or its coordinates. */
+  /** The mark becomes a favourite place (§ 5.3): its name, or the address of the point, or its coordinates. */
   const markToFavorite = async (): Promise<void> => {
     const mark = map.mark()
     if (!mark) return
     const name = mark.name || (await window.geophotos.placeName(mark.lat, mark.lon)) || `${mark.lat.toFixed(6)}, ${mark.lon.toFixed(6)}`
     const place: Place = { ...mark, name }
-    // A found place moves out of the history, as with its star in the list (п. 5.3).
+    // A found place moves out of the history, as with its star in the list (§ 5.3).
     const found = map.currentPlace()
     if (found && recent.some((p) => samePlace(p, found))) {
       recent = removeRecentPlace(recent, found)
@@ -323,7 +323,7 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
   return {
     focus(): void {
       // Being typed right now: only selected, nothing is lost. Left over from before (the field was
-      // left without choosing): a new start — the field empty and the list of places (п. 5.3).
+      // left without choosing): a new start — the field empty and the list of places (§ 5.3).
       if (document.activeElement === input && input.value) return input.select()
       input.value = ''
       hideResults()

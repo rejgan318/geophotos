@@ -1,4 +1,4 @@
-/** Keys that move the selection along the strip (tz.md, пп. 4.4.1, 4.17). */
+/** Keys that move the selection along the strip (tz.md, §§ 4.4.1, 4.17). */
 export type NavKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Home' | 'End' | 'PageUp' | 'PageDown'
 
 export function isNavKey(key: string): key is NavKey {

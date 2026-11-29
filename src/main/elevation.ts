@@ -6,7 +6,7 @@ import { REQUEST_TIMEOUT_MS, throttled } from './throttle'
 export type ElevationResult = { ok: true; values: (number | null)[] } | { ok: false; error: string }
 
 /**
- * Altitudes of points from the Open-Meteo Elevation API (tz.md, п. 5.6): up to 100 points per
+ * Altitudes of points from the Open-Meteo Elevation API (tz.md, § 5.6): up to 100 points per
  * request, at most one request per second (the free service allows 600 a minute).
  */
 export class ElevationService {

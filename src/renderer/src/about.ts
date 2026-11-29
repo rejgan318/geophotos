@@ -1,9 +1,9 @@
-/** Help → About: versions and links to the licenses. Settings and logs are in Tools (tz.md, п. 4.9). */
+/** Help → About: versions and links to the licenses. Settings and logs are in Tools (tz.md, § 4.9). */
 import type { Translate } from '@shared/i18n'
 import type { AboutTarget } from '@shared/ipc'
 import { formatInstant } from '@shared/date-format'
 
-/** The easter eggs for About (tz.md, п. 9.3): how many there are and those found, in the order found. */
+/** The easter eggs for About (tz.md, § 9.3): how many there are and those found, in the order found. */
 export interface EggList {
   readonly total: number
   list(): { id: number; title: string; date: string }[]
@@ -59,7 +59,7 @@ export class AboutView {
   }
 
   /**
-   * "Found N of 14 ▸" after the first egg (tz.md, п. 9.3); a click opens the list of found places
+   * "Found N of 14 ▸" after the first egg (tz.md, § 9.3); a click opens the list of found places
    * here, the date of each in its hint. A place: About closes, the map goes to the egg.
    */
   private eggsBlock(): HTMLElement[] {
@@ -124,7 +124,7 @@ export class AboutView {
       line(t('about.description')),
       line(t('about.exiftool', { version: info.exiftoolVersion, path: info.exiftoolPath })),
       line(`${t('about.license')} `, link('license', 'MIT'), ' · ', link('notices', t('about.notices'))),
-      // Attribution asked by the elevation service (tz.md, п. 5.6).
+      // Attribution asked by the elevation service (tz.md, § 5.6).
       line(t('about.elevation')),
       line(`Electron ${info.electron} · Node.js ${info.node}`),
       ...this.eggsBlock()

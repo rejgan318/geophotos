@@ -1,7 +1,7 @@
 import { baseNameOf } from './formats'
 
 /**
- * Live photos (tz.md, п. 3.3.7):
+ * Live photos (tz.md, § 3.3.7):
  * - a video inside the photo file: Google Motion Photo (Xiaomi, Pixel, newer Samsung) —
  *   `MotionPhotoVideo`; older Samsung — `EmbeddedVideoFile`; Pixel 2 MicroVideo — `EmbeddedVideo`;
  * - an iPhone Live Photo: the photo (HEIC, JPEG) and a MOV of the same name, with the same
@@ -10,7 +10,7 @@ import { baseNameOf } from './formats'
 export const LIVE_VIDEO_TAGS = ['MotionPhotoVideo', 'EmbeddedVideoFile', 'EmbeddedVideo'] as const
 
 /**
- * Marks of a Motion Photo in the XMP at the start of the file (tz.md, п. 3.10): the folder is read
+ * Marks of a Motion Photo in the XMP at the start of the file (tz.md, § 3.10): the folder is read
  * without going to the end of the file, where the video is, so these tell that it is there.
  * `MotionPhoto` — Google Motion Photo (Xiaomi, Pixel, newer Samsung); `MicroVideo` — Pixel 2.
  */

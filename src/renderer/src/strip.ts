@@ -9,7 +9,7 @@ import type { Selection } from './selection'
 /** Type of the data carried by a drag of photos out of the strip. */
 export const PHOTO_DRAG_TYPE = 'application/x-geophotos-photos'
 
-/** How the strip is laid out (tz.md, пп. 4.1, 4.17): a row at the bottom, a column on the left, a grid. */
+/** How the strip is laid out (tz.md, §§ 4.1, 4.17): a row at the bottom, a column on the left, a grid. */
 export type StripLayout = 'bottom' | 'left' | 'grid'
 
 export interface StripHandlers {
@@ -17,32 +17,32 @@ export interface StripHandlers {
   onClick(id: number, mods: { ctrl: boolean; shift: boolean }): void
   /** A double click on a photo: show it on the map. */
   onDoubleClick(id: number): void
-  /** A right click on a photo: its context menu at this point (tz.md, п. 4.19). */
+  /** A right click on a photo: its context menu at this point (tz.md, § 4.19). */
   onContextMenu(id: number, x: number, y: number): void
-  /** Ctrl+wheel: larger (1) or smaller (-1) thumbnails — of the grid or of the strip (пп. 4.17, 4.1). */
+  /** Ctrl+wheel: larger (1) or smaller (-1) thumbnails — of the grid or of the strip (§§ 4.17, 4.1). */
   onZoom(dir: 1 | -1): void
-  /** A drag starts on a photo: returns the photos it carries (п. 4.5). */
+  /** A drag starts on a photo: returns the photos it carries (§ 4.5). */
   onDragStart(id: number): number[]
   onDragEnd(): void
   /**
-   * A drag that ended on its own thumbnail without a drop: the hand shook on a click (tz.md, п. 4.5);
+   * A drag that ended on its own thumbnail without a drop: the hand shook on a click (tz.md, § 4.5);
    * it is that click, with the same Ctrl and Shift.
    */
   onDragClick(id: number, mods: { ctrl: boolean; shift: boolean }): void
-  /** A drop onto a photo (п. 4.5): these photos get these coordinates. */
+  /** A drop onto a photo (§ 4.5): these photos get these coordinates. */
   onDropOnPhoto(ids: number[], coords: LatLon): void
   /** The photos being dragged right now (drag data cannot be read before the drop). */
   dragged(): number[] | null
-  /** Whether some of these photos have a place on this track (tz.md, п. 3.9.7). */
+  /** Whether some of these photos have a place on this track (tz.md, § 3.9.7). */
   canDropOnTrack(ids: number[], track: number): boolean
   /** Photos dropped onto a track: each gets its place on it. */
   onDropOnTrack(ids: number[], track: number): void
-  /** The mouse came over a thumbnail (its id) or left it (null): the track view marks the photo (п. 3.9.6). */
+  /** The mouse came over a thumbnail (its id) or left it (null): the track view marks the photo (§ 3.9.6). */
   onHover?(id: number | null): void
 }
 
 /**
- * The thumbnail strip at the bottom (tz.md, пп. 4.1–4.5): photos in date order, marks for
+ * The thumbnail strip at the bottom (tz.md, §§ 4.1–4.5): photos in date order, marks for
  * coordinates and for unsaved changes, a placeholder with the file name when there is nothing
  * to show. The selection is kept by the window; the strip reports clicks and drags.
  */
@@ -87,7 +87,7 @@ export class Strip {
     document.body.append(this.ghost)
     // The end of a drag reaches the window even when the thumbnail it started on misses it.
     window.addEventListener('dragend', (e) => this.endDrag(e), true)
-    // Is the drag still over the thumbnail it began on (a shaken click, п. 4.5)?
+    // Is the drag still over the thumbnail it began on (a shaken click, § 4.5)?
     window.addEventListener(
       'dragover',
       (e) => {
@@ -129,7 +129,7 @@ export class Strip {
     this.revealCurrent()
   }
 
-  /** The scroll along the strip (kept for the next run, tz.md, п. 7.1): sideways at the bottom, down on the left. */
+  /** The scroll along the strip (kept for the next run, tz.md, § 7.1): sideways at the bottom, down on the left. */
   get scroll(): number {
     return this.layout === 'bottom' ? this.el.scrollLeft : this.el.scrollTop
   }
@@ -139,7 +139,7 @@ export class Strip {
     else this.el.scrollTop = v
   }
 
-  /** How many photos a row of the grid holds (↑ ↓ go that far, tz.md, п. 4.17); 1 when not known. */
+  /** How many photos a row of the grid holds (↑ ↓ go that far, tz.md, § 4.17); 1 when not known. */
   columns(): number {
     let top: number | null = null
     let n = 0
@@ -155,7 +155,7 @@ export class Strip {
   private lastPage = 1
 
   /**
-   * How many photos one screen of the strip holds (PageUp / PageDown, tz.md, п. 4.4.1): along the
+   * How many photos one screen of the strip holds (PageUp / PageDown, tz.md, § 4.4.1): along the
    * row at the bottom, down the column on the left, the visible rows times the columns in the grid.
    * While the strip is hidden (the photo view of the grid), the last measured value.
    */
@@ -183,7 +183,7 @@ export class Strip {
   /** Scrolls so that the current photo is visible. */
   /**
    * The thumbnails change size (`change`): the current one stays where it is on screen, the strip grows
-   * or shrinks around it (tz.md, пп. 4.1, 4.17); one that was out of sight is brought in.
+   * or shrinks around it (tz.md, §§ 4.1, 4.17); one that was out of sight is brought in.
    */
   keepCurrent(change: () => void): void {
     const item = this.current === null ? undefined : this.items.get(this.current)
@@ -217,7 +217,7 @@ export class Strip {
   private makeItem(p: Photo): HTMLElement {
     const item = document.createElement('div')
     item.className = p.track ? 'thumb is-track' : 'thumb'
-    // A track is not dragged anywhere (tz.md, п. 3.9.4).
+    // A track is not dragged anywhere (tz.md, § 3.9.4).
     item.draggable = !p.track
     item.dataset['id'] = String(p.id)
 
@@ -230,7 +230,7 @@ export class Strip {
     img.addEventListener('error', () => img.replaceWith(this.placeholder(p)), { once: true })
     item.append(img)
     if (p.error) item.classList.add('has-error')
-    // A track (tz.md, п. 3.9.3): its badge in the place of the video one.
+    // A track (tz.md, § 3.9.3): its badge in the place of the video one.
     if (p.track) {
       const b = document.createElement('div')
       b.className = 'badge-video badge-track'
@@ -245,7 +245,7 @@ export class Strip {
       v.innerHTML = VIDEO_SVG
       item.append(v)
     }
-    // A live photo (tz.md, п. 3.3.7): the badge in the place of the video one; its video plays
+    // A live photo (tz.md, § 3.3.7): the badge in the place of the video one; its video plays
     // round while the mouse is over it.
     if (p.live) {
       const b = document.createElement('div')
@@ -271,7 +271,7 @@ export class Strip {
     item.addEventListener('dragstart', (e) => this.dragStart(e, p.id))
     item.addEventListener('dragend', (e) => this.endDrag(e))
     // Dropping onto a photo with coordinates gives them to the dragged photos; onto one without,
-    // it gets the common coordinates of the dragged photos (п. 4.5).
+    // it gets the common coordinates of the dragged photos (§ 4.5).
     item.addEventListener('dragover', (e) => {
       if (!this.canDropOn(p.id)) return
       e.preventDefault()
@@ -291,7 +291,7 @@ export class Strip {
       if (!ok || !ids) return
       e.preventDefault()
       e.stopPropagation()
-      // Onto a track (п. 3.9.7): each photo to its own place on it.
+      // Onto a track (§ 3.9.7): each photo to its own place on it.
       if (onTrack) this.h.onDropOnTrack(ids, p.id)
       else this.h.onDropOnPhoto(drop!.ids, drop!.coords)
     })
@@ -313,7 +313,7 @@ export class Strip {
 
   /**
    * While photos are dragged, the thumbnails a drop on which would do nothing are dimmed
-   * (tz.md, п. 4.5); the dragged ones themselves are not.
+   * (tz.md, § 4.5); the dragged ones themselves are not.
    */
   private markTargets(on: boolean): void {
     const dragged = new Set(on ? (this.h.dragged() ?? []) : [])
@@ -369,10 +369,10 @@ export class Strip {
     for (const el of this.el.querySelectorAll('.drop-target')) el.classList.remove('drop-target')
   }
 
-  /** Marks of a photo (п. 4.3): has coordinates, modified and not saved; tooltip (п. 4.13). */
+  /** Marks of a photo (§ 4.3): has coordinates, modified and not saved; tooltip (§ 4.13). */
   private decorate(item: HTMLElement, p: Photo): void {
     item.title = photoTooltip(p, this.t)
-    // The tooltip of a badge is its value (п. 4.3).
+    // The tooltip of a badge is its value (§ 4.3).
     const titles = badgeTitles(p, this.t)
     item.classList.toggle('modified', p.modified)
     let badge = item.querySelector<HTMLElement>('.badge-coords')
@@ -428,7 +428,7 @@ export class Strip {
   }
 
   /**
-   * Shows only the given photos (filter, tz.md, п. 4.13); `empty` is the text shown when
+   * Shows only the given photos (filter, tz.md, § 4.13); `empty` is the text shown when
    * there are photos but none passes the filter.
    */
   setShown(shown: ReadonlySet<number>, empty: string): void {
@@ -447,7 +447,7 @@ export class Strip {
   }
 
   /**
-   * Plays the video of a live photo over its thumbnail, muted (п. 3.3.7): round while hovered
+   * Plays the video of a live photo over its thumbnail, muted (§ 3.3.7): round while hovered
    * (`loop`), or once when it becomes the current photo. Nothing if the video cannot be played:
    * the thumbnail stays.
    */
@@ -487,7 +487,7 @@ export class Strip {
     if (!item) return
     item.classList.add('current')
     if (moved) item.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    // A live photo that has just become the current one plays its video once (п. 3.3.7), unless
+    // A live photo that has just become the current one plays its video once (§ 3.3.7), unless
     // the mouse is already playing it.
     if (moved && this.photos[sel.current!]?.live && !item.matches(':hover')) this.playLive(item, sel.current!, false)
   }

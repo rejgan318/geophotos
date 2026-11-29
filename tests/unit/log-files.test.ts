@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fallbackSession, oldNamedLogs, staleFallbackLogs } from '../../src/main/log-files'
 
-describe('backup log files are limited (tz.md, п. 6.9)', () => {
+describe('backup log files are limited (tz.md, § 6.9)', () => {
   const names = [
     'geophotos.log',
     'geophotos.1.log',

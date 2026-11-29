@@ -1,5 +1,5 @@
 /**
- * The easter eggs "ATB bag" (tz.md, п. 9.3): photos hidden on the map. One is found when its point
+ * The easter eggs "ATB bag" (tz.md, § 9.3): photos hidden on the map. One is found when its point
  * stays well inside the view at EGG_ZOOM or closer for a second; then a card flies out of it with
  * confetti. Found eggs stay on the map (from EGG_ZOOM) as round thumbnails with a bag, apart from
  * the user's photos; a click shows the card again, without the celebration.
@@ -64,7 +64,7 @@ export class EggView {
     return this.byId.size
   }
 
-  /** The found eggs in the order found: name and date (About, tz.md, п. 9.3). */
+  /** The found eggs in the order found: name and date (About, tz.md, § 9.3). */
   list(): { id: number; title: string; date: string }[] {
     return this.found.map((f) => ({ id: f.id, title: this.byId.get(f.id)?.title ?? '', date: f.date }))
   }
@@ -77,7 +77,7 @@ export class EggView {
     this.closing?.()
   }
 
-  /** Markers or thumbnails on the map (п. 4.8.3): the eggs follow in size. */
+  /** Markers or thumbnails on the map (§ 4.8.3): the eggs follow in size. */
   setThumbnails(on: boolean): void {
     if (on === this.thumbs) return
     this.thumbs = on
@@ -105,7 +105,7 @@ export class EggView {
     const seen = eggsInView([...this.byId.values()], { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, this.map.getZoom(), new Set(this.found.map((f) => f.id)))
     const egg = seen[0]
     if (!egg) return
-    // A photo is being dragged: the card waits until it is dropped (п. 9.3).
+    // A photo is being dragged: the card waits until it is dropped (§ 9.3).
     if (this.hooks.busy()) {
       this.timer = window.setTimeout(() => this.check(), 300)
       return
@@ -139,7 +139,7 @@ export class EggView {
     if (!egg || this.markers.has(id)) return
     const m = L.marker([egg.lat, egg.lon], { icon: this.icon(id), keyboard: false, zIndexOffset: EGG_Z })
     m.on('click', () => void this.showCard(id, false))
-    // Not a photo: no menu, no mark under it (п. 5.3), no double click for the current photo.
+    // Not a photo: no menu, no mark under it (§ 5.3), no double click for the current photo.
     m.on('contextmenu', (e: L.LeafletMouseEvent) => e.originalEvent.preventDefault())
     this.markers.set(id, m)
     m.addTo(this.layer)

@@ -9,7 +9,7 @@ import {
   embeddedPreviewTag,
   firstTrackPoint,
   pickCoords,
-  pickDirection,
+  pickAim,
   type TrackPoint,
   tagValue,
   toPhoto,
@@ -27,7 +27,7 @@ import type { ExifTool } from './exiftool'
 
 /**
  * What main keeps about a photo besides what the window sees: how to make its thumbnail and
- * where its coordinates are written (`WriteInfo`, tz.md, пп. 6.3–6.4).
+ * where its coordinates are written (`WriteInfo`, tz.md, §§ 6.3–6.4).
  */
 export interface PhotoSource extends WriteInfo {
   preview: PreviewKind
@@ -36,12 +36,12 @@ export interface PhotoSource extends WriteInfo {
   /** EXIF orientation (1–8) of the file; embedded previews are stored unrotated. */
   orientation: number
   /**
-   * A live photo (tz.md, п. 3.3.7): the tag of the video inside the file, or the MOV of an iPhone
+   * A live photo (tz.md, § 3.3.7): the tag of the video inside the file, or the MOV of an iPhone
    * pair — written together with the photo (its WriteInfo). Null for others.
    */
   live: { kind: 'embedded'; tag: string } | { kind: 'pair'; video: WriteInfo } | null
   /**
-   * A track (tz.md, п. 3.9): its lines and points, and the time zone of its place (local times of
+   * A track (tz.md, § 3.9): its lines and points, and the time zone of its place (local times of
    * the tooltip and the summary). Null for a track file that could not be read; absent for photos.
    */
   track?: { data: TrackData; zone: string | null } | null
@@ -68,11 +68,21 @@ const COORD_TAGS = [
   '-QuickTime:GPSCoordinates'
 ]
 
-/** Where the camera looked (tz.md, пп. 4.20, 4.21). */
-const DIRECTION_TAGS = ['-EXIF:GPSImgDirection', '-XMP:GPSImgDirection']
+/** Where the camera looked (tz.md, §§ 4.20, 4.21). */
+const DIRECTION_TAGS = [
+  '-EXIF:GPSImgDirection',
+  '-XMP:GPSImgDirection',
+  // The point of what was shot (§ 4.21).
+  '-EXIF:GPSDestLatitude',
+  '-EXIF:GPSDestLatitudeRef',
+  '-EXIF:GPSDestLongitude',
+  '-EXIF:GPSDestLongitudeRef',
+  '-XMP:GPSDestLatitude',
+  '-XMP:GPSDestLongitude'
+]
 
 const TAGS = [
-  // Not to the end of a JPEG (tz.md, п. 3.10): 2.6 times faster on phone photos. What is lost is the
+  // Not to the end of a JPEG (tz.md, § 3.10): 2.6 times faster on phone photos. What is lost is the
   // video of a Motion Photo at the end of the file: such a photo is known by its XMP mark instead
   // (LIVE_MARK_TAGS), and the video itself is taken out when it plays.
   '-fast',
@@ -82,13 +92,20 @@ const TAGS = [
   '-File:FileType',
   '-File:MIMEType',
   '-EXIF:DateTimeOriginal',
-  // The time zone of the shooting time (phones): the exact instant, for the place on a track (tz.md, п. 3.9.7).
+  // The time zone of the shooting time (phones): the exact instant, for the place on a track (tz.md, § 3.9.7).
   '-EXIF:OffsetTimeOriginal',
-  // Where the camera looked (phones; tz.md, 0.35.0): the sector at the current photo's marker.
-  '-EXIF:GPSImgDirection',
-  '-XMP:GPSImgDirection',
+  // Where the camera looked (phones; tz.md, 0.35.0) and what was shot (§ 4.21): the sector at the current photo's marker.
+  ...DIRECTION_TAGS,
+  // Its angle by the focal length (§ 4.20).
+  '-EXIF:FocalLength',
+  '-EXIF:FocalLengthIn35mmFormat',
+  '-Composite:ScaleFactor35efl',
+  '-File:ImageWidth',
+  '-File:ImageHeight',
+  '-EXIF:ExifImageWidth',
+  '-EXIF:ExifImageHeight',
   '-XMP:DateTimeOriginal',
-  // Videos (tz.md, пп. 3.3.6, 4.2): dates, the camera, the length.
+  // Videos (tz.md, §§ 3.3.6, 4.2): dates, the camera, the length.
   '-XMP:CreateDate',
   '-QuickTime:CreateDate',
   '-QuickTime:MediaCreateDate',
@@ -105,7 +122,7 @@ const TAGS = [
   '-JpgFromRaw',
   '-OtherImage',
   '-ThumbnailImage',
-  // Live photos (tz.md, п. 3.3.7): the video inside, the identifier of an iPhone pair.
+  // Live photos (tz.md, § 3.3.7): the video inside, the identifier of an iPhone pair.
   ...LIVE_VIDEO_TAGS.map((t) => `-${t}`),
   ...LIVE_MARK_TAGS.map((t) => `-${t}`),
   '-ContentIdentifier',
@@ -119,10 +136,12 @@ const SIDECAR_TAGS = [
   '-XMP:GPSAltitude',
   '-XMP:GPSAltitudeRef',
   '-XMP:GPSImgDirection',
+  '-XMP:GPSDestLatitude',
+  '-XMP:GPSDestLongitude',
   ...ADDRESS_READ_ARGS
 ]
 
-/** Whether a folder has folders inside it (tz.md, п. 3.2). */
+/** Whether a folder has folders inside it (tz.md, § 3.2). */
 export async function hasSubfolders(folder: string): Promise<boolean> {
   const entries = await readdir(folder, { withFileTypes: true })
   return entries.some((e) => e.isDirectory())
@@ -130,7 +149,7 @@ export async function hasSubfolders(folder: string): Promise<boolean> {
 
 /**
  * Reads the photos of a folder and, with `subfolders`, of all folders inside it, all levels
- * (tz.md, п. 3.2). A photo from a subfolder is named by its path from the folder
+ * (tz.md, § 3.2). A photo from a subfolder is named by its path from the folder
  * (`2024-05\IMG_0001.jpg`). The photos of all folders are in one time order.
  */
 export async function scanFolder(
@@ -159,9 +178,9 @@ export async function scanFolder(
 }
 
 /**
- * Reads some files (tz.md, п. 3.1: added to the strip). Named by their path from `folder` (the
- * opened one) if they are in it, else by the full path (п. 3.2). Read by the same rules as a
- * folder: the XMP next to a file (п. 3.7) and the MOV of an iPhone Live Photo (п. 3.3.7) come
+ * Reads some files (tz.md, § 3.1: added to the strip). Named by their path from `folder` (the
+ * opened one) if they are in it, else by the full path (§ 3.2). Read by the same rules as a
+ * folder: the XMP next to a file (§ 3.7) and the MOV of an iPhone Live Photo (§ 3.3.7) come
  * along although not given. Files that are not photos or videos, or are missing, are skipped.
  * A folder that cannot be read: its files are skipped, the folder is in `unreadable`.
  */
@@ -216,22 +235,22 @@ async function allFolders(folder: string, unreadable: string[]): Promise<string[
 type Item = { photo: Omit<Photo, 'id'>; source: PhotoSource }
 
 /**
- * The photos of one folder (`dir`), named by their path from the opened `root` (п. 3.2). With
+ * The photos of one folder (`dir`), named by their path from the opened `root` (§ 3.2). With
  * `only` (lower-case file names), just those files — and the MOV of a live pair of a photo
- * among them (п. 3.3.7).
+ * among them (§ 3.3.7).
  */
 async function scanOne(root: string | null, folder: string, exiftool: ExifTool, only?: ReadonlySet<string>): Promise<Item[]> {
   const entries = await readdir(folder, { withFileTypes: true })
   const names = entries.filter((e) => e.isFile()).map((e) => e.name)
   const supported = names.filter(isSupported)
   const given = (n: string): boolean => !only || only.has(n.toLowerCase())
-  // Tracks of the folder (tz.md, п. 3.9.2) are items of the strip too.
+  // Tracks of the folder (tz.md, § 3.9.2) are items of the strip too.
   const tracks = await Promise.all(names.filter((n) => isTrackFile(n) && given(n)).map((n) => trackItem(root, join(folder, n))))
   return [...tracks, ...(await scanPhotos(root, folder, exiftool, names, supported, given))]
 }
 
 /**
- * A track file as an item of the strip (tz.md, п. 3.9.3): dated by its first time, as local time
+ * A track file as an item of the strip (tz.md, § 3.9.3): dated by its first time, as local time
  * of its place. A file that cannot be read is an item with an error (shown as a placeholder).
  */
 async function trackItem(root: string | null, path: string): Promise<Item> {
@@ -291,10 +310,10 @@ async function scanPhotos(
   const sidecarNames = names.filter(isSidecar)
   if (!photoNames.length) return []
 
-  // Who owns an XMP is decided by the whole folder (п. 3.7: a RAW of the name wins over a video).
+  // Who owns an XMP is decided by the whole folder (§ 3.7: a RAW of the name wins over a video).
   const own = sidecarOwners(supported)
   // Existing sidecars by base name, with their actual file names. "IMG_0001.JPG.xmp" has the base
-  // name "IMG_0001.JPG": the sidecar of that whole file name (п. 3.7), found by the file's own name.
+  // name "IMG_0001.JPG": the sidecar of that whole file name (§ 3.7), found by the file's own name.
   const sidecarFiles = new Map(sidecarNames.map((n) => [baseNameOf(n).toLowerCase(), n]))
   const fullSidecar = (name: string): { file: string | undefined; rec: ExifRecord | undefined } => {
     const file = sidecarFiles.get(name.toLowerCase())
@@ -306,13 +325,13 @@ async function scanPhotos(
     ? await readRecords(exiftool, folder, sidecarNames, SIDECAR_TAGS)
     : new Map<string, ExifRecord>()
 
-  // iPhone Live Photos (п. 3.3.7): the MOV of a pair is not an item of its own, it goes with the photo.
+  // iPhone Live Photos (§ 3.3.7): the MOV of a pair is not an item of its own, it goes with the photo.
   const pairs = livePairs(
     photoNames.map((name) => ({ name, video: formatOf(name)!.video, contentId: contentId(records.get(name.toLowerCase())) }))
   )
   const pairedVideos = new Set(pairs.values())
 
-  // Videos with no coordinates anywhere else: their GPS track, read deeper (п. 3.3.6). Slow, so
+  // Videos with no coordinates anywhere else: their GPS track, read deeper (§ 3.3.6). Slow, so
   // only for them.
   const deep = photoNames.filter((name) => {
     if (!formatOf(name)!.track || pairedVideos.has(name)) return false
@@ -348,7 +367,7 @@ async function scanPhotos(
     const owns = own.has(name)
     const sidecarFile = owns ? sidecarFiles.get(baseNameOf(name).toLowerCase()) : undefined
     const sidecarRec = sidecarFile ? sidecars.get(sidecarFile.toLowerCase()) : undefined
-    // The sidecar of the whole file name is read first (п. 3.7).
+    // The sidecar of the whole file name is read first (§ 3.7).
     const full = fullSidecar(name)
     const side = full.rec ?? sidecarRec
     const orientation = Number(tagValue(rec ?? {}, 'Orientation', 'EXIF') ?? 1)
@@ -377,7 +396,7 @@ async function scanPhotos(
   })
 }
 
-/** The sidecar of the whole file name of a file (п. 6.4): where it is or would be, and what it holds. */
+/** The sidecar of the whole file name of a file (§ 6.4): where it is or would be, and what it holds. */
 function fullSidecarInfo(folder: string, name: string, found: { file: string | undefined; rec: ExifRecord | undefined }): NonNullable<WriteInfo['fullSidecar']> {
   return {
     path: join(folder, found.file ?? `${name}.xmp`),
@@ -386,7 +405,7 @@ function fullSidecarInfo(folder: string, name: string, found: { file: string | u
   }
 }
 
-/** The first point of the GPS track of each video, by lower-case file name (п. 3.3.6). */
+/** The first point of the GPS track of each video, by lower-case file name (§ 3.3.6). */
 async function readTracks(exiftool: ExifTool, folder: string, names: string[]): Promise<Map<string, TrackPoint>> {
   const map = new Map<string, TrackPoint>()
   if (!names.length) return map
@@ -410,6 +429,8 @@ export interface RereadCoords {
   altitude: number | null
   /** Absent — none. */
   direction?: number
+  /** Absent — none. */
+  target?: LatLon
   xmpCoords: boolean
   innerCoords: boolean
   sidecarExists: boolean
@@ -419,14 +440,14 @@ export interface RereadCoords {
 }
 
 /**
- * Reads the coordinates of some photos again, after writing (tz.md, п. 6.8), by the same rules
- * as when the folder is opened (п. 3.7). Results are in the order of `sources`.
+ * Reads the coordinates of some photos again, after writing (tz.md, § 6.8), by the same rules
+ * as when the folder is opened (§ 3.7). Results are in the order of `sources`.
  */
 export async function rereadCoords(exiftool: ExifTool, sources: readonly PhotoSource[]): Promise<RereadCoords[]> {
   if (!sources.length) return []
   const files = await recordsByPath(exiftool, sources.map((s) => s.path), ['-File:FileName', ...COORD_TAGS, ...DIRECTION_TAGS, ...ADDRESS_READ_ARGS])
   const fullPath = (s: PhotoSource): string => s.fullSidecar?.path ?? `${s.path}.xmp`
-  // Both sidecars of each file: the one of its base name it owns and the one of its whole name (п. 3.7).
+  // Both sidecars of each file: the one of its base name it owns and the one of its whole name (§ 3.7).
   const sidecarPaths = sources.flatMap((s) => [...(s.sidecar ? [s.sidecar.path] : []), ...(s.track === undefined ? [fullPath(s)] : [])])
   const sidecars = sidecarPaths.length
     ? await recordsByPath(exiftool, sidecarPaths, SIDECAR_TAGS)
@@ -437,13 +458,12 @@ export async function rereadCoords(exiftool: ExifTool, sources: readonly PhotoSo
     const full = sidecars.get(fullPath(s).toLowerCase())
     const side = full ?? base
     const { coords, source } = pickCoords(rec, side)
-    const direction = pickDirection(rec, side)
     return {
       coords,
       coordSource: source,
       address: pickAddress(rec, side),
       altitude: pickAltitude(rec, side),
-      ...(direction !== null ? { direction } : {}),
+      ...pickAim(rec, side, coords),
       xmpCoords: xmpCoords(rec) !== null,
       innerCoords: pickCoords(rec, undefined).coords !== null,
       sidecarExists: !!base,
@@ -461,7 +481,7 @@ async function readRecords(
   names: string[],
   tags: string[]
 ): Promise<Map<string, ExifRecord>> {
-  // Split among the exiftool processes (tz.md, п. 3.10).
+  // Split among the exiftool processes (tz.md, § 3.10).
   const recs = await exiftool.jsonFiles(['-n', '-G0', ...tags], names.map((n) => join(folder, n)))
   const map = new Map<string, ExifRecord>()
   for (const rec of recs) {
@@ -473,7 +493,7 @@ async function readRecords(
 
 /**
  * exiftool records by lower-case full path (files missing on disk are absent). Matched by the
- * whole path: photos of different subfolders can have the same name (tz.md, п. 3.2).
+ * whole path: photos of different subfolders can have the same name (tz.md, § 3.2).
  */
 async function recordsByPath(exiftool: ExifTool, paths: string[], tags: string[]): Promise<Map<string, ExifRecord>> {
   const byKey = new Map<string, string>()

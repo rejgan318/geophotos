@@ -11,7 +11,7 @@ asarUnpack:
   - '**/node_modules/sharp/**'
   - '**/node_modules/@img/**'
 # Config defaults, schemas and locales stay outside asar:
-# the user config references its schema by a plain file path (make-project.md, п. 3).
+# the user config references its schema by a plain file path (make-project.md, § 3).
 extraResources:
   - from: config
     to: config
@@ -22,7 +22,7 @@ extraResources:
   - from: locales
     to: locales
     filter: ['**/*.json']
-  # The easter eggs (tz.md, п. 9.3), coded by scripts/make-eggs.mjs.
+  # The easter eggs (tz.md, § 9.3), coded by scripts/make-eggs.mjs.
   - from: eggs
     to: eggs
     filter: ['**/*.bin']
@@ -33,14 +33,14 @@ extraFiles:
     to: LICENSE.txt
   - from: out/THIRD-PARTY-NOTICES.txt
     to: THIRD-PARTY-NOTICES.txt
-  # The demo photos and track (tz.md, п. 9.3): the zip keeps them as GeoPhotos\Demo; the installer
+  # The demo photos and track (tz.md, § 9.3): the zip keeps them as GeoPhotos\Demo; the installer
   # copies them to Pictures\GeoPhotos Demo when its box is ticked and removes them from its folder.
   - from: demo
     to: Demo
 win:
   # Made from build/icon.svg by scripts/make-icon.mjs.
   icon: build/icon.ico
-  # The installer (tz.md, п. 2.5). dist/win-unpacked is made on the way; scripts/pack-zip.mjs packs
+  # The installer (tz.md, § 2.5). dist/win-unpacked is made on the way; scripts/pack-zip.mjs packs
   # it into the zip.
   target:
     - nsis
@@ -65,7 +65,7 @@ nsis:
   # Settings and logs (%APPDATA%\GeoPhotos) stay after uninstalling.
   deleteAppDataOnUninstall: false
   include: build/installer.nsh
-# Where the updater looks for new versions: latest.yml of GitHub Releases (tz.md, п. 2.5).
+# Where the updater looks for new versions: latest.yml of GitHub Releases (tz.md, § 2.5).
 # The build itself never publishes (--publish never): Actions drafts the release.
 publish:
   - provider: github
@@ -73,7 +73,7 @@ publish:
     repo: geophotos
 # Electron fuses (security review of 0.22.1): the program cannot be run as plain Node.js or be
 # given Node options from outside, and loads only its own checked app.asar. Inspect arguments stay
-# on: make-project.md, п. 5 ("Окружение Claude") attaches the debugger to a running program. The
+# on: make-project.md, § 5 ("Окружение Claude") attaches the debugger to a running program. The
 # extra privileges of file:// stay too: the window is loaded from file:// (off — it stays blank).
 electronFuses:
   runAsNode: false

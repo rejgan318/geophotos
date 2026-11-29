@@ -4,7 +4,7 @@ import { makeTranslate } from '@shared/i18n'
 import type { BatchDone, BatchState } from '@shared/ipc'
 
 /**
- * The progress window of the batch mode (tz.md, п. 10): what is being done, a bar, about how long
+ * The progress window of the batch mode (tz.md, § 10): what is being done, a bar, about how long
  * is left, Cancel; at the end the result, and the window closes by itself if there were no errors.
  */
 const byId = (id: string): HTMLElement => document.getElementById(id)!
@@ -35,7 +35,7 @@ async function start(): Promise<void> {
   })
 
   window.geophotos.onBatchState((s: BatchState) => {
-    // The same window shows installing exiftool (tz.md, п. 2.2).
+    // The same window shows installing exiftool (tz.md, § 2.2).
     if (s.phase === 'exiftool') document.title = `GeoPhotos — ${t('install.title')}`
     phase.textContent = t(s.phase === 'exiftool' && !s.phaseTotal ? 'batch.phase.exiftoolStart' : `batch.phase.${s.phase}`, { done: s.phaseDone, total: s.phaseTotal })
     if (s.total) bar.value = s.done / s.total

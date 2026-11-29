@@ -21,7 +21,7 @@ function canAppend(file: string): boolean {
 }
 
 /**
- * Log file in <userData>/logs (tz.md, п. 6.9): geophotos.log. When the file grows over maxSizeKb
+ * Log file in <userData>/logs (tz.md, § 6.9): geophotos.log. When the file grows over maxSizeKb
  * it is renamed to geophotos.1.log (older ones shift up); maxFiles files are kept, including the
  * current one.
  *

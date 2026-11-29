@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# exiftool for GitHub Actions (tz.md, п. 9.3): a pinned version, checked against the SHA-256 that
+# exiftool for GitHub Actions (tz.md, § 9.3): a pinned version, checked against the SHA-256 that
 # exiftool.org publishes (https://exiftool.org/checksums.txt), from SourceForge where exiftool.org
 # links it; put into PATH. Windows: where the official installer puts it
 # (%LOCALAPPDATA%\Programs\ExifTool — the exiftool-install test packs it from there). Linux: the Perl

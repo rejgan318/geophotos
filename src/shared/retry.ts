@@ -1,5 +1,5 @@
 /**
- * Points whose address or altitude did not come (tz.md, пп. 5.5, 5.6). A point the service could
+ * Points whose address or altitude did not come (tz.md, §§ 5.5, 5.6). A point the service could
  * not answer (an error, a timeout) is asked again in the background, later and later; after the
  * last try, and for a point that simply has no address (the sea), it is not asked again until the
  * folder is opened again or the mode is turned on again.

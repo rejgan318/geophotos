@@ -23,7 +23,7 @@ describe('place names stay on one line (security review)', () => {
 import { parseAddress, pointKey, pointsWithoutAddress, reverseUrl } from '@shared/geocode'
 import type { LatLon, Photo } from '@shared/photo'
 
-describe('address by coordinates (tz.md, п. 5.5)', () => {
+describe('address by coordinates (tz.md, § 5.5)', () => {
   it('request: the point, details, the interface language first', () => {
     const url = new URL(reverseUrl('https://nominatim.openstreetmap.org/', { lat: 49.8419, lon: 24.0315 }, 'ru'))
     expect(url.origin + url.pathname).toBe('https://nominatim.openstreetmap.org/reverse')

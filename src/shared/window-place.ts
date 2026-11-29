@@ -6,7 +6,7 @@ export interface Rect {
 }
 
 /**
- * Whether a saved window can be put back where it was (tz.md, п. 7.1): enough of its title bar
+ * Whether a saved window can be put back where it was (tz.md, § 7.1): enough of its title bar
  * (the top 30 px, at least 100 px wide) is inside the work area of some display, so it can be
  * grabbed with the mouse. Otherwise (a display was unplugged) the window gets the default place.
  */

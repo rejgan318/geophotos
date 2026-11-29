@@ -3,7 +3,9 @@ import 'leaflet.markercluster'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { thumbUrl, type InitData } from '@shared/ipc'
+import { DEFAULT_AIM_METERS, DEFAULT_FOV, bearing, destination } from '@shared/aim'
 import { type LatLon, type Photo } from '@shared/photo'
+import { distance } from '@shared/track'
 import type { Place } from '@shared/search'
 import type { MarkerStyle } from '@shared/settings'
 import { FILE_SVG } from './icons'
@@ -19,7 +21,7 @@ function darker(hex: string, keep = 0.62): string {
 }
 
 /**
- * A pin as in Google Maps (tz.md, п. 4.8.1): the colour with a thin darker outline and a darker
+ * A pin as in Google Maps (tz.md, § 4.8.1): the colour with a thin darker outline and a darker
  * dot in its head.
  */
 function pinSvg(fill: string): string {
@@ -31,7 +33,7 @@ function pinSvg(fill: string): string {
   )
 }
 
-/** The selected pin differs only by color, not by size (tz.md, п. 4.8.1). */
+/** The selected pin differs only by color, not by size (tz.md, § 4.8.1). */
 function pinIcon(style: MarkerStyle, selected: boolean, scale = 1): L.DivIcon {
   const h = Math.round(style.size * scale)
   const w = Math.round((h * 24) / 34)
@@ -40,13 +42,13 @@ function pinIcon(style: MarkerStyle, selected: boolean, scale = 1): L.DivIcon {
     html: pinSvg(selected ? style.selectedColor : style.color),
     iconSize: [w, h],
     iconAnchor: [w / 2, h],
-    // The thumbnail on hover sits right above the pin (tz.md, п. 4.8.2).
+    // The thumbnail on hover sits right above the pin (tz.md, § 4.8.2).
     tooltipAnchor: [0, -h]
   })
 }
 
 /**
- * A photo's thumbnail standing on its point (tz.md, п. 4.8.3): a frame with the picture and a tail
+ * A photo's thumbnail standing on its point (tz.md, § 4.8.3): a frame with the picture and a tail
  * whose tip is the point. The icon element has no size: the content sits above it, so any
  * proportions of the picture keep the tip on the point. A group shows its count in the corner.
  */
@@ -62,12 +64,12 @@ function thumbIcon(src: string, size: number, selected: boolean, count?: number)
   })
 }
 
-/** Mark of a found place (tz.md, п. 5.3): a ring, unlike the photo pins. */
+/** Mark of a found place (tz.md, § 5.3): a ring, unlike the photo pins. */
 function placeIcon(color: string): L.DivIcon {
   return L.divIcon({ className: 'place-mark', html: `<div style="--mark:${color}"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] })
 }
 
-/** A favourite place (tz.md, п. 5.3): a yellow disc with a white star, unlike the photo pins. */
+/** A favourite place (tz.md, § 5.3): a yellow disc with a white star, unlike the photo pins. */
 const FAVORITE_ICON = L.divIcon({
   className: 'favorite-mark',
   html:
@@ -89,7 +91,7 @@ function markLabel(p: Place): HTMLElement {
 const SNAP_PX = 24
 
 /**
- * The mark and the favourite places stand above the photo markers and thumbnails (tz.md, п. 5.3):
+ * The mark and the favourite places stand above the photo markers and thumbnails (tz.md, § 5.3):
  * Leaflet orders markers by their screen height plus the offset; the current photo has 20000.
  */
 const MARK_Z = 60000
@@ -105,14 +107,14 @@ interface ClusterNode {
 
 export interface MapHandlers {
   onMarkerClick(photoId: number, mods: { ctrl: boolean; shift: boolean }): void
-  /** A right click on the marker of a photo (not of a group): its context menu (tz.md, п. 4.19). */
+  /** A right click on the marker of a photo (not of a group): its context menu (tz.md, § 4.19). */
   onMarkerContextMenu(photoId: number, x: number, y: number): void
-  /** A marker was dragged to a new point: all photos at its old point move there (п. 4.7). */
+  /** A marker was dragged to a new point: all photos at its old point move there (§ 4.7). */
   onMarkerMoved(photoId: number, to: LatLon): Promise<void>
-  /** Photos dragged from the strip were dropped onto the map (п. 4.5); `px` — the drop point on the map. */
+  /** Photos dragged from the strip were dropped onto the map (§ 4.5); `px` — the drop point on the map. */
   onDropPhotos(ids: number[], at: LatLon, px: L.Point): void
   /**
-   * Double click on the map (not on a photo marker or group, п. 4.4.2). True if it was used
+   * Double click on the map (not on a photo marker or group, § 4.4.2). True if it was used
    * (the current photo got the point); otherwise the map zooms in as usual.
    */
   onMapDoubleClick(at: LatLon): boolean
@@ -120,10 +122,10 @@ export interface MapHandlers {
   dragged(): number[] | null
   /** The map moved or zoomed, or another tile source was chosen (kept for the next run). */
   onViewChanged(): void
-  /** Ctrl+drag on the map drew a rectangle: the photos with markers inside it (п. 4.4.3). */
+  /** Ctrl+drag on the map drew a rectangle: the photos with markers inside it (§ 4.4.3). */
   onBoxSelect(ids: number[]): void
   /**
-   * The point a drop snaps to (the place of the current photo on a track, п. 3.9.7) for these
+   * The point a drop snaps to (the place of the current photo on a track, § 3.9.7) for these
    * dropped photos (null — a double click for the current photo); null — none.
    */
   snapPoint(ids: number[] | null): LatLon | null
@@ -131,21 +133,25 @@ export interface MapHandlers {
   onDragOverMap(px: L.Point | null): void
   /**
    * A right click on the mark or on a favourite place (`index` in the favourites), or on the empty
-   * map, which puts the mark there first (tz.md, п. 5.3): its menu at this point of the window.
+   * map, which puts the mark there first (tz.md, § 5.3): its menu at this point of the window.
    */
   onPlaceMenu(kind: 'mark' | 'favorite', x: number, y: number, at: LatLon, index: number): void
-  /** A favourite place was dragged to a new point (п. 5.3). */
+  /** A favourite place was dragged to a new point (§ 5.3). */
   onFavoriteMoved(index: number, to: LatLon): void
-  /** Alt+drag from the current photo ended (tz.md, п. 4.21): its direction, whole degrees from true north. */
-  onDirection(deg: number): void
-  /** Alt+press on a photo's marker (п. 4.21): it becomes the current photo; the selection stays if it is in it. */
+  /**
+   * Alt+drag from the current photo ended (tz.md, § 4.21), or the handle at the end of its sector
+   * was dragged (then `ids` is only the current photo; null — the selected photos): the point of what
+   * was shot.
+   */
+  onTarget(ids: number[] | null, target: LatLon): void
+  /** Alt+press on a photo's marker (§ 4.21): it becomes the current photo; the selection stays if it is in it. */
   onAimPhoto(id: number): void
 }
 
 /**
- * The map: tile sources with a switcher, photo markers grouped into clusters (tz.md, пп. 5.1, 4.8),
- * the selected photos shown on it (п. 4.4.2), editing by dragging (пп. 4.5, 4.7) and the mark of
- * a found place (п. 5.3).
+ * The map: tile sources with a switcher, photo markers grouped into clusters (tz.md, §§ 5.1, 4.8),
+ * the selected photos shown on it (§ 4.4.2), editing by dragging (§§ 4.5, 4.7) and the mark of
+ * a found place (§ 5.3).
  */
 export class MapView {
   private readonly map: L.Map
@@ -161,10 +167,8 @@ export class MapView {
   /** Generation of the open folder, part of thumbnail URLs. */
   private generation = 0
   private readonly hoverSize: number
-  /** Zoom from which the direction is shown (settings map.directionZoom, tz.md, п. 4.20). */
-  private readonly directionZoom: number
   private readonly thumbSize: number
-  /** Thumbnails instead of markers (T, View menu; tz.md, п. 4.8.3). */
+  /** Thumbnails instead of markers (T, View menu; tz.md, § 4.8.3). */
   private thumbs = false
   /** The photo of each marker: a group shows its earliest photo. */
   private readonly photoOf = new WeakMap<L.Marker, number>()
@@ -173,21 +177,30 @@ export class MapView {
   private current: number | null = null
   private highlighted: HTMLElement[] = []
   private place: L.Marker | null = null
-  /** The place the mark stands for (п. 5.3): found, or a point with no name (a right click). */
+  /** The place the mark stands for (§ 5.3): found, or a point with no name (a right click). */
   private markPlace: Place | null = null
   /** The found place the mark was put for (kept when the mark is dragged); null — a right click put it, or none. */
   private markFound: Place | null = null
-  /** Favourite places (п. 5.3), always on the map above the photo markers. */
+  /** Favourite places (§ 5.3), always on the map above the photo markers. */
   private readonly favoriteLayer = L.layerGroup()
   private favorites: Place[] = []
-  /** Photos that pass the strip filter (tz.md, п. 4.13); null — all. Others have no marker. */
+  /** Photos that pass the strip filter (tz.md, § 4.13); null — all. Others have no marker. */
   private shown: ReadonlySet<number> | null = null
-  /** The track view (tz.md, п. 3.9.6): the map is dimmed and still, without photo markers. */
+  /** The track view (tz.md, § 3.9.6): the map is dimmed and still, without photo markers. */
   private still = false
-  /** Where the camera of the current photo looked (tz.md, 0.35.0): a sector at its marker. */
-  private direction: L.Marker | null = null
-  /** Alt+drag going on (tz.md, п. 4.21): the direction aimed so far; null — none. */
-  private aim: number | null = null
+  /** Where the camera of the current photo looked (tz.md, § 4.20): a sector from its point. */
+  private beam: L.Polygon | null = null
+  /** The beam's own drawing layer, with its gradient. */
+  private readonly beamRenderer: L.SVG
+  private beamGradient: SVGRadialGradientElement | null = null
+  private beamApex: L.LatLng | null = null
+  /** Length of the beam, layer px. */
+  private beamLength = 1
+  /** The handle at the end of the beam (§ 4.21): drags the point of what was shot. */
+  private handle: L.Marker | null = null
+  private handleDragged = false
+  /** Alt+drag or the handle dragged (tz.md, § 4.21): the point aimed at so far; null — none. */
+  private aim: LatLon | null = null
   /** An Alt+drag happened while Alt was down: its release must not open the menu bar. */
   private aimed = false
 
@@ -198,15 +211,14 @@ export class MapView {
   ) {
     this.style = config.markers
     this.hoverSize = config.hoverThumbSize
-    this.directionZoom = config.directionZoom
     this.thumbSize = config.thumbSize
     this.thumbs = config.thumbnails
     this.icon = pinIcon(this.style, false)
     this.selectedIcon = pinIcon(this.style, true)
     this.currentIcon = pinIcon(this.style, true, 1.25)
 
-    // Arrow keys belong to the strip (п. 4.4.1); +/- still zoom. Double click is handled below:
-    // it can give the current photo its coordinates instead of zooming (п. 4.4.2).
+    // Arrow keys belong to the strip (§ 4.4.1); +/- still zoom. Double click is handled below:
+    // it can give the current photo its coordinates instead of zooming (§ 4.4.2).
     this.map = L.map(el, { zoomControl: true, worldCopyJump: true, keyboardPanDelta: 0, doubleClickZoom: false })
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       if (this.still) return
@@ -226,7 +238,7 @@ export class MapView {
     let first: L.TileLayer | undefined
     let chosen: L.TileLayer | undefined
     // Every source can be chosen at any zoom: beyond its own maximum its tiles are enlarged
-    // (tz.md, п. 5.1), so the map can zoom as far as the most detailed source.
+    // (tz.md, § 5.1), so the map can zoom as far as the most detailed source.
     const maxZoom = Math.max(...config.sources.map((s) => s.maxZoom))
     for (const s of config.sources) {
       const layer = L.tileLayer(s.url, {
@@ -287,11 +299,35 @@ export class MapView {
       if (this.thumbs) e.cluster.setOpacity(0)
     })
 
+    // The beam lies under the markers and over the tracks (§ 4.20).
+    this.map.createPane('beam').style.zIndex = '460'
+    this.beamRenderer = L.svg({ pane: 'beam', padding: 0.5 })
+    this.beamRenderer.on('add', () => {
+      const svg = (this.beamRenderer as unknown as { _container: SVGSVGElement })._container
+      const ns = 'http://www.w3.org/2000/svg'
+      const defs = document.createElementNS(ns, 'defs')
+      const g = document.createElementNS(ns, 'radialGradient')
+      g.id = BEAM_FADE
+      g.setAttribute('gradientUnits', 'userSpaceOnUse')
+      for (const [offset, opacity] of [['0', '0.5'], ['1', '0.12']] as const) {
+        const stop = document.createElementNS(ns, 'stop')
+        stop.setAttribute('offset', offset)
+        stop.setAttribute('stop-color', BEAM)
+        stop.setAttribute('stop-opacity', opacity)
+        g.append(stop)
+      }
+      defs.append(g)
+      svg.prepend(defs)
+      this.beamGradient = g
+      this.fadeBeam()
+    })
+    this.map.on('zoomend viewreset', () => this.fadeBeam())
+
     this.acceptDrops()
     this.boxSelect()
     this.aimDirection()
     this.favoriteLayer.addTo(this.map)
-    // A right click on the empty map puts the mark there with its menu (tz.md, п. 5.3). Markers
+    // A right click on the empty map puts the mark there with its menu (tz.md, § 5.3). Markers
     // do not pass their clicks on to the map; a track line does — the mark goes there too.
     this.map.on('contextmenu', (e: L.LeafletMouseEvent) => {
       e.originalEvent.preventDefault()
@@ -301,7 +337,7 @@ export class MapView {
       this.markFound = null
       this.h.onPlaceMenu('mark', e.originalEvent.clientX, e.originalEvent.clientY, { lat: ll.lat, lon: ll.lng }, -1)
     })
-    // Where the map was at the end of the last run; the first time, the settings' view (п. 7.1).
+    // Where the map was at the end of the last run; the first time, the settings' view (§ 7.1).
     const v = config.saved ?? config.initialView
     this.map.setView([v.lat, v.lon], v.zoom)
     this.map.on('moveend', () => this.h.onViewChanged())
@@ -321,7 +357,7 @@ export class MapView {
     )
   }
 
-  /** Markers or thumbnails on the map (tz.md, п. 4.8.3); the view stays. */
+  /** Markers or thumbnails on the map (tz.md, § 4.8.3); the view stays. */
   setThumbnails(on: boolean): void {
     if (on === this.thumbs) return
     this.thumbs = on
@@ -349,12 +385,12 @@ export class MapView {
   /** The look of a photo on the map: a pin, or its thumbnail in the thumbnail mode. */
   private iconFor(id: number, selected: boolean): L.DivIcon {
     if (!this.thumbs) return id === this.current ? this.currentIcon : selected ? this.selectedIcon : this.icon
-    // The current photo a quarter larger, as its pin (tz.md, п. 4.8.3).
+    // The current photo a quarter larger, as its pin (tz.md, § 4.8.3).
     const size = id === this.current ? Math.round(this.thumbSize * 1.25) : this.thumbSize
     return thumbIcon(thumbUrl(this.generation, id), size, selected)
   }
 
-  /** Selected photos are drawn over the others, the current one over all (п. 4.4.2). */
+  /** Selected photos are drawn over the others, the current one over all (§ 4.4.2). */
   private zFor(id: number): number {
     return id === this.current ? 20000 : this.selected.has(id) ? 10000 : 0
   }
@@ -364,15 +400,15 @@ export class MapView {
     return this.map
   }
 
-  /** Place, zoom and tile source of the map now (kept for the next run, п. 7.1). */
+  /** Place, zoom and tile source of the map now (kept for the next run, § 7.1). */
   view(): { lat: number; lon: number; zoom: number; source: string } {
     const c = this.map.getCenter().wrap()
     return { lat: c.lat, lon: c.lng, zoom: this.map.getZoom(), source: this.source }
   }
 
   /**
-   * Markers of photos with coordinates. With `fit` the view shows them all (п. 5.2); without
-   * photos with coordinates, or without `fit` (the folder of the last run), the map stays (п. 7.3).
+   * Markers of photos with coordinates. With `fit` the view shows them all (§ 5.2); without
+   * photos with coordinates, or without `fit` (the folder of the last run), the map stays (§ 7.3).
    */
   setPhotos(photos: Photo[], generation: number, fit: boolean): void {
     this.generation = generation
@@ -392,8 +428,8 @@ export class MapView {
   }
 
   /**
-   * Fits the view to the markers shown now: on opening a folder (п. 5.2) and on a click on a
-   * filter button (п. 4.13); with `extra` — the tracks too (п. 3.9.5). False (and the view stays)
+   * Fits the view to the markers shown now: on opening a folder (§ 5.2) and on a click on a
+   * filter button (§ 4.13); with `extra` — the tracks too (§ 3.9.5). False (and the view stays)
    * when there is nothing.
    */
   fitMarkers(extra: L.LatLngBounds | null = null): boolean {
@@ -406,7 +442,7 @@ export class MapView {
   }
 
   /**
-   * The track view (tz.md, п. 3.9.6): the map is a still, slightly dimmed background — no panning,
+   * The track view (tz.md, § 3.9.6): the map is a still, slightly dimmed background — no panning,
    * zooming, photo markers or editing; `false` makes it the working map again.
    */
   setStill(on: boolean): void {
@@ -428,7 +464,7 @@ export class MapView {
   }
 
   /**
-   * Fits the view to the markers of some photos (added files, tz.md, п. 3.1) that are shown now.
+   * Fits the view to the markers of some photos (added files, tz.md, § 3.1) that are shown now.
    * False (and the view stays) when none of them has a marker.
    */
   fitPhotos(ids: readonly number[], extra: L.LatLngBounds | null = null): boolean {
@@ -439,7 +475,7 @@ export class MapView {
         return m ? [m.getLatLng()] : []
       })
     let b = points.length ? L.latLngBounds(points) : null
-    // Added tracks (tz.md, п. 3.9.2).
+    // Added tracks (tz.md, § 3.9.2).
     if (extra) b = b ? b.extend(extra) : extra
     if (!b) return false
     this.map.fitBounds(b, { padding: [40, 40], maxZoom: 16 })
@@ -467,7 +503,7 @@ export class MapView {
   }
 
   /**
-   * The filter of the strip applies to the map too (tz.md, п. 4.13): only the given photos keep
+   * The filter of the strip applies to the map too (tz.md, § 4.13): only the given photos keep
    * their markers. The view does not change.
    */
   setShown(shown: ReadonlySet<number>): void {
@@ -502,7 +538,7 @@ export class MapView {
     })
     this.photoOf.set(m, p.id)
     // The photo's thumbnail over the pin while the mouse is on it, not while it is dragged
-    // (п. 4.8.2); thumbnails on the map need none. Made on the first hover and kept: Leaflet
+    // (§ 4.8.2); thumbnails on the map need none. Made on the first hover and kept: Leaflet
     // asks for the content again on every update.
     if (!this.thumbs) {
       let thumb: HTMLElement | null = null
@@ -517,7 +553,7 @@ export class MapView {
       this.h.onMarkerContextMenu(p.id, e.originalEvent.clientX, e.originalEvent.clientY)
     })
     m.on('dragend', () => {
-      // Let go next to the mark or a favourite place: exactly onto it (tz.md, п. 4.7).
+      // Let go next to the mark or a favourite place: exactly onto it (tz.md, § 4.7).
       const snapped = this.snapToPlaces(this.map.latLngToContainerPoint(m.getLatLng()))
       const ll = m.getLatLng().wrap()
       const to = snapped ? L.latLng(snapped.lat, snapped.lon) : ll
@@ -532,7 +568,7 @@ export class MapView {
   }
 
   /**
-   * Thumbnail with the file name shown over a hovered marker (tz.md, п. 4.8.2): the strip's
+   * Thumbnail with the file name shown over a hovered marker (tz.md, § 4.8.2): the strip's
    * thumbnail with its proportions, or a placeholder if the photo has no preview.
    */
   private hoverThumb(id: number, marker: L.Marker): HTMLElement {
@@ -563,7 +599,7 @@ export class MapView {
   }
 
   /**
-   * Selection by a rectangle (tz.md, п. 4.4.3): Ctrl+drag on the map (not on a marker) draws it;
+   * Selection by a rectangle (tz.md, § 4.4.3): Ctrl+drag on the map (not on a marker) draws it;
    * on release the photos whose markers are inside are reported, also those hidden in a group.
    * Shift+drag stays Leaflet's zoom to a box.
    */
@@ -616,24 +652,23 @@ export class MapView {
   }
 
   /**
-   * Alt+drag from a photo's marker (tz.md, п. 4.21): the photo becomes current, a sector from it
-   * follows the mouse; on release the selected photos get its direction. The angle is taken on the screen: the map keeps angles
-   * (Mercator), so it is the bearing from true north.
+   * Alt+drag from a photo's marker (tz.md, § 4.21): the photo becomes current, a sector from it
+   * follows the mouse; on release the point under it is what was shot, for the selected photos.
    */
   private aimDirection(): void {
     const container = this.map.getContainer()
     let from: L.LatLng | null = null
-    const angle = (e: MouseEvent): number | null => {
+    const point = (e: MouseEvent): LatLon | null => {
       if (!from) return null
-      const a = this.map.latLngToContainerPoint(from)
       const b = this.map.mouseEventToContainerPoint(e)
       // Too close to the photo to point anywhere.
-      if (a.distanceTo(b) < 6) return null
-      return Math.round(((Math.atan2(b.x - a.x, a.y - b.y) * 180) / Math.PI + 360) % 360)
+      if (this.map.latLngToContainerPoint(from).distanceTo(b) < 6) return null
+      const ll = this.map.containerPointToLatLng(b)
+      return { lat: ll.lat, lon: ll.lng }
     }
     const onMove = (e: MouseEvent): void => {
-      const d = angle(e)
-      if (d === null || d === this.aim) return
+      const d = point(e)
+      if (d === null) return
       this.aim = d
       this.showDirection()
     }
@@ -645,7 +680,10 @@ export class MapView {
       from = null
       this.aim = null
       this.showDirection()
-      if (d !== null) this.h.onDirection(d)
+      if (d !== null) {
+        const ll = L.latLng(d.lat, d.lon).wrap()
+        this.h.onTarget(null, { lat: ll.lat, lon: ll.lng })
+      }
     }
     // Capture: the map must not start panning, nor a marker be dragged or clicked.
     container.addEventListener(
@@ -657,7 +695,7 @@ export class MapView {
         e.preventDefault()
         e.stopPropagation()
         this.aimed = true
-        // Only from a photo's own marker, and only in marker mode (п. 4.21): not the empty map,
+        // Only from a photo's own marker, and only in marker mode (§ 4.21): not the empty map,
         // not a group, not a thumbnail.
         if (this.thumbs) return
         const target = e.target as Node
@@ -687,17 +725,17 @@ export class MapView {
     )
   }
 
-  /** Alt went up: true if it was used for Alt+drag, so its release must not open the menu bar (п. 4.21). */
+  /** Alt went up: true if it was used for Alt+drag, so its release must not open the menu bar (§ 4.21). */
   takeAltRelease(): boolean {
     const was = this.aimed
     this.aimed = false
     return was
   }
 
-  /** Photos from the strip can be dropped anywhere on the map (п. 4.5). */
+  /** Photos from the strip can be dropped anywhere on the map (§ 4.5). */
   private acceptDrops(): void {
     // The point under the mouse goes to the window too: over a track line the photos go onto the
-    // track by their times (tz.md, п. 3.9.7), and the line stands out meanwhile.
+    // track by their times (tz.md, § 3.9.7), and the line stands out meanwhile.
     this.el.addEventListener('dragover', (e) => {
       if (this.still || !this.h.dragged()) return
       e.preventDefault()
@@ -720,9 +758,9 @@ export class MapView {
   }
 
   /**
-   * The point under the mouse; next to the found place mark — the mark itself (п. 5.3); next to the
+   * The point under the mouse; next to the found place mark — the mark itself (§ 5.3); next to the
    * mark of the current photo's place on a track — that place, when it is the photo dropped
-   * (п. 3.9.7). `ids` — the photos dropped; null — a double click for the current photo.
+   * (§ 3.9.7). `ids` — the photos dropped; null — a double click for the current photo.
    */
   private dropPoint(e: MouseEvent, ids: number[] | null = null): LatLon {
     const pt = this.map.mouseEventToContainerPoint(e)
@@ -735,7 +773,7 @@ export class MapView {
     return { lat: ll.lat, lon: ll.lng }
   }
 
-  /** The mark or a favourite place next to this point of the map (п. 5.3); null — none near. */
+  /** The mark or a favourite place next to this point of the map (§ 5.3); null — none near. */
   private snapToPlaces(pt: L.Point): LatLon | null {
     const marks = [...(this.markPlace ? [this.markPlace] : []), ...(this.map.hasLayer(this.favoriteLayer) ? this.favorites : [])]
     for (const m of marks) if (this.map.latLngToContainerPoint([m.lat, m.lon]).distanceTo(pt) <= SNAP_PX) return { lat: m.lat, lon: m.lon }
@@ -743,7 +781,7 @@ export class MapView {
   }
 
   /**
-   * Shows the selected photos (п. 4.4.2): their markers get the selected look; if the marker of
+   * Shows the selected photos (§ 4.4.2): their markers get the selected look; if the marker of
    * the current photo or its group is off screen, the map pans to it without changing the zoom.
    */
   /** The current photo comes into view if its marker (or group) is off the map; the zoom stays. */
@@ -754,7 +792,7 @@ export class MapView {
     if (!this.map.getBounds().pad(-0.08).contains(target)) this.map.panTo(target, { animate: false })
   }
 
-  /** `pan` false: the map stays where it is (the photo was picked up to be dragged, п. 4.5). */
+  /** `pan` false: the map stays where it is (the photo was picked up to be dragged, § 4.5). */
   setSelection(ids: ReadonlySet<number>, current: number | null, pan = true): void {
     const before = this.selected
     const moved = current !== this.current
@@ -775,7 +813,7 @@ export class MapView {
       if (id !== null) this.markers.get(id)?.setIcon(this.iconFor(id, ids.has(id)))
     }
     // A photo with coordinates or a track became current: the map goes there, the found place's
-    // mark is not needed any more (п. 5.3). Not when a photo is picked up to be dragged (`pan` false).
+    // mark is not needed any more (§ 5.3). Not when a photo is picked up to be dragged (`pan` false).
     const cur = current === null ? undefined : this.photos[current]
     if (moved && pan && this.markFound && (cur?.coords || cur?.track)) this.clearPlace()
     const marker = current === null ? undefined : this.markers.get(current)
@@ -800,7 +838,7 @@ export class MapView {
     })
   }
 
-  /** Pans to a point if it is off screen; the zoom stays (pasted coordinates, п. 4.10). */
+  /** Pans to a point if it is off screen; the zoom stays (pasted coordinates, § 4.10). */
   reveal(at: LatLon): void {
     const ll = L.latLng(at.lat, at.lon)
     if (!this.map.getBounds().pad(-0.08).contains(ll)) this.map.panTo(ll)
@@ -822,40 +860,103 @@ export class MapView {
   }
 
   /**
-   * The direction of the current photo (tz.md, п. 4.20): a translucent sector from its marker, only
-   * from the street zoom (map.directionZoom, 15: farther out it would cover kilometres and say nothing),
-   * while the marker is on the map by itself (not hidden in a group) and the photo has a direction.
-   * Follows the selection, zoom and moves (called with the group highlight).
+   * The direction of the current photo (tz.md, § 4.20): a translucent sector from its point, as
+   * wide as its field of view, reaching the point of what was shot (or 100 m without one); shown
+   * while it is long enough on the map at this zoom to say something, the marker is on the map by
+   * itself (not hidden in a group) and the photo has a direction. At its end a handle moves the
+   * point of what was shot (§ 4.21). Follows the selection, zoom and moves (called with the group
+   * highlight).
    */
   private showDirection(): void {
     const id = this.current
+    const photo = id === null ? undefined : this.photos[id]
     const marker = id === null ? undefined : this.markers.get(id)
-    const coords = id === null ? null : (this.photos[id]?.coords ?? null)
-    // Alt+drag (п. 4.21): the sector being aimed, at any zoom, even with the marker in a group.
+    const coords = photo?.coords ?? null
+    // Alt+drag or the handle dragged (§ 4.21): the sector being aimed, at any zoom, even with the
+    // marker in a group.
     const aiming = this.aim !== null && coords !== null
-    const deg = aiming ? this.aim! : id === null ? undefined : this.photos[id]?.direction
-    const near = this.map.getZoom() >= this.directionZoom
-    // Not with thumbnails: the thumbnail over the point would hide it (п. 4.20).
-    const show = this.thumbs ? false : aiming || (!this.still && near && marker && deg !== undefined && this.map.hasLayer(marker) && !this.groupOf(marker))
-    if (!show || deg === undefined) {
-      this.direction?.remove()
-      this.direction = null
+    let end: LatLon | null = null
+    if (coords && aiming) end = this.aim
+    else if (coords && photo?.direction !== undefined) end = photo.target ?? destination(coords, photo.direction, DEFAULT_AIM_METERS)
+    // Not with thumbnails: the thumbnail over the point would hide it (§ 4.20).
+    const visible = (): boolean => {
+      if (this.still || !marker || !this.map.hasLayer(marker) || this.groupOf(marker)) return false
+      const a = this.map.latLngToContainerPoint([coords!.lat, coords!.lon])
+      return a.distanceTo(this.map.latLngToContainerPoint([end!.lat, end!.lon])) >= MIN_BEAM_PX
+    }
+    const show = !this.thumbs && coords !== null && end !== null && (aiming || visible())
+    if (!show) {
+      this.beam?.remove()
+      this.beam = null
+      if (!this.handleDragged) {
+        this.handle?.remove()
+        this.handle = null
+      }
       return
     }
-    const at = marker?.getLatLng() ?? L.latLng(coords!.lat, coords!.lon)
-    const key = `${id}:${deg}`
-    if (this.direction && this.direction.options.alt === key) {
-      this.direction.setLatLng(at)
+    const fov = photo?.fov ?? DEFAULT_FOV
+    const points = sectorPoints(coords!, end!, fov)
+    if (!points) return
+    if (!this.beam) {
+      this.beam = L.polygon(points, {
+        pane: 'beam',
+        renderer: this.beamRenderer,
+        interactive: false,
+        fillColor: `url(#${BEAM_FADE})`,
+        fillOpacity: 1,
+        color: BEAM,
+        opacity: 0.55,
+        weight: 1,
+        lineJoin: 'round'
+      }).addTo(this.map)
+    } else this.beam.setLatLngs(points)
+    this.beamApex = L.latLng(coords!.lat, coords!.lon)
+    this.beamLength = Math.max(1, this.map.latLngToLayerPoint(this.beamApex).distanceTo(this.map.latLngToLayerPoint([end!.lat, end!.lon])))
+    this.fadeBeam()
+    // The handle: only on a direction there is, not while Alt+drag aims a new one.
+    if (aiming && !this.handleDragged) {
+      this.handle?.remove()
+      this.handle = null
       return
     }
-    this.direction?.remove()
-    this.direction = L.marker(at, {
-      icon: L.divIcon({ className: 'photo-direction', html: directionSvg(deg), iconSize: [120, 120], iconAnchor: [60, 60] }),
-      interactive: false,
-      keyboard: false,
-      alt: key,
-      zIndexOffset: -1000
-    }).addTo(this.map)
+    if (this.handleDragged) return
+    if (!this.handle) {
+      this.handle = L.marker([end!.lat, end!.lon], {
+        icon: L.divIcon({ className: 'beam-handle', iconSize: [12, 12], iconAnchor: [6, 6] }),
+        draggable: true,
+        keyboard: false,
+        zIndexOffset: 2000
+      }).addTo(this.map)
+      this.handle.on('dragstart', () => {
+        this.handleDragged = true
+      })
+      this.handle.on('drag', () => {
+        const ll = this.handle!.getLatLng()
+        this.aim = { lat: ll.lat, lon: ll.lng }
+        this.showDirection()
+      })
+      this.handle.on('dragend', () => {
+        const ll = this.handle!.getLatLng().wrap()
+        const pid = this.current
+        this.aim = null
+        this.handleDragged = false
+        this.showDirection()
+        if (pid !== null) this.h.onTarget([pid], { lat: ll.lat, lon: ll.lng })
+      })
+    } else this.handle.setLatLng([end!.lat, end!.lon])
+  }
+
+  /**
+   * The beam is denser at the photo and lighter to its end (§ 4.20): a radial gradient in the
+   * renderer's own coordinates (layer points), so it is set again when the map zooms.
+   */
+  private fadeBeam(): void {
+    const g = this.beamGradient
+    if (!g || !this.beamApex) return
+    const p = this.map.latLngToLayerPoint(this.beamApex)
+    g.setAttribute('cx', String(p.x))
+    g.setAttribute('cy', String(p.y))
+    g.setAttribute('r', String(this.beamLength))
   }
 
   /** Groups that hide selected photos get the selected look. */
@@ -874,7 +975,7 @@ export class MapView {
     }
   }
 
-  /** Moves the map to a found place and puts the mark there (п. 5.3). */
+  /** Moves the map to a found place and puts the mark there (§ 5.3). */
   showPlace(place: Place): void {
     this.setMark(place)
     this.markFound = { ...place }
@@ -893,7 +994,7 @@ export class MapView {
   }
 
   /**
-   * The mark (п. 5.3): one on the map — a new one takes the old one's place. It is dragged by
+   * The mark (§ 5.3): one on the map — a new one takes the old one's place. It is dragged by
    * itself (photos stay), keeps its name; a right click gives its menu.
    */
   private setMark(place: Place): void {
@@ -901,7 +1002,7 @@ export class MapView {
     const ll = L.latLng(place.lat, place.lon)
     if (!this.place) {
       const mark = L.marker(ll, { icon: placeIcon(this.style.color), keyboard: false, zIndexOffset: MARK_Z, draggable: true })
-      // A double click on the mark itself gives the current photo exactly its point (п. 4.4.2).
+      // A double click on the mark itself gives the current photo exactly its point (§ 4.4.2).
       mark.on('dblclick', () => {
         if (!this.markPlace) return
         const at = { lat: this.markPlace.lat, lon: this.markPlace.lon }
@@ -941,7 +1042,7 @@ export class MapView {
   }
 
   /**
-   * The mark of a found place goes once a photo is put exactly on it (п. 5.3): the photo stands there
+   * The mark of a found place goes once a photo is put exactly on it (§ 5.3): the photo stands there
    * now, the place is in the search history. A mark from a right click stays.
    */
   private placedOnMark(at: LatLon | null): void {
@@ -949,23 +1050,23 @@ export class MapView {
     if (at && m && this.markFound && m.lat === at.lat && m.lon === at.lon) this.clearPlace()
   }
 
-  /** The found place the mark stands for — the current place of the search (п. 5.3); null — none. */
+  /** The found place the mark stands for — the current place of the search (§ 5.3); null — none. */
   currentPlace(): Place | null {
     return this.markFound ? { ...this.markFound } : null
   }
 
-  /** The keys go to the map (its «+» / «−»), e.g. after a place is chosen in the search (п. 5.3). */
+  /** The keys go to the map (its «+» / «−»), e.g. after a place is chosen in the search (§ 5.3). */
   focus(): void {
     this.map.getContainer().focus({ preventScroll: true })
   }
 
-  /** Ctrl + arrows (tz.md, п. 4.4.1): the map moves by a quarter of its size. */
+  /** Ctrl + arrows (tz.md, § 4.4.1): the map moves by a quarter of its size. */
   panStep(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
     const size = this.map.getSize()
     this.map.panBy([dx * size.x * 0.25, dy * size.y * 0.25])
   }
 
-  /** The favourite places (п. 5.3), in the order of the list: drawn anew. */
+  /** The favourite places (§ 5.3), in the order of the list: drawn anew. */
   setFavorites(list: readonly Place[]): void {
     this.favorites = [...list]
     this.map.closePopup()
@@ -989,7 +1090,7 @@ export class MapView {
   }
 
   /**
-   * The name of a favourite place edited right above its star (п. 5.3): the text is selected, so
+   * The name of a favourite place edited right above its star (§ 5.3): the text is selected, so
    * typing replaces it; Enter keeps it, Esc or a click elsewhere leaves the name as it was.
    */
   editFavoriteName(index: number, done: (name: string) => void): void {
@@ -1035,23 +1136,28 @@ export class MapView {
 /** Muted blue of the direction beam: quiet on the map, apart from the marker colours. */
 const BEAM = '#2f6db5'
 
+/** Id of the gradient of the beam (one beam on the map). */
+const BEAM_FADE = 'beam-fade'
+
 /**
- * A beam (tz.md, п. 4.20): a sector of 50° and 52 px pointing to `deg` (clockwise from north)
- * from the centre of a 120 px box; denser at the marker, lighter at the edge, a thin outline so
- * that it reads on a busy map.
+ * The sector is shown when it is at least this long on the screen (tz.md, § 4.20): shorter, at
+ * this zoom it would say nothing. So a point of what was shot 800 m away shows at the zoom of a
+ * town, 30 m away only near the houses.
  */
-function directionSvg(deg: number): string {
-  const r = 52
-  const half = 25
-  const color = BEAM
-  const p = (a: number): string => {
-    const rad = ((a - 90) * Math.PI) / 180
-    return `${(60 + r * Math.cos(rad)).toFixed(1)},${(60 + r * Math.sin(rad)).toFixed(1)}`
+const MIN_BEAM_PX = 25
+
+/** The sector from `from` to the distance of `to`, `fov` degrees wide, centred on the bearing to it. */
+function sectorPoints(from: LatLon, to: LatLon, fov: number): L.LatLngExpression[] | null {
+  const meters = distance(from, to)
+  if (meters < 0.5) return null
+  const mid = bearing(from, to)
+  const steps = Math.max(2, Math.ceil(fov / 3))
+  const arc: L.LatLngExpression[] = []
+  for (let i = 0; i <= steps; i++) {
+    const p = destination(from, mid - fov / 2 + (fov * i) / steps, meters)
+    // The same side of the date line as the photo: the polygon must not wrap around the world.
+    const lon = p.lon + Math.round((from.lon - p.lon) / 360) * 360
+    arc.push([p.lat, lon])
   }
-  return (
-    `<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">` +
-    `<defs><radialGradient id="dir-fade" cx="60" cy="60" r="${r}" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="${color}" stop-opacity="0.5"/><stop offset="1" stop-color="${color}" stop-opacity="0.12"/></radialGradient></defs>` +
-    `<path d="M60,60 L${p(deg - half)} A${r},${r} 0 0 1 ${p(deg + half)} Z" fill="url(#dir-fade)" stroke="${color}" stroke-opacity="0.55" stroke-width="1"/></svg>`
-  )
+  return [[from.lat, from.lon], ...arc]
 }

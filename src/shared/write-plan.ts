@@ -1,6 +1,8 @@
+import { bearing } from './aim'
 import type { WriteMode } from './formats'
 import { ADDRESS_TAGS } from './metadata'
 import { ADDRESS_FIELDS, type Address, type LatLon } from './photo'
+import { distance } from './track'
 
 /** What is known about a photo's files when its coordinates are written. */
 export interface WriteInfo {
@@ -8,25 +10,27 @@ export interface WriteInfo {
   write: WriteMode
   /** The embedded XMP of the file has coordinates. */
   xmpCoords: boolean
-  /** The XMP sidecar the photo owns (tz.md, п. 3.7); null if it owns none (JPEG of a RAW+JPEG pair). */
+  /** The XMP sidecar the photo owns (tz.md, § 3.7); null if it owns none (JPEG of a RAW+JPEG pair). */
   sidecar: { path: string; exists: boolean; coords: boolean } | null
   /**
-   * The sidecar of the whole file name, "IMG_0001.JPG.xmp" (tz.md, пп. 3.7, 6.4): only this file's,
+   * The sidecar of the whole file name, "IMG_0001.JPG.xmp" (tz.md, §§ 3.7, 6.4): only this file's,
    * read first. Absent — not known to exist (its path is the file's path + ".xmp").
    */
   fullSidecar?: { path: string; exists: boolean; coords: boolean }
   /** The file itself has coordinates (EXIF, its XMP, QuickTime): `save.xmpOnly` cannot remove them. */
   innerCoords?: boolean
-  /** A video (tz.md, п. 3.3.6): written into QuickTime, not EXIF. */
+  /** A video (tz.md, § 3.3.6): written into QuickTime, not EXIF. */
   video?: boolean
 }
 
 /**
- * What else goes into a write: the direction (tz.md, п. 4.21; undefined — left as it is, null —
- * removed) and `save.xmpOnly` (п. 6.4: no file is changed, only XMP sidecars).
+ * What else goes into a write: the direction (tz.md, § 4.21; undefined — left as it is, null —
+ * removed) with the point of what was shot (null or absent — none: an old one is removed with the
+ * direction), and `save.xmpOnly` (§ 6.4: no file is changed, only XMP sidecars).
  */
 export interface WriteOptions {
   direction?: number | null
+  target?: LatLon | null
   xmpOnly?: boolean
 }
 
@@ -60,30 +64,57 @@ export function xmpArgs(c: LatLon): string[] {
   return [`-XMP-exif:GPSLatitude=${deg(c.lat)}`, `-XMP-exif:GPSLongitude=${deg(c.lon)}`]
 }
 
-/** Altitude in metres: unsigned value, Ref 1 below sea level (tz.md, п. 5.6); null removes it. */
+/** Altitude in metres: unsigned value, Ref 1 below sea level (tz.md, § 5.6); null removes it. */
 function altitudeArgs(group: 'EXIF' | 'XMP-exif', a: number | null): string[] {
   if (a === null) return [`-${group}:GPSAltitude=`, `-${group}:GPSAltitudeRef=`]
   const v = Math.round(Math.abs(a) * 100) / 100
   return [`-${group}:GPSAltitude=${v}`, `-${group}:GPSAltitudeRef=${a < 0 ? 1 : 0}`]
 }
 
+const DEST_TAGS = ['GPSDestLatitude', 'GPSDestLatitudeRef', 'GPSDestLongitude', 'GPSDestLongitudeRef', 'GPSDestBearing', 'GPSDestBearingRef', 'GPSDestDistance', 'GPSDestDistanceRef']
+
 /**
- * Where the camera looked (tz.md, п. 4.21): degrees from true north; null removes it, undefined
- * leaves it alone.
+ * Where the camera looked and what was shot (tz.md, § 4.21): the direction, degrees from true
+ * north; the point of what was shot with the bearing and distance to it from the photo `c`
+ * (kilometres). A direction without a point removes an old point; null removes both; undefined
+ * leaves them alone.
  */
-function directionArgs(group: 'EXIF' | 'XMP-exif', d: number | null | undefined): string[] {
+function aimArgs(group: 'EXIF' | 'XMP-exif', c: LatLon, opts: WriteOptions): string[] {
+  const d = opts.direction
   if (d === undefined) return []
-  if (d === null) return [`-${group}:GPSImgDirection=`, `-${group}:GPSImgDirectionRef=`]
-  return [`-${group}:GPSImgDirection=${Math.round(d * 100) / 100}`, `-${group}:GPSImgDirectionRef=T`]
+  // XMP keeps the sign in the value: it has no Ref tags for the point.
+  const clearDest = DEST_TAGS.filter((t) => group === 'EXIF' || !t.endsWith('itudeRef')).map((t) => `-${group}:${t}=`)
+  if (d === null) return [`-${group}:GPSImgDirection=`, `-${group}:GPSImgDirectionRef=`, ...clearDest]
+  const dir = [`-${group}:GPSImgDirection=${Math.round(d * 100) / 100}`, `-${group}:GPSImgDirectionRef=T`]
+  const t = opts.target
+  if (!t) return [...dir, ...clearDest]
+  const point =
+    group === 'EXIF'
+      ? [
+          `-EXIF:GPSDestLatitude=${deg(Math.abs(t.lat))}`,
+          `-EXIF:GPSDestLatitudeRef=${t.lat < 0 ? 'S' : 'N'}`,
+          `-EXIF:GPSDestLongitude=${deg(Math.abs(t.lon))}`,
+          `-EXIF:GPSDestLongitudeRef=${t.lon < 0 ? 'W' : 'E'}`
+        ]
+      : [`-XMP-exif:GPSDestLatitude=${deg(t.lat)}`, `-XMP-exif:GPSDestLongitude=${deg(t.lon)}`]
+  const km = Math.round(distance(c, t)) / 1000
+  return [
+    ...dir,
+    ...point,
+    `-${group}:GPSDestBearing=${Math.round(bearing(c, t) * 100) / 100}`,
+    `-${group}:GPSDestBearingRef=T`,
+    `-${group}:GPSDestDistance=${km}`,
+    `-${group}:GPSDestDistanceRef=K`
+  ]
 }
 
-/** The sidecar of the whole file name (п. 6.4), as known or as it would be. */
+/** The sidecar of the whole file name (§ 6.4), as known or as it would be. */
 function fullSidecarOf(info: WriteInfo): { path: string; exists: boolean; coords: boolean } {
   return info.fullSidecar ?? { path: `${info.path}.xmp`, exists: false, coords: false }
 }
 
 /**
- * Removing the coordinates (Del, tz.md, п. 6.6) removes with them the altitude and the address,
+ * Removing the coordinates (Del, tz.md, § 6.6) removes with them the altitude and the address,
  * which would be wrong without them: the whole GPS block of EXIF, the GPS fields of XMP, and the
  * place names that Lightroom shows (XMP and IPTC).
  */
@@ -91,7 +122,7 @@ const XMP_DELETE = ['-XMP-exif:GPS*=', ...xmpAddressArgs(null)]
 const FILE_DELETE = ['-GPS:all=', ...iptcAddressDelete(), ...XMP_DELETE]
 
 /**
- * The address in XMP, as Lightroom keeps it (tz.md, п. 5.5); an empty field (or no address)
+ * The address in XMP, as Lightroom keeps it (tz.md, § 5.5); an empty field (or no address)
  * removes the tag.
  */
 export function xmpAddressArgs(a: Address | null): string[] {
@@ -103,17 +134,17 @@ function iptcAddressDelete(): string[] {
   return ADDRESS_FIELDS.map((f) => `-${ADDRESS_TAGS.iptc[f]}=`)
 }
 
-/** No `*_original` copies (tz.md, п. 6.3); -n: numbers as they are. */
+/** No `*_original` copies (tz.md, § 6.3); -n: numbers as they are. */
 const COMMON = ['-overwrite_original', '-n']
 
 /**
  * A video file keeps its modification time (-P): for some videos it is the only date there is
- * (tz.md, пп. 4.2, 6.3).
+ * (tz.md, §§ 4.2, 6.3).
  */
 const VIDEO_COMMON = [...COMMON, '-P']
 
 /**
- * GPS of a video in its QuickTime metadata (tz.md, пп. 3.3.6, 6.3), where phones keep it: Keys
+ * GPS of a video in its QuickTime metadata (tz.md, §§ 3.3.6, 6.3), where phones keep it: Keys
  * (iPhone) and UserData (Android); ISO 6709 with the altitude. The old value is removed from every
  * QuickTime group first, so no other one is left behind.
  */
@@ -124,15 +155,15 @@ export function quickTimeGpsArgs(c: LatLon | null, altitude: number | null = nul
 }
 
 /**
- * Where and how the coordinates and the address are written (tz.md, пп. 6.2–6.4, 5.5).
+ * Where and how the coordinates and the address are written (tz.md, §§ 6.2–6.4, 5.5).
  * - Ordinary formats and DNG: coordinates in EXIF of the file; the embedded XMP and the sidecars
- *   get the same values if they already have coordinates, so that reading by п. 3.7 gives the new
- *   ones. The address goes to the XMP of the file and of existing sidecars (read first, п. 3.7).
+ *   get the same values if they already have coordinates, so that reading by § 3.7 gives the new
+ *   ones. The address goes to the XMP of the file and of existing sidecars (read first, § 3.7).
  * - Other RAW: only the sidecar; an existing one is updated, a missing one is created.
- * - `xmpOnly` (п. 6.4): no file is changed; what would go into it goes to the sidecar of the whole
+ * - `xmpOnly` (§ 6.4): no file is changed; what would go into it goes to the sidecar of the whole
  *   file name ("IMG_0001.JPG.xmp"), created if missing. RAW as above.
- * The altitude and the direction go wherever the coordinates go (пп. 5.6, 4.21); none removes an old
- * one. No coordinates: everything is removed (Del, п. 6.6).
+ * The altitude and the direction go wherever the coordinates go (§§ 5.6, 4.21); none removes an old
+ * one. No coordinates: everything is removed (Del, § 6.6).
  */
 export function writePlan(
   info: WriteInfo,
@@ -143,13 +174,13 @@ export function writePlan(
 ): WriteStep[] {
   if (!c) return deletePlan(info, opts)
   const addr = xmpAddressArgs(address)
-  const xmpGps = [...xmpArgs(c), ...altitudeArgs('XMP-exif', altitude), ...directionArgs('XMP-exif', opts.direction)]
+  const xmpGps = [...xmpArgs(c), ...altitudeArgs('XMP-exif', altitude), ...aimArgs('XMP-exif', c, opts)]
   if (info.write === 'xmp') {
     if (!info.sidecar) throw new Error(`No sidecar for ${info.path}`)
     return [{ path: info.sidecar.path, kind: 'sidecar', create: !info.sidecar.exists, args: [...COMMON, ...xmpGps, ...addr] }]
   }
   const full = fullSidecarOf(info)
-  // Existing sidecars keep the same values (п. 6.3): coordinates where they already are, the address always.
+  // Existing sidecars keep the same values (§ 6.3): coordinates where they already are, the address always.
   const sync = (s: { path: string; exists: boolean; coords: boolean } | null | undefined): WriteStep[] =>
     s?.exists ? [{ path: s.path, kind: 'sidecar', create: false, args: [...COMMON, ...(s.coords ? xmpGps : []), ...addr] }] : []
   if (opts.xmpOnly) {
@@ -158,7 +189,7 @@ export function writePlan(
       ...sync(info.sidecar)
     ]
   }
-  if (info.video) return [...videoFileStep(info, c, address, altitude, opts.direction), ...sync(full), ...sync(info.sidecar)]
+  if (info.video) return [...videoFileStep(info, c, address, altitude, opts), ...sync(full), ...sync(info.sidecar)]
   return [
     {
       path: info.path,
@@ -168,7 +199,7 @@ export function writePlan(
         ...COMMON,
         ...exifArgs(c),
         ...altitudeArgs('EXIF', altitude),
-        ...directionArgs('EXIF', opts.direction),
+        ...aimArgs('EXIF', c, opts),
         ...(info.xmpCoords ? xmpGps : []),
         ...addr,
         ...iptcAddressDelete()
@@ -180,7 +211,7 @@ export function writePlan(
 }
 
 /**
- * Removing the coordinates (п. 6.6): from the file itself (ordinary formats and DNG) and from the
+ * Removing the coordinates (§ 6.6): from the file itself (ordinary formats and DNG) and from the
  * sidecars there are. A RAW file is never changed: only its sidecar; nor, with `xmpOnly`, any file.
  */
 function deletePlan(info: WriteInfo, opts: WriteOptions): WriteStep[] {
@@ -195,10 +226,10 @@ function deletePlan(info: WriteInfo, opts: WriteOptions): WriteStep[] {
 }
 
 /**
- * A video exiftool writes (the QuickTime family, п. 3.3.6): its QuickTime GPS, and XMP — the GPS
- * if it is already there, the address, and the direction (QuickTime has no place for it, п. 4.21).
+ * A video exiftool writes (the QuickTime family, § 3.3.6): its QuickTime GPS, and XMP — the GPS
+ * if it is already there, the address, and the direction (QuickTime has no place for it, § 4.21).
  */
-function videoFileStep(info: WriteInfo, c: LatLon, address: Address | null, altitude: number | null, direction: number | null | undefined): WriteStep[] {
+function videoFileStep(info: WriteInfo, c: LatLon, address: Address | null, altitude: number | null, opts: WriteOptions): WriteStep[] {
   const xmpGps = [...xmpArgs(c), ...altitudeArgs('XMP-exif', altitude)]
   return [
     {
@@ -209,7 +240,7 @@ function videoFileStep(info: WriteInfo, c: LatLon, address: Address | null, alti
         ...VIDEO_COMMON,
         ...quickTimeGpsArgs(c, altitude),
         ...(info.xmpCoords ? xmpGps : []),
-        ...directionArgs('XMP-exif', direction),
+        ...aimArgs('XMP-exif', c, opts),
         ...xmpAddressArgs(address)
       ]
     }

@@ -1,4 +1,4 @@
-; Additions to the installer of electron-builder (tz.md, п. 2.5); electron-builder.yml, nsis.include.
+; Additions to the installer of electron-builder (tz.md, § 2.5); electron-builder.yml, nsis.include.
 
 ; Only the current user, without administrator rights: the page "all users or only me" is skipped.
 !macro customInstallMode
@@ -23,7 +23,7 @@
     ; "0" — unticked; anything else (also a silent install, without the page) — the shortcut stays.
     Var WantDesktopShortcut
     Var DemoCheckbox
-    ; "1" — the demo photos go to Pictures (tz.md, п. 9.3); a silent install (without the page) — not.
+    ; "1" — the demo photos go to Pictures (tz.md, § 9.3); a silent install (without the page) — not.
     Var WantDemo
 
     LangString demoBox ${LANG_ENGLISH} "Demo photos (about 3.5 MB)"
@@ -82,7 +82,7 @@
   !macroend
 
   ; electron-builder creates the desktop shortcut; unticked — it is removed at once.
-  ; The demo photos (tz.md, п. 9.3): ticked — copied to Pictures; the installed program does not
+  ; The demo photos (tz.md, § 9.3): ticked — copied to Pictures; the installed program does not
   ; keep them in its own folder (the zip does). An update never touches them.
   !macro customInstall
     ${ifNot} ${isUpdated}
@@ -108,11 +108,11 @@
 !endif
 
 ; Uninstalling (not the uninstall that is part of an update): the downloads of the updater go too.
-; Settings and logs (%APPDATA%\GeoPhotos) stay (tz.md, п. 2.5).
+; Settings and logs (%APPDATA%\GeoPhotos) stay (tz.md, § 2.5).
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     RMDir /r "$LOCALAPPDATA\geophotos-updater"
-    ; The demo photos (tz.md, п. 9.3): asked about, removed by default; a silent uninstall leaves them.
+    ; The demo photos (tz.md, § 9.3): asked about, removed by default; a silent uninstall leaves them.
     ${ifNot} ${Silent}
       ${if} ${FileExists} "$PICTURES\GeoPhotos Demo\*.*"
         MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON1 "$(demoRemove)" IDNO +2

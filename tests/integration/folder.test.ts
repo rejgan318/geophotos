@@ -9,7 +9,7 @@ const et = newExifTool()
 afterAll(() => et.close())
 
 describe('exiftool', () => {
-  it('is found and reports its version (tz.md, п. 2.2)', async () => {
+  it('is found and reports its version (tz.md, § 2.2)', async () => {
     expect(await exiftoolVersion(EXIFTOOL)).toMatch(/^\d+\.\d+/)
   })
 
@@ -35,13 +35,13 @@ describe.skipIf(!hasMaster)('test photos (master set)', () => {
   afterAll(() => tmp.remove())
 
   it('all photos are found, sidecars are not photos', () => {
-    // IMG_9119.MOV goes with IMG_9119.HEIC (a Live Photo, tz.md, п. 3.3.7).
+    // IMG_9119.MOV goes with IMG_9119.HEIC (a Live Photo, tz.md, § 3.3.7).
     expect(photos).toHaveLength(15)
     expect(photos.some((p) => p.name.endsWith('.xmp'))).toBe(false)
     expect(photos.filter((p) => p.error)).toEqual([])
   })
 
-  it('coordinates and where they come from (tz.md, п. 3.7)', () => {
+  it('coordinates and where they come from (tz.md, § 3.7)', () => {
     expect(byName('with-coord.jpg').coordSource).toBe('exif')
     expect(byName('with-coord.jpg').coords?.lat).toBeCloseTo(52.1207409, 6)
     expect(byName('with-coord.jpg').coords?.lon).toBeCloseTo(21.3625362, 6)
@@ -55,7 +55,7 @@ describe.skipIf(!hasMaster)('test photos (master set)', () => {
     // A motion photo of Xiaomi 15 Ultra (added 2026-11-22): an ordinary JPEG with EXIF GPS.
     expect(byName('MVIMG_20261122_212538.jpg')).toMatchObject({ coordSource: 'exif', date: '2026-11-22 21:25:38' })
     expect(byName('MVIMG_20261122_212538.jpg').coords?.lat).toBeCloseTo(49.8627, 3)
-    // An iPhone Live Photo (added 2026-11-22): one item, the MOV goes with the HEIC (п. 3.3.7).
+    // An iPhone Live Photo (added 2026-11-22): one item, the MOV goes with the HEIC (§ 3.3.7).
     expect(byName('IMG_9119.HEIC')).toMatchObject({ coordSource: 'exif', date: '2026-11-12 16:45:55', live: true })
     expect(photos.find((p) => p.name === 'IMG_9119.MOV')).toBeUndefined()
     // A Motion Photo of Xiaomi: the video inside.
@@ -69,7 +69,7 @@ describe.skipIf(!hasMaster)('test photos (master set)', () => {
     expect(byName('With space.JPG').dateSource).toBe('shot')
   })
 
-  it('no shooting date: the file date is used (tz.md, п. 4.2)', () => {
+  it('no shooting date: the file date is used (tz.md, § 4.2)', () => {
     for (const n of ['png.png', 'tiff.tiff', 'С_кириллицей.jpg']) {
       expect(byName(n).dateSource, n).toBe('file')
       expect(byName(n).date, n).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
@@ -110,7 +110,7 @@ describe('generated cases', () => {
     await writeTags(et, f('both.jpg'), ['-EXIF:GPSLatitude=1', '-EXIF:GPSLatitudeRef=N', '-EXIF:GPSLongitude=1', '-EXIF:GPSLongitudeRef=E'])
     await et.run(['-o', f('both.xmp'), '-XMP:GPSLatitude=2', '-XMP:GPSLongitude=3'])
 
-    // RAW+JPEG pair: the shared sidecar belongs to the RAW only (tz.md, п. 3.7).
+    // RAW+JPEG pair: the shared sidecar belongs to the RAW only (tz.md, § 3.7).
     await makeJpeg(f('pair.jpg'))
     await writeTags(et, f('pair.jpg'), ['-EXIF:GPSLatitude=5', '-EXIF:GPSLatitudeRef=N', '-EXIF:GPSLongitude=6', '-EXIF:GPSLongitudeRef=E'])
     writeFileSync(f('pair.cr2'), Buffer.from('not really a raw'))
@@ -159,7 +159,7 @@ describe('generated cases', () => {
   })
 })
 
-// Several exiftool processes (tz.md, п. 3.10): the same records as one.
+// Several exiftool processes (tz.md, § 3.10): the same records as one.
 describe.skipIf(!hasMaster)('reading with several exiftool processes', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())

@@ -2,9 +2,9 @@ import type { Address, CoordSource, LatLon, Photo } from './photo'
 import type { Place } from './search'
 
 /**
- * Undo and Redo of coordinate changes (tz.md, п. 6.6): one step is one action — a marker moved
+ * Undo and Redo of coordinate changes (tz.md, § 6.6): one step is one action — a marker moved
  * with all its photos, a drop, a paste into the selected photos, Ctrl+Del, photos dropped onto a
- * track; and (п. 5.3) a change of the favourite places. Only until Save: the history starts again on Save, Refresh and when the strip is read
+ * track; and (§ 5.3) a change of the favourite places. Only until Save: the history starts again on Save, Refresh and when the strip is read
  * anew. Taking photos off the strip (Del) is not undone.
  */
 export type UndoKind = 'place' | 'paste' | 'clear' | 'track' | 'direction' | 'favorites'
@@ -16,8 +16,10 @@ export interface PhotoState {
   coordSource: CoordSource | null
   address: Address | null
   altitude: number | null
-  /** Absent — none (п. 4.21). */
+  /** Absent — none (§ 4.21). */
   direction?: number
+  /** The point of what was shot; absent — none (§ 4.21). */
+  target?: LatLon
 }
 
 export interface UndoStep {
@@ -35,7 +37,8 @@ export const stateOf = (p: Photo): PhotoState => ({
   coordSource: p.coordSource,
   address: p.address,
   altitude: p.altitude,
-  ...(p.direction !== undefined ? { direction: p.direction } : {})
+  ...(p.direction !== undefined ? { direction: p.direction } : {}),
+  ...(p.target !== undefined ? { target: p.target } : {})
 })
 
 export class UndoHistory {
@@ -55,7 +58,7 @@ export class UndoHistory {
     this.undoSteps.push({ kind, ...(group !== undefined ? { group } : {}), states: before.map(stateOf) })
   }
 
-  /** The favourite places changed (п. 5.3): the list before the change. Redo is gone. */
+  /** The favourite places changed (§ 5.3): the list before the change. Redo is gone. */
   recordFavorites(before: readonly Place[]): void {
     this.redoSteps = []
     this.undoSteps.push({ kind: 'favorites', states: [], favorites: [...before] })

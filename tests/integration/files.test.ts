@@ -7,7 +7,7 @@ import { hasMaster, makeJpeg, MASTER_DIR, newExifTool, tempDir, writeTags } from
 const et = newExifTool()
 afterAll(() => et.close())
 
-// Files added to the strip (tz.md, п. 3.1): read one by one, from different folders.
+// Files added to the strip (tz.md, § 3.1): read one by one, from different folders.
 describe('added files', () => {
   const tmp = tempDir()
   const trip = join(tmp.dir, 'Trip')
@@ -23,7 +23,7 @@ describe('added files', () => {
   })
   afterAll(() => tmp.remove())
 
-  it('only the given files, in time order; names from the opened folder, else full paths (п. 3.2)', async () => {
+  it('only the given files, in time order; names from the opened folder, else full paths (§ 3.2)', async () => {
     const files = [join(trip, 'a.jpg'), join(trip, '2024', 'c.jpg'), join(phone, 'p.jpg')]
     const scan = await scanFiles(trip, files, et)
     expect(scan.photos.map((p) => p.name)).toEqual([join(phone, 'p.jpg'), 'a.jpg', join('2024', 'c.jpg')])
@@ -48,7 +48,7 @@ describe('added files', () => {
 const LIVE = ['IMG_9119.HEIC', 'IMG_9119.MOV', 'cr2-xmp-coord.CR2', 'cr2-xmp-coord.xmp']
 const haveLive = hasMaster && LIVE.every((f) => existsSync(join(MASTER_DIR, f)))
 
-// The user's photos (make-project.md, п. 7), on copies.
+// The user's photos (make-project.md, § 7), on copies.
 describe.skipIf(!haveLive)('added files: what comes along', () => {
   const tmp = tempDir()
   beforeAll(() => {
@@ -56,13 +56,13 @@ describe.skipIf(!haveLive)('added files: what comes along', () => {
   })
   afterAll(() => tmp.remove())
 
-  it('the XMP next to a RAW is read although not given (п. 3.7)', async () => {
+  it('the XMP next to a RAW is read although not given (§ 3.7)', async () => {
     const scan = await scanFiles(null, [join(tmp.dir, 'cr2-xmp-coord.CR2')], et)
     expect(scan.photos[0]).toMatchObject({ coordSource: 'sidecar' })
     expect(scan.sources[0]!.sidecar).toMatchObject({ exists: true, coords: true })
   })
 
-  it('the MOV of an iPhone Live Photo comes with its photo (п. 3.3.7)', async () => {
+  it('the MOV of an iPhone Live Photo comes with its photo (§ 3.3.7)', async () => {
     const scan = await scanFiles(null, [join(tmp.dir, 'IMG_9119.HEIC')], et)
     expect(scan.photos.map((p) => p.path)).toEqual([join(tmp.dir, 'IMG_9119.HEIC')])
     expect(scan.photos[0]!.live).toBe(true)
@@ -77,7 +77,7 @@ describe.skipIf(!haveLive)('added files: what comes along', () => {
   })
 })
 
-// Tracks of a folder (tz.md, п. 3.9.2): items of the strip with the photos.
+// Tracks of a folder (tz.md, § 3.9.2): items of the strip with the photos.
 describe('tracks in a folder', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())

@@ -1,5 +1,5 @@
 /**
- * Easter eggs "ATB bag" (tz.md, п. 9.3): photos hidden on the map, found by looking at their
+ * Easter eggs "ATB bag" (tz.md, § 9.3): photos hidden on the map, found by looking at their
  * place closely enough. Pure logic, shared by main, the window, the preparing script and tests.
  */
 
@@ -13,7 +13,7 @@ export const EGG_DWELL_MS = 1000
 export const EGG_INSET = 0.05
 
 /**
- * The map of a "typical screen" (tz.md, п. 9.3: a window of 1366×768 with the strip at the
+ * The map of a "typical screen" (tz.md, § 9.3: a window of 1366×768 with the strip at the
  * bottom): the place of shooting is the egg's point only if it is seen there with the sight in
  * the middle.
  */
@@ -130,7 +130,7 @@ export function worldPx(lat: number, lon: number, zoom: number): { x: number; y:
 
 /**
  * Whether the place of shooting is well inside a map of the given size (TYPICAL_MAP) at EGG_ZOOM
- * with the sight in the middle: then it is the egg's point; otherwise the sight is (tz.md, п. 9.3).
+ * with the sight in the middle: then it is the egg's point; otherwise the sight is (tz.md, § 9.3).
  */
 export function shotFits(sight: { lat: number; lon: number }, shot: { lat: number; lon: number }, map = TYPICAL_MAP, zoom = EGG_ZOOM): boolean {
   const a = worldPx(sight.lat, sight.lon, zoom)

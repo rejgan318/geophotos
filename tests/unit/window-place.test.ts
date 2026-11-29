@@ -4,7 +4,7 @@ import { windowOnScreen } from '@shared/window-place'
 const main = { x: 0, y: 0, width: 1920, height: 1040 }
 const left = { x: -1280, y: 0, width: 1280, height: 984 }
 
-describe('saved window place (tz.md, п. 7.1)', () => {
+describe('saved window place (tz.md, § 7.1)', () => {
   it('a window on any display is put back', () => {
     expect(windowOnScreen({ x: 100, y: 50, width: 1280, height: 860 }, [main])).toBe(true)
     expect(windowOnScreen({ x: -1200, y: 40, width: 1100, height: 700 }, [main, left])).toBe(true)

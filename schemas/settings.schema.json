@@ -99,13 +99,6 @@
           "default": 80,
           "description": "Size of the thumbnail shown over a marker when the mouse is on it (the longer side), px."
         },
-        "directionZoom": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 20,
-          "default": 15,
-          "description": "Zoom from which the shooting direction of the current photo is shown at its marker (farther out the sector would cover kilometres)."
-        },
         "thumbnails": {
           "type": "object",
           "additionalProperties": false,

@@ -27,28 +27,28 @@ export interface GeoPhotosApi {
   onFolderLoading(cb: (data: FolderLoading) => void): void
   onFolderLoaded(cb: (data: FolderData) => void): void
   /**
-   * Folders and files dropped from Explorer (tz.md, п. 3.1): the first folder opens (a new
+   * Folders and files dropped from Explorer (tz.md, § 3.1): the first folder opens (a new
    * project), the files are added to the strip.
    */
   openPaths(paths: string[]): Promise<void>
-  /** Takes photos off the strip (Del, tz.md, п. 6.6); the strip comes again through onFolderLoaded. */
+  /** Takes photos off the strip (Del, tz.md, § 6.6); the strip comes again through onFolderLoaded. */
   removePhotos(req: RemovePhotosRequest): Promise<void>
-  /** Lines and points of a track of the strip (tz.md, п. 3.9); null — not a track, or another strip. */
+  /** Lines and points of a track of the strip (tz.md, § 3.9); null — not a track, or another strip. */
   trackData(generation: number, id: number): Promise<TrackForMap | null>
   /** Disk path of a file or folder dropped onto the window ('' if it has none). */
   pathForFile(file: File): string
   /** Gives photos new coordinates; the change comes back through onPhotosChanged. */
   setCoords(req: SetCoordsRequest): Promise<void>
-  /** Alt+drag on the map (tz.md, п. 4.21): a direction for the selected photos with coordinates. */
+  /** Alt+drag on the map (tz.md, § 4.21): a direction for the selected photos with coordinates. */
   setDirection(req: SetDirectionRequest): Promise<void>
   onPhotosChanged(cb: (data: PhotosChanged) => void): void
   /** Tells main the selection, filter and view mode (Save Selected, View menu, last session). */
   reportState(state: UiState): void
-  /** Help or About opened (true) or closed: the menu bar is unavailable meanwhile (tz.md, п. 4.9). */
+  /** Help or About opened (true) or closed: the menu bar is unavailable meanwhile (tz.md, § 4.9). */
   reportModal(open: boolean): void
   /** Tells main the place of the map, tile source and strip scroll (next run). */
   reportView(view: ViewState): void
-  /** The context menu, the start screen, the grid size (tz.md, пп. 4.17–4.19). */
+  /** The context menu, the start screen, the grid size (tz.md, §§ 4.17–4.19). */
   action(a: WindowAction): void
   /** Nothing is being opened and nothing is open: the start screen may show. */
   onIdle(cb: () => void): void
@@ -57,20 +57,20 @@ export interface GeoPhotosApi {
   /** Commands of the View menu. */
   onCommand(cb: (cmd: WindowCommand) => void): void
   onSaveState(cb: (state: SaveState) => void): void
-  /** Addresses still to find (tz.md, п. 5.5). */
+  /** Addresses still to find (tz.md, § 5.5). */
   onQueueState(cb: (state: QueueState) => void): void
   searchPlaces(query: string): Promise<SearchResult>
-  /** The name of a point from its address (a favourite made from a mark, tz.md, п. 5.3); null — none. */
+  /** The name of a point from its address (a favourite made from a mark, tz.md, § 5.3); null — none. */
   placeName(lat: number, lon: number): Promise<string | null>
-  /** Opens a video in the default program of Windows (photo view, tz.md, п. 4.14). */
+  /** Opens a video in the default program of Windows (photo view, tz.md, § 4.14). */
   openInPlayer(id: number): Promise<void>
-  /** A new version (tz.md, п. 2.5): shown in the status bar; a click applies it. */
+  /** A new version (tz.md, § 2.5): shown in the status bar; a click applies it. */
   onUpdateState(cb: (s: UpdateState) => void): void
   applyUpdate(): Promise<void>
   aboutInfo(): Promise<AboutInfo>
   /** Opens the settings file (created if missing) or the log folder. */
   openAboutTarget(target: AboutTarget): Promise<void>
-  /** Batch window (tz.md, п. 10): texts, progress, result, Cancel. */
+  /** Batch window (tz.md, § 10): texts, progress, result, Cancel. */
   batchInit(): Promise<{ strings: Record<string, string> }>
   onBatchState(cb: (s: BatchState) => void): void
   onBatchDone(cb: (d: BatchDone) => void): void

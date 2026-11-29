@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveLanguage } from '@shared/language'
 import { listLanguages } from '../../src/main/locales'
 
-describe('interface language (tz.md, п. 2.3)', () => {
+describe('interface language (tz.md, § 2.3)', () => {
   const have = ['en', 'ru', 'uk']
 
   it('a chosen language wins', () => {

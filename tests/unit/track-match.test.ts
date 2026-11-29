@@ -12,7 +12,7 @@ const track: TrackData = {
   segments: [[pt(0, 50, 20), pt(60, 50.001, 20), pt(120, 50.002, 20), pt(720, 50.01, 20)], [pt(3600, 51, 21), pt(3660, 51.001, 21)]]
 }
 
-describe('time of a photo as an instant (tz.md, п. 3.9.7)', () => {
+describe('time of a photo as an instant (tz.md, § 3.9.7)', () => {
   it('by the offset written in the photo', () => {
     expect(wallToInstant('2024-08-12 09:00:30', '+03:00', null)).toBe(T0 + 30000)
     expect(wallToInstant('2024-08-12 01:00:30', '-05:00', 'Europe/Riga')).toBe(T0 + 30000)

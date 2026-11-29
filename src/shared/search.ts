@@ -1,4 +1,4 @@
-/** A place found by name (tz.md, п. 5.3). */
+/** A place found by name (tz.md, § 5.3). */
 export interface Place {
   name: string
   lat: number
@@ -54,7 +54,7 @@ export function waitBeforeRequest(lastStart: number | null, now: number, interva
 }
 
 /**
- * How many found places the search remembers (tz.md, п. 5.3): one more than it shows — the current
+ * How many found places the search remembers (tz.md, § 5.3): one more than it shows — the current
  * place (with the mark on it) is not shown, it is the present, not the history.
  */
 export const RECENT_PLACES = 6
@@ -62,7 +62,7 @@ export const RECENT_PLACES = 6
 /** How many places of the history the list shows. */
 export const RECENT_SHOWN = 5
 
-/** Favourite places with keys Ctrl+1…9 (п. 5.3). */
+/** Favourite places with keys Ctrl+1…9 (§ 5.3). */
 export const FAVORITE_KEYS = 9
 
 const samePlace = (a: Place, b: Place): boolean =>
@@ -88,11 +88,11 @@ export function validPlace(v: unknown): Place | null {
   return { name: name.slice(0, 500), lat, lon, ...(b ? { bounds: b } : {}) }
 }
 
-/** Most favourite places kept (tz.md, п. 5.3: no limit for a person; a guard for a broken file). */
+/** Most favourite places kept (tz.md, § 5.3: no limit for a person; a guard for a broken file). */
 export const MAX_FAVORITES = 1000
 
 /**
- * A place becomes a favourite (п. 5.3): at the end — the favourites keep the order they were added
+ * A place becomes a favourite (§ 5.3): at the end — the favourites keep the order they were added
  * in, so their numbers (Ctrl+1…9) do not move; one already there stays where it is.
  */
 export function addFavorite(favorites: readonly Place[], p: Place): Place[] {
@@ -119,7 +119,7 @@ export function validFavorites(v: unknown): Place[] {
 }
 
 /**
- * The name of a point from its address (п. 5.3, a favourite made from a mark): the street with the
+ * The name of a point from its address (§ 5.3, a favourite made from a mark): the street with the
  * house and the city; without them the state and the country; null — no address.
  */
 export function addressName(a: { country: string; state: string; city: string; location: string } | null): string | null {

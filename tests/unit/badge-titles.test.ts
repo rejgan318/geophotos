@@ -20,7 +20,7 @@ function photo(extra: Partial<Photo> = {}): Photo {
   }
 }
 
-describe('tooltips of the strip badges are their values (tz.md, п. 4.3)', () => {
+describe('tooltips of the strip badges are their values (tz.md, § 4.3)', () => {
   it('coordinates, address and altitude', () => {
     const p = photo({
       coords: { lat: 48.8584, lon: 2.2945 },

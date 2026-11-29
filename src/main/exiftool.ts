@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { cpus } from 'node:os'
 
-/** Checks that exiftool starts; returns its version (tz.md, п. 2.2). */
+/** Checks that exiftool starts; returns its version (tz.md, § 2.2). */
 export function exiftoolVersion(exiftoolPath: string): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(exiftoolPath, ['-ver'], { timeout: 20000, windowsHide: true }, (err, stdout) => {
@@ -18,7 +18,7 @@ interface Pending {
   reject: (e: Error) => void
 }
 
-/** Files one exiftool process reads in about a second: a process started for fewer does not pay off (tz.md, п. 3.10). */
+/** Files one exiftool process reads in about a second: a process started for fewer does not pay off (tz.md, § 3.10). */
 export const FILES_PER_WORKER = 30
 
 /**
@@ -29,13 +29,13 @@ export function maxWorkers(): number {
   return Math.max(1, Math.floor(cpus().length / 2))
 }
 
-/** exiftool processes for so many files (tz.md, п. 3.10): one per 30 files, at most the real cores. */
+/** exiftool processes for so many files (tz.md, § 3.10): one per 30 files, at most the real cores. */
 export function workersFor(files: number): number {
   return Math.min(maxWorkers(), Math.max(1, Math.ceil(files / FILES_PER_WORKER)))
 }
 
 /**
- * exiftool processes kept running with `-stay_open` (make-project.md, п. 2; tz.md, п. 3.10): one
+ * exiftool processes kept running with `-stay_open` (make-project.md, § 2; tz.md, § 3.10): one
  * at first; more for a big folder (`setWorkers`), each command to the least busy one. Reading many
  * files is split among them (`jsonFiles`).
  */

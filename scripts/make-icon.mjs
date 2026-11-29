@@ -38,7 +38,7 @@ writeFileSync(resolve(root, 'build/icon.ico'), ico)
 writeFileSync(resolve(root, 'build/icon.png'), images.find((i) => i.size === 256).png)
 console.log(`build/icon.ico: ${SIZES.join(', ')} px, ${ico.length} bytes`)
 
-// The picture of the first and last pages of the installer (tz.md, п. 2.5): 164×314, a 24-bit
+// The picture of the first and last pages of the installer (tz.md, § 2.5): 164×314, a 24-bit
 // BMP as NSIS wants it — the icon on the dark background of the program.
 const SIDEBAR = { width: 164, height: 314, icon: 112, background: { r: 0x1e, g: 0x1e, b: 0x1e } }
 const iconPng = await sharp(svg, { density: 384 }).resize(SIDEBAR.icon, SIDEBAR.icon).png().toBuffer()

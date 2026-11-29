@@ -6,13 +6,13 @@ export function samePath(a: string, b: string): boolean {
   return norm(a) === norm(b)
 }
 
-/** Puts the folder first, without duplicates, at most `max` entries (tz.md, п. 3.1). */
+/** Puts the folder first, without duplicates, at most `max` entries (tz.md, § 3.1). */
 export function addRecent(list: readonly string[], folder: string, max = MAX_RECENT): string[] {
   return [folder, ...list.filter((f) => !samePath(f, folder))].slice(0, max)
 }
 
 /**
- * Photos of a re-read folder that are the given files (File → Refresh, tz.md, п. 3.8): their
+ * Photos of a re-read folder that are the given files (File → Refresh, tz.md, § 3.8): their
  * ids may have moved, so they are found by path; files that are gone are left out.
  */
 export function idsByPath(photos: readonly { id: number; path: string }[], paths: readonly string[]): number[] {

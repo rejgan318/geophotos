@@ -1,4 +1,5 @@
-import { sameAddress, sameAltitude, sameCoords, sameDirection, type Address, type FileMeta, type LatLon, type Photo } from './photo'
+import { bearing, keepAim, roundDirection } from './aim'
+import { sameAddress, sameAltitude, sameCoords, sameDirection, sameTarget, type Address, type FileMeta, type LatLon, type Photo } from './photo'
 import { distance } from './track'
 
 /** Coordinates are kept to 7 decimals (about 1 cm): more is noise from the mouse position. */
@@ -14,26 +15,21 @@ export function normalizeCoords(c: LatLon): LatLon {
   return roundCoords({ lat: Math.max(-90, Math.min(90, c.lat)), lon })
 }
 
-/** A photo is modified while its coordinates, address, altitude or direction differ from its files (п. 4.3). */
+/** A photo is modified while its coordinates, address, altitude, direction or point of what was shot differ from its files (§ 4.3). */
 export function isModified(p: FileMeta, file: FileMeta | undefined): boolean {
   return (
     !sameCoords(p.coords, file?.coords ?? null) ||
     !sameAddress(p.address, file?.address ?? null) ||
     !sameAltitude(p.altitude, file?.altitude ?? null) ||
-    !sameDirection(p.direction, file?.direction)
+    !sameDirection(p.direction, file?.direction) ||
+    !sameTarget(p.target, file?.target)
   )
 }
 
 /**
- * A move this short only corrects the place (tz.md, п. 4.21): the direction set at the old point
- * still points at what was shot. Farther, it is removed.
- */
-export const DIRECTION_KEEP_METERS = 30
-
-/**
- * Gives the photos new coordinates (tz.md, пп. 4.5, 4.7), or removes them with `null` (Del,
- * п. 6.6). The address and altitude go with the old coordinates: they would be wrong at the new
- * point (п. 6.2).
+ * Gives the photos new coordinates (tz.md, §§ 4.5, 4.7), or removes them with `null` (Del,
+ * § 6.6). The address and altitude go with the old coordinates: they would be wrong at the new
+ * point (§ 6.2).
  * Returns only the photos that changed, as new objects. A photo counts as modified while it
  * differs from its files (`file`), so moving it back to where it was removes the mark (unless
  * its address from the file is gone).
@@ -48,39 +44,43 @@ export function assignCoords(
   const changed: Photo[] = []
   for (const id of new Set(ids)) {
     const p = photos[id]
-    // A track has no coordinates of its own and is never edited (tz.md, п. 3.9).
+    // A track has no coordinates of its own and is never edited (tz.md, § 3.9).
     if (!p || p.track || sameCoords(p.coords, c)) continue
-    // The direction stays when the place is only corrected (п. 4.21).
-    const keep = p.direction !== undefined && p.coords && c && distance(p.coords, c) <= DIRECTION_KEEP_METERS
-    const next: FileMeta = { coords: c, address: null, altitude: null, ...(keep ? { direction: p.direction } : {}) }
-    const { direction: _old, ...base } = p
+    // The direction stays when the place is only corrected; with the point of what was shot, it
+    // turns to that point (§ 4.21).
+    const aim = p.direction !== undefined && p.coords && c ? keepAim(p.coords, c, p.direction, p.target) : null
+    const next: FileMeta = { coords: c, address: null, altitude: null, ...(aim ?? {}) }
+    const { direction: _old, target: _was, ...base } = p
     changed.push({ ...base, ...next, modified: isModified(next, file[id]) })
   }
   return changed
 }
 
 /**
- * Gives the photos with coordinates a direction (Alt+drag, tz.md, п. 4.21), whole degrees from
- * true north; those without coordinates, tracks and those that already have it are left out.
+ * Alt+drag (tz.md, § 4.21): the point of what was shot for the photos with coordinates; each is
+ * turned to it from its own place. Those without coordinates, tracks, those standing at the point
+ * itself and those that already have it are left out.
  */
-export function assignDirection(
+export function assignTarget(
   photos: readonly Photo[],
   file: readonly FileMeta[],
   ids: readonly number[],
-  direction: number
+  target: LatLon
 ): Photo[] {
-  const d = ((Math.round(direction) % 360) + 360) % 360
+  const t = normalizeCoords(target)
   const changed: Photo[] = []
   for (const id of new Set(ids)) {
     const p = photos[id]
-    if (!p || p.track || !p.coords || sameDirection(p.direction, d)) continue
-    const q = { ...p, direction: d }
+    if (!p || p.track || !p.coords || distance(p.coords, t) < 0.5) continue
+    const direction = roundDirection(bearing(p.coords, t))
+    if (sameDirection(p.direction, direction) && sameCoords(p.target ?? null, t)) continue
+    const q = { ...p, direction, target: t }
     changed.push({ ...q, modified: isModified(q, file[id]) })
   }
   return changed
 }
 
-/** Gives the photos a found address (п. 5.5); those that already have it are left out. */
+/** Gives the photos a found address (§ 5.5); those that already have it are left out. */
 export function assignAddress(
   photos: readonly Photo[],
   file: readonly FileMeta[],
@@ -97,7 +97,7 @@ export function assignAddress(
   return changed
 }
 
-/** Gives the photos a found altitude (п. 5.6); those that already have it are left out. */
+/** Gives the photos a found altitude (§ 5.6); those that already have it are left out. */
 export function assignAltitude(
   photos: readonly Photo[],
   file: readonly FileMeta[],
@@ -115,7 +115,7 @@ export function assignAltitude(
 }
 
 /**
- * Dropping photos dragged in the strip onto another photo (tz.md, п. 4.5), both ways:
+ * Dropping photos dragged in the strip onto another photo (tz.md, § 4.5), both ways:
  * - onto a photo with coordinates — the dragged photos get them;
  * - onto a photo without coordinates — it gets the coordinates of the dragged photos, if they
  *   all have the same ones.
@@ -127,7 +127,7 @@ export function dropOnPhoto(
   target: number
 ): { ids: number[]; coords: LatLon } | null {
   const t = photos[target]
-  // Dropping onto a track comes with 0.27.0 (tz.md, п. 9.3); tracks are never dragged.
+  // Dropping onto a track comes with 0.27.0 (tz.md, § 9.3); tracks are never dragged.
   if (!t || t.track || dragged.some((id) => photos[id]?.track) || !dragged.length || (dragged.length === 1 && dragged[0] === target)) return null
   if (t.coords) return { ids: [...dragged], coords: t.coords }
   const first = photos[dragged[0]!]?.coords
@@ -136,7 +136,7 @@ export function dropOnPhoto(
 }
 
 /**
- * Ctrl+V of what Ctrl+C took from a photo (tz.md, п. 4.10): its coordinates, and with them its
+ * Ctrl+V of what Ctrl+C took from a photo (tz.md, § 4.10): its coordinates, and with them its
  * address and altitude (none stays none: a mode on gets them later). Returns the changed photos.
  */
 export function pastePhotoData(
@@ -178,27 +178,27 @@ function clearField(photos: readonly Photo[], file: readonly FileMeta[], ids: re
   return changed
 }
 
-/** Photos standing at exactly this point: they move together with their marker (п. 4.7). */
+/** Photos standing at exactly this point: they move together with their marker (§ 4.7). */
 export function photosAt(photos: readonly Photo[], coords: LatLon): number[] {
   return photos.filter((p) => sameCoords(p.coords, coords)).map((p) => p.id)
 }
 
 /**
  * Modified photos to write: all of them ("Save") or only the given ones ("Save Selected"); a
- * photo without coordinates has them removed from its files (п. 6.6).
+ * photo without coordinates has them removed from its files (§ 6.6).
  */
 export function photosToSave(photos: readonly Photo[], only?: ReadonlySet<number>): Photo[] {
   return photos.filter((p) => p.modified && (!only || only.has(p.id)))
 }
 
-/** Counter of the status bar (п. 4.13). */
+/** Counter of the status bar (§ 4.13). */
 export function photoCounts(photos: readonly Photo[]): {
   total: number
   withCoords: number
   withoutCoords: number
   modified: number
 } {
-  // Tracks are not counted (tz.md, п. 3.9.3).
+  // Tracks are not counted (tz.md, § 3.9.3).
   const only = photos.filter((p) => !p.track)
   const withCoords = only.filter((p) => p.coords).length
   return {

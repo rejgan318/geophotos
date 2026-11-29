@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exiftoolCandidates, exiftoolZipName, exiftoolZipUrl, parseExiftoolVersion, parseSha256 } from '@shared/exiftool-places'
 
-describe('installing exiftool: what exiftool.org publishes (tz.md, п. 2.2)', () => {
+describe('installing exiftool: what exiftool.org publishes (tz.md, § 2.2)', () => {
   it('the version', () => {
     expect(parseExiftoolVersion('13.64\n')).toBe('13.64')
     expect(parseExiftoolVersion('<html>')).toBeNull()
@@ -21,7 +21,7 @@ describe('installing exiftool: what exiftool.org publishes (tz.md, п. 2.2)', ()
   })
 })
 
-describe('usual places of exiftool (tz.md, п. 2.2)', () => {
+describe('usual places of exiftool (tz.md, § 2.2)', () => {
   it('next to the program first, then installers and package managers', () => {
     const list = exiftoolCandidates(
       {

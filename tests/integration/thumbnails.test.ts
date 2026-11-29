@@ -16,7 +16,7 @@ async function expectThumb(buf: Buffer): Promise<void> {
   expect(Math.max(m.width ?? 0, m.height ?? 0)).toBeGreaterThan(THUMB_SIZE / 2)
 }
 
-describe.skipIf(!hasMaster)('thumbnails of every test photo (tz.md, п. 3.3.4)', () => {
+describe.skipIf(!hasMaster)('thumbnails of every test photo (tz.md, § 3.3.4)', () => {
   const tmp = tempDir()
   let folder: ScannedFolder
 
@@ -29,7 +29,7 @@ describe.skipIf(!hasMaster)('thumbnails of every test photo (tz.md, п. 3.3.4)',
   it('each photo gets a JPEG thumbnail', async () => {
     for (const [i, photo] of folder.photos.entries()) {
       const source = folder.sources[i]!
-      // Videos get the thumbnail of Windows, which needs Electron (tz.md, п. 3.3.6).
+      // Videos get the thumbnail of Windows, which needs Electron (tz.md, § 3.3.6).
       if (source.preview === 'system') continue
       await expectThumb(await makeThumbnail(source, et)).catch((e: unknown) => {
         throw new Error(`${photo.name}: ${String(e)}`)
@@ -37,7 +37,7 @@ describe.skipIf(!hasMaster)('thumbnails of every test photo (tz.md, п. 3.3.4)',
     }
   })
 
-  it('the photo view gets a large image of every photo, up to LARGE_SIZE (tz.md, п. 9.3)', async () => {
+  it('the photo view gets a large image of every photo, up to LARGE_SIZE (tz.md, § 9.3)', async () => {
     for (const [i, photo] of folder.photos.entries()) {
       if (folder.sources[i]!.preview === 'system') continue
       const m = await sharp(await makeImage(folder.sources[i]!, et, LARGE_SIZE)).metadata()
@@ -60,7 +60,7 @@ describe('thumbnail failures', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
-  it('a broken file cannot be shown (→ placeholder, п. 3.3.5)', async () => {
+  it('a broken file cannot be shown (→ placeholder, § 3.3.5)', async () => {
     const file = join(tmp.dir, 'broken.jpg')
     writeFileSync(file, Buffer.from('this is not a jpeg at all'))
     const { sources } = await scanFolder(tmp.dir, et)

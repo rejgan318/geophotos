@@ -11,9 +11,9 @@ import type { ReverseResult } from './geocode'
 import { savePhotos, type SaveLog } from './save'
 
 /**
- * Batch processing (tz.md, п. 10): addresses and altitudes for the photos with coordinates of the
+ * Batch processing (tz.md, § 10): addresses and altitudes for the photos with coordinates of the
  * given folders and files, written to the files at once, without the main window. Also used to
- * finish the queue in the background when the program is closed (п. 10).
+ * finish the queue in the background when the program is closed (§ 10).
  */
 export interface BatchOptions {
   address: boolean
@@ -33,7 +33,7 @@ export interface BatchDeps {
   addressIntervalMs: number
   /** Pause before asking again the points the service did not answer, ms (default 10 s). */
   retryDelayMs?: number
-  /** save.xmpOnly (tz.md, п. 6.4): no file is changed, only XMP sidecars. */
+  /** save.xmpOnly (tz.md, § 6.4): no file is changed, only XMP sidecars. */
   xmpOnly?: boolean
 }
 
@@ -121,10 +121,10 @@ export async function runBatch(
       for (const dir of scan.unreadable) deps.log.warn(`Batch: subfolder skipped, cannot be read: ${dir}`)
       scan.photos.forEach((photo, i) => {
         if (!entry.all && !entry.files.some((f) => samePath(f, photo.path))) return
-        // Tracks are not processed (tz.md, п. 3.9.2), not even counted as skipped.
+        // Tracks are not processed (tz.md, § 3.9.2), not even counted as skipped.
         if (photo.track) return
         const needAddress = opts.address && !!photo.coords && (opts.overwrite || !photo.address)
-        // A 0 is checked against the terrain (tz.md, п. 5.6).
+        // A 0 is checked against the terrain (tz.md, § 5.6).
         const needAltitude = opts.altitude && !!photo.coords && (opts.overwrite || needsAltitude(photo.altitude))
         if (!needAddress && !needAltitude) {
           skipped++

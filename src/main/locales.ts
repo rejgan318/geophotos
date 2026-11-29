@@ -10,7 +10,7 @@ function readStrings(file: string): Strings {
 }
 
 /**
- * The languages there are files for (tz.md, п. 2.3), each named in itself ("language.name":
+ * The languages there are files for (tz.md, § 2.3), each named in itself ("language.name":
  * "Русский"), for Tools → Language. A new language is a new file.
  */
 export function listLanguages(localesDir: string): { code: string; name: string }[] {

@@ -1,4 +1,4 @@
-/** Interface texts of one language: key → text with {name} placeholders (tz.md, п. 2.3). */
+/** Interface texts of one language: key → text with {name} placeholders (tz.md, § 2.3). */
 export type Strings = Record<string, string>
 
 export type Translate = (key: string, params?: Record<string, string | number>) => string

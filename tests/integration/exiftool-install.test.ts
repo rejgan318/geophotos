@@ -22,7 +22,7 @@ function fakeServer(zip: Buffer, sha: string): typeof fetch {
   }) as typeof fetch
 }
 
-describe.skipIf(!has)('installing exiftool for GeoPhotos (tz.md, п. 2.2)', () => {
+describe.skipIf(!has)('installing exiftool for GeoPhotos (tz.md, § 2.2)', () => {
   const tmp = tempDir()
   let zip: Buffer
   afterAll(() => tmp.remove())

@@ -1,7 +1,7 @@
 import type { LatLon } from './photo'
 
 /**
- * Tracks (tz.md, п. 3.9): files of a recorded path. In 0.26.0 they are only shown: never written,
+ * Tracks (tz.md, § 3.9): files of a recorded path. In 0.26.0 they are only shown: never written,
  * they do not change the coordinates of photos.
  */
 
@@ -25,7 +25,7 @@ export interface TrackPoint {
   power?: number
 }
 
-/** A waypoint of the file: a named place (tz.md, п. 3.9.5). */
+/** A waypoint of the file: a named place (tz.md, § 3.9.5). */
 export interface Waypoint {
   lat: number
   lon: number
@@ -41,7 +41,7 @@ export interface TrackData {
   waypoints: Waypoint[]
 }
 
-/** What the strip and the status bar know of a track (tz.md, п. 3.9.3). */
+/** What the strip and the status bar know of a track (tz.md, § 3.9.3). */
 export interface TrackInfo {
   points: number
   waypoints: number
@@ -49,13 +49,13 @@ export interface TrackInfo {
   distance: number
   /** First to last time, s; null — no times. */
   duration: number | null
-  /** Index in the track colours of the settings (п. 3.9.5): by the order of tracks in the strip. */
+  /** Index in the track colours of the settings (§ 3.9.5): by the order of tracks in the strip. */
   color: number
 }
 
 export const TRACK_EXTENSIONS = ['gpx', 'kml', 'kmz', 'fit', 'tcx', 'geojson'] as const
 
-/** Whether a file is a track by its extension (tz.md, п. 3.9.1). */
+/** Whether a file is a track by its extension (tz.md, § 3.9.1). */
 export function isTrackFile(fileName: string): boolean {
   const dot = fileName.lastIndexOf('.')
   const ext = dot < 0 ? '' : fileName.slice(dot + 1).toLowerCase()
@@ -123,7 +123,7 @@ export function trackBounds(track: TrackData): { south: number; west: number; no
   return { south, west, north, east }
 }
 
-/** A stop (tz.md, п. 3.9.6): at least 2 minutes within this many metres of where it began. */
+/** A stop (tz.md, § 3.9.6): at least 2 minutes within this many metres of where it began. */
 export const STOP_RADIUS = 30
 export const STOP_SECONDS = 120
 /** Ups and downs smaller than this are GPS noise, not climbing (ascent / descent). */
@@ -131,7 +131,7 @@ export const CLIMB_STEP = 5
 /** Speed from positions is measured over at least this long, s: shorter steps are mostly noise. */
 const SPEED_WINDOW = 10
 
-/** The summary of the track view (tz.md, п. 3.9.6); null — the file has no such data. */
+/** The summary of the track view (tz.md, § 3.9.6); null — the file has no such data. */
 export interface TrackStats {
   start: number | null
   end: number | null
@@ -262,7 +262,7 @@ export function trackStats(track: TrackData): TrackStats {
   }
 }
 
-/** The point of the track nearest to a place (hover on the line, tz.md, п. 3.9.5). */
+/** The point of the track nearest to a place (hover on the line, tz.md, § 3.9.5). */
 export function nearestPoint(track: TrackData, at: LatLon): TrackPoint | null {
   const k = Math.cos((at.lat * Math.PI) / 180)
   let best: TrackPoint | null = null
@@ -293,7 +293,7 @@ export function profile(track: TrackData): { at: number; p: TrackPoint }[] {
 }
 
 /**
- * The shape of the track as an SVG picture (the strip thumbnail, tz.md, п. 3.9.3): its lines in its
+ * The shape of the track as an SVG picture (the strip thumbnail, tz.md, § 3.9.3): its lines in its
  * colour on a dark background, fitted into the box; at most ~600 points per segment.
  */
 export function trackPreviewSvg(track: TrackData, color: string, width = 320, height = 240): string {
@@ -341,7 +341,7 @@ function minOf(xs: readonly number[]): number {
 }
 
 /**
- * Colours of tracks (tz.md, п. 3.9.5): by their order in the strip, round again when there are
+ * Colours of tracks (tz.md, § 3.9.5): by their order in the strip, round again when there are
  * more tracks than colours. Returns the items with the colour index set (others unchanged).
  */
 export function withTrackColors<T extends { track?: TrackInfo }>(items: readonly T[], colors: number): T[] {

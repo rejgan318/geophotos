@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RetryBook } from '@shared/retry'
 
-describe('points asked again (tz.md, пп. 5.5, 5.6)', () => {
+describe('points asked again (tz.md, §§ 5.5, 5.6)', () => {
   it('no answer: asked again later and later, given up after the last try', () => {
     const book = new RetryBook([10, 100])
     book.failed('a', 0)

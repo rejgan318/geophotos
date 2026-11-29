@@ -5,7 +5,7 @@ import FitParser from 'fit-file-parser'
 import type { TrackData, TrackPoint, Waypoint } from '@shared/track'
 
 /**
- * Reading track files (tz.md, п. 3.9.1): GPX, KML, KMZ, TCX, GeoJSON and FIT — by the program
+ * Reading track files (tz.md, § 3.9.1): GPX, KML, KMZ, TCX, GeoJSON and FIT — by the program
  * itself, no outside converter. Throws when the file cannot be read or has no point at all.
  */
 export async function readTrack(path: string): Promise<TrackData> {

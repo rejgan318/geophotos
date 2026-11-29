@@ -3,10 +3,10 @@ import type { Photo } from './photo'
 import { samePath } from './recent'
 
 /**
- * The project (tz.md, п. 3.1): what the strip is made of — the opened folder (whole, with or
- * without its subfolders, п. 3.2) and files added to it. Opening a folder starts a new project;
- * adding files keeps it. Files of the folder taken off the strip (Del, п. 6.6) are remembered,
- * so Refresh (п. 3.8) and the next run (п. 7.1) do not bring them back.
+ * The project (tz.md, § 3.1): what the strip is made of — the opened folder (whole, with or
+ * without its subfolders, § 3.2) and files added to it. Opening a folder starts a new project;
+ * adding files keeps it. Files of the folder taken off the strip (Del, § 6.6) are remembered,
+ * so Refresh (§ 3.8) and the next run (§ 7.1) do not bring them back.
  */
 export interface Project {
   /** The opened folder; null — only added files. */
@@ -40,7 +40,7 @@ export function isUnder(path: string, folder: string): boolean {
 }
 
 /**
- * Name of a photo in the strip, status bar and photo view (tz.md, п. 3.2): the path from the
+ * Name of a photo in the strip, status bar and photo view (tz.md, § 3.2): the path from the
  * opened folder for its files (`2024-05\IMG_0001.jpg`), the full path for other added files.
  */
 export function displayName(folder: string | null, path: string): string {
@@ -60,7 +60,7 @@ export function inFolder(project: Project, path: string): boolean {
 }
 
 /**
- * The folder the window title names (tz.md, п. 4.13): the opened one; without it, the folder
+ * The folder the window title names (tz.md, § 4.13): the opened one; without it, the folder
  * of the first added file; '' when the project is empty.
  */
 export function titleFolder(project: Project): string {
@@ -78,7 +78,7 @@ const has = (list: readonly string[], path: string): boolean => list.some((p) =>
 const without = (list: readonly string[], paths: readonly string[]): string[] => list.filter((p) => !has(paths, p))
 
 /**
- * The project after files were added (Add Files…, dropped files, п. 3.1): files of the folder
+ * The project after files were added (Add Files…, dropped files, § 3.1): files of the folder
  * taken off earlier come back (out of `removed`), others join `added`. Files already in it are
  * left as they are.
  */
@@ -90,14 +90,14 @@ export function withAdded(project: Project, paths: readonly string[]): Project {
   return { ...project, added, removed: without(project.removed, back) }
 }
 
-/** The project after files were taken off the strip (Del, п. 6.6). */
+/** The project after files were taken off the strip (Del, § 6.6). */
 export function withRemoved(project: Project, paths: readonly string[]): Project {
   const ofFolder = paths.filter((p) => inFolder(project, p) && !has(project.removed, p))
   return { ...project, added: without(project.added, paths), removed: [...project.removed, ...ofFolder] }
 }
 
 /**
- * Photos of the strip in time order (tz.md, п. 4.2) with their ids renumbered from 0: after
+ * Photos of the strip in time order (tz.md, § 4.2) with their ids renumbered from 0: after
  * files were added or taken off. What goes with each photo (`T`) keeps its place by it.
  */
 export function renumber<T extends { photo: Photo }>(items: readonly T[]): T[] {
@@ -107,7 +107,7 @@ export function renumber<T extends { photo: Photo }>(items: readonly T[]): T[] {
 }
 
 /**
- * The photo to be current after some were taken off the strip (п. 6.6): the next one in the
+ * The photo to be current after some were taken off the strip (§ 6.6): the next one in the
  * strip after the last of them, else the nearest one before it; null if none is left.
  * `order` is the strip before; returns a photo of it that stays.
  */

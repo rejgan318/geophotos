@@ -10,7 +10,7 @@
   --fg-dim: #999;
   --selected: #fff;
   --error: #e05050;
-  /* Unsaved (tz.md, п. 4.3): white — a status, not a colour of its own (palette: red photos, blue
+  /* Unsaved (tz.md, § 4.3): white — a status, not a colour of its own (palette: red photos, blue
      selection, yellow favourites). */
   --modified: #fff;
   --no-coords: #9e9e9e;
@@ -34,7 +34,7 @@ body {
   flex-direction: column;
 }
 
-/* The map with the strip under it, or on the left of it (tz.md, п. 4.1). */
+/* The map with the strip under it, or on the left of it (tz.md, § 4.1). */
 #work {
   flex: 1;
   min-height: 0;
@@ -46,7 +46,7 @@ body.strip-left #work {
   flex-direction: row-reverse;
 }
 
-/* The main area: the map, or the photo view over it (tz.md, п. 9.3). */
+/* The main area: the map, or the photo view over it (tz.md, § 9.3). */
 #main {
   position: relative;
   flex: 1;
@@ -97,7 +97,7 @@ body.strip-left #work {
   line-height: 1.45;
 }
 
-/* One line each: name and date, coordinates, address (tz.md, п. 4.14). */
+/* One line each: name and date, coordinates, address (tz.md, § 4.14). */
 .viewer-caption div {
   white-space: nowrap;
   overflow: hidden;
@@ -144,7 +144,7 @@ body.strip-left #work {
   height: 10px;
 }
 
-/* The strip on the left: a column of the same thumbnails, scrolled down (tz.md, п. 4.1). */
+/* The strip on the left: a column of the same thumbnails, scrolled down (tz.md, § 4.1). */
 body.strip-left #strip {
   width: var(--strip-height);
   height: auto;
@@ -156,7 +156,7 @@ body.strip-left #strip {
   border-right: 1px solid #111;
 }
 
-/* The grid (tz.md, п. 4.17): the strip instead of the map, in rows; the photo view from it
+/* The grid (tz.md, § 4.17): the strip instead of the map, in rows; the photo view from it
    takes the whole window. */
 body.grid #main {
   display: none;
@@ -228,7 +228,7 @@ body.grid.grid-photo #strip {
   border-color: #666;
 }
 
-/* Selected: the blue of selection, as the selected markers on the map (tz.md, п. 4.8.1). */
+/* Selected: the blue of selection, as the selected markers on the map (tz.md, § 4.8.1). */
 .thumb.selected {
   border-color: var(--marker-selected);
   background: #4a4a4a;
@@ -239,7 +239,7 @@ body.grid.grid-photo #strip {
   box-shadow: 0 0 0 2px var(--marker-selected);
 }
 
-/* Unsaved coordinates (tz.md, п. 4.3): the pencil in the bottom left corner, over the picture — a
+/* Unsaved coordinates (tz.md, § 4.3): the pencil in the bottom left corner, over the picture — a
    status of the work, not a fact about the photo; the frame is for the selection, the top row for
    the facts, so nothing crowds at any strip size. */
 .thumb .badge-modified {
@@ -262,9 +262,9 @@ body.grid.grid-photo #strip {
   fill: var(--modified);
 }
 
-/* The top row of badges (tz.md, п. 4.3): the facts of the photo, on the right, each in its own
-   place so that none moves when another is missing: coordinates, address, altitude (п. 5.6);
-   2px apart; the video (п. 3.3.6) last. */
+/* The top row of badges (tz.md, § 4.3): the facts of the photo, on the right, each in its own
+   place so that none moves when another is missing: coordinates, address, altitude (§ 5.6);
+   2px apart; the video (§ 3.3.6) last. */
 .thumb .badge-address {
   position: absolute;
   top: 3px;
@@ -284,7 +284,7 @@ body.grid.grid-photo #strip {
   fill: var(--badge);
 }
 
-/* Has an altitude (tz.md, п. 5.6): the next place of the top row. */
+/* Has an altitude (tz.md, § 5.6): the next place of the top row. */
 .thumb .badge-altitude {
   position: absolute;
   top: 3px;
@@ -304,7 +304,7 @@ body.grid.grid-photo #strip {
   fill: var(--badge);
 }
 
-/* A video (tz.md, пп. 3.3.6, 4.3): the last place of the top row. */
+/* A video (tz.md, §§ 3.3.6, 4.3): the last place of the top row. */
 .thumb .badge-video {
   position: absolute;
   top: 3px;
@@ -324,7 +324,7 @@ body.grid.grid-photo #strip {
   fill: #e8e8e8;
 }
 
-/* A live photo (tz.md, п. 3.3.7): its badge takes the place of the video one; the video plays
+/* A live photo (tz.md, § 3.3.7): its badge takes the place of the video one; the video plays
    over the thumbnail, under the badges. */
 .thumb .badge-live svg {
   fill: var(--badge);
@@ -355,7 +355,7 @@ body.grid.grid-photo #strip {
   background: transparent;
 }
 
-/* "Open in Player" of the photo view of a video (tz.md, п. 4.14). */
+/* "Open in Player" of the photo view of a video (tz.md, § 4.14). */
 .viewer-play {
   position: absolute;
   bottom: 16px;
@@ -380,7 +380,7 @@ body.grid.grid-photo #strip {
   display: none;
 }
 
-/* A photo with coordinates under photos dragged within the strip (tz.md, п. 4.5). */
+/* A photo with coordinates under photos dragged within the strip (tz.md, § 4.5). */
 .thumb.drop-target {
   border-color: var(--selected);
   box-shadow: 0 0 0 2px var(--selected);
@@ -498,7 +498,7 @@ body.grid.grid-photo #strip {
   text-overflow: ellipsis;
 }
 
-/* The current photo (tz.md, п. 4.13): the name light, the rest in the same colour, dimmed; the
+/* The current photo (tz.md, § 4.13): the name light, the rest in the same colour, dimmed; the
    dots between the parts dimmer still. */
 #status-photo .st-name {
   color: var(--fg);
@@ -528,13 +528,13 @@ body.grid.grid-photo #strip {
   color: var(--fg);
 }
 
-/* Addresses still to find (tz.md, п. 5.5). */
+/* Addresses still to find (tz.md, § 5.5). */
 #status-queue {
   color: var(--fg-dim);
   white-space: nowrap;
 }
 
-/* A new version (tz.md, п. 2.5): far right, a quiet link-like button. */
+/* A new version (tz.md, § 2.5): far right, a quiet link-like button. */
 #status-update {
   flex: none;
   border: none;
@@ -549,7 +549,7 @@ body.grid.grid-photo #strip {
   text-decoration: underline;
 }
 
-/* Counter as filter buttons (tz.md, п. 4.13): the strip badge icons with numbers.
+/* Counter as filter buttons (tz.md, § 4.13): the strip badge icons with numbers.
    The active filter is outlined in the color of its icon; "all" is white. */
 #status-counts {
   display: flex;
@@ -620,7 +620,7 @@ body.grid.grid-photo #strip {
   outline-offset: 1px;
 }
 
-/* Saving progress (tz.md, п. 6.8): over the whole window, nothing can be changed meanwhile. */
+/* Saving progress (tz.md, § 6.8): over the whole window, nothing can be changed meanwhile. */
 #progress {
   position: fixed;
   inset: 0;
@@ -645,9 +645,9 @@ body.grid.grid-photo #strip {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
-/* Place search on the map (tz.md, п. 5.3). */
+/* Place search on the map (tz.md, § 5.3). */
 /* The controls on the map are light (Leaflet): their fields and switches too, though the window
-   is dark (color-scheme, tz.md, п. 4.16) — otherwise the text typed is white on white. */
+   is dark (color-scheme, tz.md, § 4.16) — otherwise the text typed is white on white. */
 .leaflet-control {
   color-scheme: light;
 }
@@ -719,7 +719,7 @@ body.grid.grid-photo #strip {
   background: #e3efff;
 }
 
-/* The places (tz.md, п. 5.3): the number, the name and the star. */
+/* The places (tz.md, § 5.3): the number, the name and the star. */
 .search-history li {
   display: flex;
   align-items: center;
@@ -734,7 +734,7 @@ body.grid.grid-photo #strip {
   text-overflow: ellipsis;
 }
 
-/* The number of a place (tz.md, п. 5.3): the history (digit + Enter, Alt + digit), the first nine
+/* The number of a place (tz.md, § 5.3): the history (digit + Enter, Alt + digit), the first nine
    favourites (Ctrl + digit). */
 .search-num {
   flex: none;
@@ -743,7 +743,7 @@ body.grid.grid-photo #strip {
   text-align: right;
 }
 
-/* The star of a place (tz.md, п. 5.3): empty in the history, filled for a favourite. */
+/* The star of a place (tz.md, § 5.3): empty in the history, filled for a favourite. */
 .search-star {
   flex: none;
   width: 22px;
@@ -773,7 +773,7 @@ body.grid.grid-photo #strip {
   background: #fff;
 }
 
-/* A favourite place on the map (п. 5.3): the star disc, with a shadow to stand out on any map. */
+/* A favourite place on the map (§ 5.3): the star disc, with a shadow to stand out on any map. */
 .favorite-mark {
   background: none;
   border: none;
@@ -805,7 +805,7 @@ body.grid.grid-photo #strip {
   outline: none;
 }
 
-/* The mark (tz.md, п. 5.3): a ring with a dot in the colour of the markers — not a photo pin. */
+/* The mark (tz.md, § 5.3): a ring with a dot in the colour of the markers — not a photo pin. */
 .place-mark {
   background: none;
   border: none;
@@ -821,7 +821,7 @@ body.grid.grid-photo #strip {
   box-shadow: 0 0 0 2px #fff, 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 
-/* Thumbnail over a hovered marker (tz.md, п. 4.8.2); --hover-size comes from the settings. */
+/* Thumbnail over a hovered marker (tz.md, § 4.8.2); --hover-size comes from the settings. */
 .leaflet-tooltip.hover-thumb {
   padding: 3px;
   border: none;
@@ -863,7 +863,7 @@ body.grid.grid-photo #strip {
   white-space: nowrap;
 }
 
-/* The rectangle of a selection on the map (tz.md, п. 4.4.3), while it is drawn. */
+/* The rectangle of a selection on the map (tz.md, § 4.4.3), while it is drawn. */
 .select-box {
   position: absolute;
   z-index: 800;
@@ -873,7 +873,7 @@ body.grid.grid-photo #strip {
   pointer-events: none;
 }
 
-/* Photo markers and groups on the map (tz.md, п. 4.8.1); colors come from the settings. */
+/* Photo markers and groups on the map (tz.md, § 4.8.1); colors come from the settings. */
 .photo-pin {
   background: none;
   border: none;
@@ -908,7 +908,7 @@ body.grid.grid-photo #strip {
   background: var(--marker-selected);
 }
 
-/* Thumbnails on the map (tz.md, п. 4.8.3): the icon has no size, the picture stands above the
+/* Thumbnails on the map (tz.md, § 4.8.3): the icon has no size, the picture stands above the
    point with the tip of its tail on it. --thumb-size comes from the settings. */
 .photo-thumb {
   background: none;
@@ -1122,7 +1122,7 @@ body.grid.grid-photo #strip {
   color: #aecbfa;
 }
 
-/* Tracks (tz.md, п. 3.9). In the strip: the badge in the place of the video one. */
+/* Tracks (tz.md, § 3.9). In the strip: the badge in the place of the video one. */
 .thumb .badge-track svg {
   fill: var(--badge);
   color: var(--badge);
@@ -1130,7 +1130,7 @@ body.grid.grid-photo #strip {
   height: 12px;
 }
 
-/* A waypoint: a flag of the track's colour; its name next to it (п. 3.9.5). */
+/* A waypoint: a flag of the track's colour; its name next to it (§ 3.9.5). */
 .track-flag {
   background: none;
   border: none;
@@ -1167,7 +1167,7 @@ body.grid.grid-photo #strip {
   border-top-color: rgba(0, 0, 0, 0.75);
 }
 
-/* The track view (п. 3.9.6): a still map, a little dimmed — still readable, but plainly not
+/* The track view (§ 3.9.6): a still map, a little dimmed — still readable, but plainly not
    the working map; no controls on it. */
 .map-still .leaflet-tile-pane {
   filter: brightness(0.78) saturate(0.85);
@@ -1271,7 +1271,7 @@ body.grid.grid-photo #strip {
   display: none;
 }
 
-/* The place of the current photo on a track (tz.md, п. 3.9.7): a ring of the selected-marker colour. */
+/* The place of the current photo on a track (tz.md, § 3.9.7): a ring of the selected-marker colour. */
 .track-hint {
   background: none;
   border: none;
@@ -1287,18 +1287,18 @@ body.grid.grid-photo #strip {
   box-shadow: 0 0 0 2px #fff, 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 
-/* While photos are dragged: thumbnails a drop on which would do nothing (tz.md, п. 4.5). */
+/* While photos are dragged: thumbnails a drop on which would do nothing (tz.md, § 4.5). */
 .thumb.no-drop {
   opacity: 0.35;
 }
 
-/* Thumbnails in the grid: their own size (Ctrl+wheel, tz.md, п. 4.17). */
+/* Thumbnails in the grid: their own size (Ctrl+wheel, tz.md, § 4.17). */
 body.grid #strip .thumb {
   width: var(--grid-thumb);
   height: var(--grid-thumb);
 }
 
-/* The start screen (tz.md, п. 4.18): over the map while nothing is open. */
+/* The start screen (tz.md, § 4.18): over the map while nothing is open. */
 #start {
   position: absolute;
   inset: 0;
@@ -1379,14 +1379,17 @@ body.grid #strip .thumb {
   color: var(--fg-dim);
 }
 
-/* The direction of the current photo (tz.md, 0.35.0): under the markers, not clickable. */
-.photo-direction {
-  background: none;
-  border: none;
-  pointer-events: none;
+/* The handle at the end of the direction sector (tz.md, § 4.21): drags the point of what was shot. */
+.beam-handle {
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2f6db5;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  cursor: move;
 }
 
-/* The edge between the map and the strip (tz.md, п. 4.1): drag it to make the strip larger. */
+/* The edge between the map and the strip (tz.md, § 4.1): drag it to make the strip larger. */
 #strip-edge {
   flex: none;
   height: 5px;
@@ -1411,14 +1414,14 @@ body.grid #strip-edge {
   display: none;
 }
 
-/* Groups of photo markers stand above the favourite stars (tz.md, п. 5.3): a group dropped onto a
+/* Groups of photo markers stand above the favourite stars (tz.md, § 5.3): a group dropped onto a
    favourite place stays clickable; single pins and thumbnails stay under the star. Leaflet sets the
    order inline, so this has to be !important. */
 .leaflet-marker-icon.photo-cluster {
   z-index: 70000 !important;
 }
 
-/* Easter eggs (tz.md, п. 9.3): a found egg on the map — a round thumbnail with a bag, not a photo. */
+/* Easter eggs (tz.md, § 9.3): a found egg on the map — a round thumbnail with a bag, not a photo. */
 .egg-marker {
   background: none;
   border: none;

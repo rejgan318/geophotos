@@ -1,24 +1,24 @@
 /**
- * Supported formats (tz.md, п. 3.3), checked against exiftool 13.62 (videos — 13.64).
- * `file` — coordinates are written into the file itself (пп. 3.3.2, 3.3.6);
- * `xmp` — RAW and the videos exiftool cannot write: only the XMP sidecar (пп. 3.3.3, 3.3.6).
+ * Supported formats (tz.md, § 3.3), checked against exiftool 13.62 (videos — 13.64).
+ * `file` — coordinates are written into the file itself (§§ 3.3.2, 3.3.6);
+ * `xmp` — RAW and the videos exiftool cannot write: only the XMP sidecar (§§ 3.3.3, 3.3.6).
  */
 export type WriteMode = 'file' | 'xmp'
 
-/** How a thumbnail is made (п. 3.3.4). */
+/** How a thumbnail is made (§ 3.3.4). */
 export type PreviewKind =
   | 'image' // decoded directly (JPEG, PNG, WebP, AVIF, TIFF)
   | 'embedded' // embedded JPEG preview extracted by exiftool (RAW, DNG)
   | 'heic' // embedded JPEG preview, or full HEIC decoding when there is none
-  | 'system' // the thumbnail of the system, as Explorer shows it (videos, п. 3.3.6)
-  | 'track' // the shape of a track, drawn by the program (tz.md, п. 3.9.3)
+  | 'system' // the thumbnail of the system, as Explorer shows it (videos, § 3.3.6)
+  | 'track' // the shape of a track, drawn by the program (tz.md, § 3.9.3)
 
 export interface FormatInfo {
   write: WriteMode
   raw: boolean
   video: boolean
   preview: PreviewKind
-  /** Videos in which a GPS track may be found by reading deeper (п. 3.3.6). */
+  /** Videos in which a GPS track may be found by reading deeper (§ 3.3.6). */
   track: boolean
 }
 
@@ -30,9 +30,9 @@ const RAW_XMP = [
   'dcr', 'kdc', 'k25'
 ]
 
-/** Videos exiftool writes (the QuickTime family): into the file (п. 3.3.6). */
+/** Videos exiftool writes (the QuickTime family): into the file (§ 3.3.6). */
 const VIDEO_FILE = ['mov', 'qt', 'mp4', 'm4v', '3gp', '3gpp', '3g2', '3gp2', 'mqv', 'f4v']
-/** Videos exiftool only reads: the XMP sidecar (п. 3.3.6). */
+/** Videos exiftool only reads: the XMP sidecar (§ 3.3.6). */
 const VIDEO_XMP = [
   'avi', 'divx', 'mpg', 'mpeg', 'm2v', 'vob', 'mts', 'm2ts', 'm2t', 'ts', 'mkv', 'webm', 'wmv',
   'asf', 'flv', 'dv', 'ogv', 'mxf'
@@ -48,7 +48,7 @@ const video = (write: WriteMode, ext: string): FormatInfo =>
 const FORMATS = new Map<string, FormatInfo>([
   ...FILE_IMAGE.map((e) => [e, photo('file', false, 'image')] as const),
   ...FILE_HEIC.map((e) => [e, photo('file', false, 'heic')] as const),
-  // DNG is written inside, like Lightroom does (п. 3.3.2).
+  // DNG is written inside, like Lightroom does (§ 3.3.2).
   ['dng', photo('file', true, 'embedded')],
   ...RAW_XMP.map((e) => [e, photo('xmp', true, 'embedded')] as const),
   ...VIDEO_FILE.map((e) => [e, video('file', e)] as const),
@@ -82,14 +82,14 @@ export function isSidecar(fileName: string): boolean {
   return extensionOf(fileName) === 'xmp'
 }
 
-/** XMP sidecar name, as in Lightroom: "IMG_0001.CR2" → "IMG_0001.xmp" (п. 6.4). */
+/** XMP sidecar name, as in Lightroom: "IMG_0001.CR2" → "IMG_0001.xmp" (§ 6.4). */
 export function sidecarNameOf(fileName: string): string {
   return `${baseNameOf(fileName)}.xmp`
 }
 
 /**
- * Files that read and write the XMP sidecar of their name (tz.md, п. 3.7): the RAW file if there
- * is one, else a video that is written only to the sidecar (п. 3.3.6), else every file of that
+ * Files that read and write the XMP sidecar of their name (tz.md, § 3.7): the RAW file if there
+ * is one, else a video that is written only to the sidecar (§ 3.3.6), else every file of that
  * name (as a JPEG on its own).
  */
 export function sidecarOwners(names: readonly string[]): Set<string> {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { assignAddress, assignAltitude, assignCoords, assignDirection, DIRECTION_KEEP_METERS, dropOnPhoto, isModified, normalizeCoords, pastePhotoData, photoCounts, photosAt, photosToSave } from '@shared/edits'
+import { bearing, destination, roundDirection } from '@shared/aim'
+import { assignAddress, assignAltitude, assignCoords, assignTarget, dropOnPhoto, isModified, normalizeCoords, pastePhotoData, photoCounts, photosAt, photosToSave } from '@shared/edits'
 import { validSetCoords, validSetDirection } from '@shared/ipc'
 import type { Address, FileMeta, LatLon, Photo } from '@shared/photo'
 
@@ -13,7 +14,7 @@ function photo(id: number, coords: LatLon | null, modified = false): Photo {
 const A = { lat: 49.84, lon: 24.03 }
 const B = { lat: -33.8568, lon: 151.2153 }
 
-describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
+describe('assigning coordinates (tz.md, §§ 4.5, 4.7)', () => {
   const photos = [photo(0, A), photo(1, null), photo(2, A), photo(3, B)]
   const file = photos.map((p) => ({ coords: p.coords, address: p.address, altitude: p.altitude }))
 
@@ -39,7 +40,7 @@ describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
     expect(back!.modified).toBe(false)
   })
 
-  it('Del removes coordinates: modified if the file had them, saved like any change (п. 6.6)', () => {
+  it('Del removes coordinates: modified if the file had them, saved like any change (§ 6.6)', () => {
     const changed = assignCoords(photos, file, [0, 1, 3], null)
     // Photo 1 had no coordinates: nothing to remove.
     expect(changed.map((p) => [p.id, p.coords, p.modified])).toEqual([
@@ -52,7 +53,7 @@ describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
     expect(validSetCoords({ ids: [0], coords: null })).toBe(true)
   })
 
-  it('the address goes with the old coordinates; a found address is a change too (пп. 5.5, 6.2)', () => {
+  it('the address goes with the old coordinates; a found address is a change too (§§ 5.5, 6.2)', () => {
     const LVIV: Address = { country: 'Україна', countryCode: 'UA', state: 'Львівська область', city: 'Львів', location: 'площа Ринок, 1' }
     const withAddress = [{ ...photo(0, A), address: LVIV }, photo(1, A)]
     const fileMeta = withAddress.map((p) => ({ coords: p.coords, address: p.address, altitude: p.altitude }))
@@ -70,7 +71,7 @@ describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
     expect(assignAddress([withAddress[0]!, got!], fileMeta, [1], LVIV)).toEqual([])
   })
 
-  it('the altitude goes with the old coordinates too; a found altitude is a change (пп. 5.6, 6.2)', () => {
+  it('the altitude goes with the old coordinates too; a found altitude is a change (§§ 5.6, 6.2)', () => {
     const high = [{ ...photo(0, A), altitude: 290 }, photo(1, A)]
     const fileMeta = high.map((p) => ({ coords: p.coords, address: p.address, altitude: p.altitude }))
     expect(assignCoords(high, fileMeta, [0], B)[0]).toMatchObject({ altitude: null, modified: true })
@@ -80,7 +81,7 @@ describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
     expect(assignAltitude([high[0]!, got!], fileMeta, [0, 1], 290.001)).toEqual([])
   })
 
-  it('drop in the strip works both ways (п. 4.5)', () => {
+  it('drop in the strip works both ways (§ 4.5)', () => {
     // photos: 0 A, 1 none, 2 A, 3 B
     // Onto a photo with coordinates: the dragged ones get them.
     expect(dropOnPhoto(photos, [1], 3)).toEqual({ ids: [1], coords: B })
@@ -95,7 +96,7 @@ describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
     expect(dropOnPhoto(photos, [3], 3)).toBeNull()
   })
 
-  it('Ctrl+V of a copied photo: coordinates, address and altitude go together (п. 4.10)', () => {
+  it('Ctrl+V of a copied photo: coordinates, address and altitude go together (§ 4.10)', () => {
     const LVIV: Address = { country: 'Україна', countryCode: 'UA', state: '', city: 'Львів', location: '' }
     // 0: elsewhere with its own address and altitude; 1: none; 2: already at A with other data.
     const list = [
@@ -138,13 +139,13 @@ describe('assigning coordinates (tz.md, пп. 4.5, 4.7)', () => {
 describe('what is saved and counted', () => {
   const photos = [photo(0, A, true), photo(1, null), photo(2, B, true), photo(3, B)]
 
-  it('"Save" takes all modified photos, "Save Selected" only the selected ones (п. 6.1)', () => {
+  it('"Save" takes all modified photos, "Save Selected" only the selected ones (§ 6.1)', () => {
     expect(photosToSave(photos).map((p) => p.id)).toEqual([0, 2])
     expect(photosToSave(photos, new Set([2, 3])).map((p) => p.id)).toEqual([2])
     expect(photosToSave(photos, new Set([1, 3]))).toEqual([])
   })
 
-  it('status bar counter (п. 4.13)', () => {
+  it('status bar counter (§ 4.13)', () => {
     expect(photoCounts(photos)).toEqual({ total: 4, withCoords: 3, withoutCoords: 1, modified: 2 })
   })
 })
@@ -161,46 +162,61 @@ describe('requests from the window are checked', () => {
   })
 })
 
-describe('the shooting direction (tz.md, п. 4.21)', () => {
-  const withDir = (id: number, coords: LatLon | null, direction?: number): Photo => ({ ...photo(id, coords), ...(direction !== undefined ? { direction } : {}) })
-  const fileOf = (ps: Photo[]): FileMeta[] => ps.map((p) => ({ coords: p.coords, address: null, altitude: null, ...(p.direction !== undefined ? { direction: p.direction } : {}) }))
+describe('the shooting direction and the point of what was shot (tz.md, § 4.21)', () => {
+  const withDir = (id: number, coords: LatLon | null, direction?: number, target?: LatLon): Photo => ({
+    ...photo(id, coords),
+    ...(direction !== undefined ? { direction } : {}),
+    ...(target ? { target } : {})
+  })
+  const fileOf = (ps: Photo[]): FileMeta[] =>
+    ps.map((p) => ({ coords: p.coords, address: null, altitude: null, ...(p.direction !== undefined ? { direction: p.direction } : {}), ...(p.target ? { target: p.target } : {}) }))
 
-  it('Alt+drag gives the direction to the photos with coordinates, whole degrees 0–359', () => {
-    const photos = [withDir(0, A), withDir(1, null), withDir(2, A, 90)]
-    const changed = assignDirection(photos, fileOf(photos), [0, 1, 2], 359.6)
-    expect(changed.map((p) => [p.id, p.direction, p.modified])).toEqual([[0, 0, true], [2, 0, true]])
-    // The same direction again: nothing changes.
-    expect(assignDirection(photos, fileOf(photos), [2], 90.2)).toEqual([])
-    expect(assignDirection(photos, fileOf(photos), [0], -90)[0]!.direction).toBe(270)
+  it('Alt+drag gives the point to the photos with coordinates, each turned to it from its own place', () => {
+    const west = destination(A, 270, 200)
+    const tower = destination(A, 0, 800)
+    const photos = [withDir(0, A), withDir(1, null), withDir(2, west, 90)]
+    const changed = assignTarget(photos, fileOf(photos), [0, 1, 2], tower)
+    expect(changed.map((p) => p.id)).toEqual([0, 2])
+    expect(changed[0]!.direction).toBeCloseTo(0, 1)
+    expect(changed[1]!.direction).toBeGreaterThan(10)
+    expect(changed[1]!.direction).toBeLessThan(20)
+    for (const p of changed) {
+      expect(p.target).toEqual(normalizeCoords(tower))
+      expect(p.modified).toBe(true)
+    }
+    // The same point again: nothing changes; a photo at the point itself is left out.
+    expect(assignTarget(changed, fileOf(photos), [0], tower)).toEqual([])
+    expect(assignTarget(photos, fileOf(photos), [0], A)).toEqual([])
   })
 
-  it('a move of up to 30 m keeps the direction, a longer one removes it', () => {
-    const photos = [withDir(0, A, 45), withDir(1, A, 45), withDir(2, null)]
+  it('a move keeps the aim by the rules of keepAim; Ctrl+Del removes it', () => {
+    const tower = normalizeCoords(destination(A, 0, 800))
+    const photos = [withDir(0, A, 45), withDir(1, A, 0, tower)]
     const file = fileOf(photos)
-    // 0.0002° of latitude is about 22 m; 0.0003° about 33 m.
-    const [near] = assignCoords(photos, file, [0], { lat: A.lat + 0.0002, lon: A.lon })
-    expect(near!.direction).toBe(45)
-    const [far] = assignCoords(photos, file, [1], { lat: A.lat + 0.0003, lon: A.lon })
-    expect('direction' in far!).toBe(false)
-    expect(far!.modified).toBe(true)
-    // Ctrl+Del removes it with the coordinates.
-    expect('direction' in assignCoords(photos, file, [0], null)[0]!).toBe(false)
-    expect(DIRECTION_KEEP_METERS).toBe(30)
+    // 0.0003° of latitude is about 33 m: the direction without a point goes, the one with it stays.
+    const moved = assignCoords(photos, file, [0, 1], { lat: A.lat + 0.0003, lon: A.lon })
+    expect('direction' in moved[0]!).toBe(false)
+    expect(moved[1]!.target).toEqual(tower)
+    expect(moved[1]!.direction).toBeCloseTo(0, 1)
+    const gone = assignCoords(photos, file, [0, 1], null)
+    expect(gone.some((p) => 'direction' in p || 'target' in p)).toBe(false)
   })
 
-  it('a new direction is a change; back to the one in the file — not', () => {
-    const photos = [withDir(0, A, 45)]
+  it('a new point is a change; back to the one in the file — not', () => {
+    const t1 = normalizeCoords(destination(A, 45, 300))
+    const photos = [withDir(0, A, roundDirection(bearing(A, t1)), t1)]
     const file = fileOf(photos)
-    const [turned] = assignDirection(photos, file, [0], 100)
+    const [turned] = assignTarget(photos, file, [0], destination(A, 100, 300))
     expect(turned!.modified).toBe(true)
-    expect(assignDirection([turned!], file, [0], 45)[0]!.modified).toBe(false)
-    expect(isModified({ coords: A, address: null, altitude: null }, { coords: A, address: null, altitude: null, direction: 10 })).toBe(true)
+    expect(assignTarget([turned!], file, [0], t1)[0]!.modified).toBe(false)
+    expect(isModified({ coords: A, address: null, altitude: null, direction: 10 }, { coords: A, address: null, altitude: null, direction: 10, target: t1 })).toBe(true)
   })
 
   it('the request from the window is checked', () => {
-    expect(validSetDirection({ ids: [0, 3], direction: 271 })).toBe(true)
-    expect(validSetDirection({ ids: [0], direction: Infinity })).toBe(false)
-    expect(validSetDirection({ ids: [-1], direction: 5 })).toBe(false)
-    expect(validSetDirection({ ids: [0] })).toBe(false)
+    expect(validSetDirection({ ids: [0, 3], target: { lat: 1, lon: 2 } })).toBe(true)
+    expect(validSetDirection({ ids: [0], target: { lat: Infinity, lon: 2 } })).toBe(false)
+    expect(validSetDirection({ ids: [0], target: { lat: 91, lon: 2 } })).toBe(false)
+    expect(validSetDirection({ ids: [-1], target: { lat: 1, lon: 2 } })).toBe(false)
+    expect(validSetDirection({ ids: [0], direction: 5 })).toBe(false)
   })
 })

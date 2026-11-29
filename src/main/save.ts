@@ -14,7 +14,7 @@ export interface SaveLog {
 export interface SaveItem {
   photo: Photo
   source: PhotoSource
-  /** Coordinates in the file before writing (for the log, tz.md, п. 6.9). */
+  /** Coordinates in the file before writing (for the log, tz.md, § 6.9). */
   old: LatLon | null
 }
 
@@ -25,7 +25,7 @@ export interface SaveFailure {
 }
 
 export interface SaveOutcome {
-  /** Written photos with coordinates read back from the files (п. 6.8). */
+  /** Written photos with coordinates read back from the files (§ 6.8). */
   saved: { id: number; photo: Photo; source: PhotoSource }[]
   failed: SaveFailure[]
 }
@@ -65,9 +65,9 @@ async function runStep(exiftool: ExifTool, step: WriteStep): Promise<void> {
 }
 
 /**
- * Writes the coordinates of the photos one by one (tz.md, п. 6): each file by its plan; a photo
+ * Writes the coordinates of the photos one by one (tz.md, § 6): each file by its plan; a photo
  * whose write fails is reported and keeps its unsaved coordinates. The written photos are read
- * again (п. 6.8). Each write goes to the log with old and new coordinates (п. 6.9).
+ * again (§ 6.8). Each write goes to the log with old and new coordinates (§ 6.9).
  */
 export async function savePhotos(
   exiftool: ExifTool,
@@ -82,8 +82,8 @@ export async function savePhotos(
   for (const item of items) {
     const { photo, source } = item
     try {
-      // A RAW file, or a video exiftool cannot write, is never changed (пп. 6.4, 3.3.6): coordinates
-      // inside it cannot be removed. Nor can a GPS track of a video (п. 6.6).
+      // A RAW file, or a video exiftool cannot write, is never changed (§§ 6.4, 3.3.6): coordinates
+      // inside it cannot be removed. Nor can a GPS track of a video (§ 6.6).
       if (!photo.coords && source.write === 'xmp' && photo.coordSource !== 'sidecar') {
         throw new Error(
           source.video
@@ -94,13 +94,13 @@ export async function savePhotos(
       if (!photo.coords && photo.coordSource === 'track') {
         throw new Error('The coordinates are in the GPS track of the video, which the program does not remove')
       }
-      // save.xmpOnly (п. 6.4): no file is changed, so coordinates inside one stay.
+      // save.xmpOnly (§ 6.4): no file is changed, so coordinates inside one stay.
       if (!photo.coords && opts.xmpOnly && source.write === 'file' && source.innerCoords) {
         throw new Error('The coordinates are inside the file, which is not changed while save.xmpOnly is on')
       }
-      // The direction goes with the coordinates (п. 4.21); none removes an old one.
-      const write = { direction: photo.direction ?? null, xmpOnly: !!opts.xmpOnly }
-      // The MOV of an iPhone Live Photo gets the same as the photo (tz.md, п. 3.3.7).
+      // The direction goes with the coordinates (§ 4.21); none removes an old one.
+      const write = { direction: photo.direction ?? null, target: photo.target ?? null, xmpOnly: !!opts.xmpOnly }
+      // The MOV of an iPhone Live Photo gets the same as the photo (tz.md, § 3.3.7).
       const steps = [
         ...writePlan(source, photo.coords, photo.address, photo.altitude, write),
         ...(source.live?.kind === 'pair' ? writePlan(source.live.video, photo.coords, photo.address, photo.altitude, write) : [])
@@ -112,6 +112,7 @@ export async function savePhotos(
           `address: ${photo.address ? addressText(photo.address) || '(empty)' : 'none'}; ` +
           `altitude: ${photo.altitude === null ? 'none' : `${photo.altitude} m`}; ` +
           `direction: ${photo.direction === undefined ? 'none' : `${photo.direction}°`}; ` +
+          `object: ${photo.target ? coordsText(photo.target) : 'none'}; ` +
           `to: ${steps.map((s) => (s.create ? `${s.path} (created)` : s.path)).join(', ')}`
       )
     } catch (e) {
@@ -132,7 +133,7 @@ export async function savePhotos(
       sidecar: w.source.sidecar ? { ...w.source.sidecar, exists: r.sidecarExists, coords: r.sidecarCoords } : null,
       fullSidecar: { path: w.source.fullSidecar?.path ?? `${w.source.path}.xmp`, exists: r.fullSidecarExists, coords: r.fullSidecarCoords }
     }
-    const { direction: _was, ...rest } = w.photo
+    const { direction: _was, target: _at, ...rest } = w.photo
     const photo: Photo = {
       ...rest,
       coords: r.coords,
@@ -140,6 +141,7 @@ export async function savePhotos(
       address: r.address,
       altitude: r.altitude,
       ...(r.direction !== undefined ? { direction: r.direction } : {}),
+      ...(r.target !== undefined ? { target: r.target } : {}),
       modified: false
     }
     return { id: w.photo.id, photo, source }

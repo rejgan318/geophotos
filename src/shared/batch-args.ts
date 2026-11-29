@@ -1,5 +1,5 @@
 /**
- * Launch parameters of the batch mode (tz.md, п. 10):
+ * Launch parameters of the batch mode (tz.md, § 10):
  *   GeoPhotos.exe --batch [--no-address] [--no-altitude] [--subfolders] [--overwrite] <folder | file ...>
  */
 export interface BatchArgs {

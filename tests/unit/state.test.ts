@@ -17,7 +17,7 @@ afterEach(() => {
 
 const NIGHT = 'T:\\Медиа\\Фото\\2021-07 Поход в горы'
 
-describe('recent folders (tz.md, п. 3.1)', () => {
+describe('recent folders (tz.md, § 3.1)', () => {
   it('latest first, no duplicates (case and trailing slash ignored), at most 10', () => {
     let list: string[] = []
     for (let i = 0; i < 12; i++) list = addRecent(list, `D:\\f${i}`)
@@ -30,7 +30,7 @@ describe('recent folders (tz.md, п. 3.1)', () => {
   })
 })
 
-describe('File → Refresh keeps the selection by path (tz.md, п. 3.8)', () => {
+describe('File → Refresh keeps the selection by path (tz.md, § 3.8)', () => {
   it('photos are found by path in the re-read folder; gone ones are left out', () => {
     const after = [
       { id: 0, path: 'D:\\Trip\\new.jpg' },
@@ -42,7 +42,7 @@ describe('File → Refresh keeps the selection by path (tz.md, п. 3.8)', () => 
   })
 })
 
-describe('state between runs (tz.md, п. 7.5)', () => {
+describe('state between runs (tz.md, § 7.5)', () => {
   const NONE = { lastSession: null, window: null, map: null, tools: { address: false, altitude: false }, addFolder: null, stripPosition: 'bottom' as const, gridThumb: 120, stripThumb: 120, places: [], favorites: [], eggs: [], settingsAdded: [] }
 
   it('recent folders survive a restart, including non-Latin paths', () => {
@@ -67,7 +67,7 @@ describe('state between runs (tz.md, п. 7.5)', () => {
     expect(readState(file)).toEqual({ recentFolders: ['D:\\old'], ...NONE })
   })
 
-  it('the folder, photo, strip scroll and subfolders choice of the last session survive a restart (пп. 7.1, 3.2)', () => {
+  it('the folder, photo, strip scroll and subfolders choice of the last session survive a restart (§§ 7.1, 3.2)', () => {
     const file = stateFile()
     const lastSession = { folder: NIGHT, photo: `${NIGHT}\\IMG_0001.CR2`, scroll: 840, subfolders: true, added: [], removed: [] }
     writeState(file, { recentFolders: [NIGHT], ...NONE, lastSession })
@@ -79,7 +79,7 @@ describe('state between runs (tz.md, п. 7.5)', () => {
     expect(readState(file).lastSession).toBeNull()
   })
 
-  it('the project survives a restart: added files, files taken off the strip, no folder (п. 3.1)', () => {
+  it('the project survives a restart: added files, files taken off the strip, no folder (§ 3.1)', () => {
     const file = stateFile()
     const lastSession = {
       folder: NIGHT,
@@ -99,7 +99,7 @@ describe('state between runs (tz.md, п. 7.5)', () => {
     expect(readState(file).lastSession).toBeNull()
   })
 
-  it('window, map place, tile source and thumbnail mode survive a restart (п. 7.1)', () => {
+  it('window, map place, tile source and thumbnail mode survive a restart (§ 7.1)', () => {
     const file = stateFile()
     const window = { x: -1200, y: 40, width: 1100, height: 700, maximized: true }
     const map = { lat: -33.85, lon: 151.21, zoom: 13, source: 'topo', thumbnails: true }
@@ -128,7 +128,7 @@ describe('state between runs (tz.md, п. 7.5)', () => {
   })
 })
 
-describe('state: the folder of Add Files (tz.md, п. 3.1)', () => {
+describe('state: the folder of Add Files (tz.md, § 3.1)', () => {
   it('survives a restart; missing in older files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'geophotos-state-'))
     try {
@@ -143,7 +143,7 @@ describe('state: the folder of Add Files (tz.md, п. 3.1)', () => {
   })
 })
 
-describe('state: where the strip is (tz.md, п. 4.1)', () => {
+describe('state: where the strip is (tz.md, § 4.1)', () => {
   it('survives a restart; missing or unknown in older files: at the bottom', () => {
     const file = stateFile()
     writeFileSync(file, JSON.stringify({ recentFolders: [], stripPosition: 'left', gridThumb: 160, stripThumb: 120, places: [], favorites: [] }))

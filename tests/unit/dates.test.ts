@@ -8,7 +8,7 @@ import { pointsWithoutAddress } from '@shared/geocode'
 import { pointsWithoutAltitude } from '@shared/elevation'
 import type { Photo } from '@shared/photo'
 
-// Records as `exiftool -j -n -G0` gives them for the user's sample videos (tz.md, п. 3.3.6).
+// Records as `exiftool -j -n -G0` gives them for the user's sample videos (tz.md, § 3.3.6).
 const SAMSUNG = {
   'File:FileName': '20190816_192927.mp4',
   'File:MIMEType': 'video/mp4',
@@ -53,7 +53,7 @@ const IPHONE = {
   'QuickTime:Make': 'Apple'
 }
 
-describe('time of videos (tz.md, п. 4.2)', () => {
+describe('time of videos (tz.md, § 4.2)', () => {
   it('phones: UTC turned into the wall time of the place of shooting', () => {
     // The names show the time on the phone's clock: 19:29:27 in New York, 10:12:11 in Lima.
     expect(videoDate(SAMSUNG, { lat: 40.6252, lon: -73.2877 })).toBe('2019-08-16 19:29:50')
@@ -95,7 +95,7 @@ describe('time of videos (tz.md, п. 4.2)', () => {
   })
 })
 
-describe('dates in the regional format (п. 4.13)', () => {
+describe('dates in the regional format (§ 4.13)', () => {
   it('as the locale writes them, the wall time unchanged', () => {
     expect(formatWallTime('2010-07-03 21:19:02', 'ru-RU')).toBe('03.07.2010 21:19:02')
     expect(formatWallTime('2010-07-03 21:19:02', 'uk-UA')).toBe('03.07.2010 21:19:02')
@@ -112,7 +112,7 @@ describe('dates in the regional format (п. 4.13)', () => {
   })
 })
 
-describe('date from the file name (п. 4.2)', () => {
+describe('date from the file name (§ 4.2)', () => {
   it('date and time', () => {
     expect(dateFromName('20190816_192927.mp4')).toBe('2019-08-16 19:29:27')
     expect(dateFromName('VID_20250426_101211.mp4')).toBe('2025-04-26 10:12:11')
@@ -155,12 +155,12 @@ describe('date from the file name (п. 4.2)', () => {
   })
 })
 
-describe('video metadata (п. 3.3.6)', () => {
+describe('video metadata (§ 3.3.6)', () => {
   it('QuickTime coordinates and altitude', () => {
     expect(pickCoords(SAMSUNG, undefined)).toEqual({ coords: { lat: 40.6252, lon: -73.2877 }, source: 'quicktime' })
     expect(pickAltitude({ 'QuickTime:GPSCoordinates': '40.6 -73.2 12.5' }, undefined)).toBe(12.5)
     expect(pickCoords({ 'QuickTime:GPSCoordinates': '0 0' }, undefined).coords).toBeNull()
-    // The sidecar comes first (п. 3.7).
+    // The sidecar comes first (§ 3.7).
     expect(pickCoords(SAMSUNG, { 'XMP:GPSLatitude': 1, 'XMP:GPSLongitude': 2 }).source).toBe('sidecar')
   })
 
@@ -187,7 +187,7 @@ describe('video metadata (п. 3.3.6)', () => {
     expect(durationText(3723)).toBe('1:02:03')
   })
 
-  it('file size for the status bar (п. 4.13): 1024-based, one decimal under 10', () => {
+  it('file size for the status bar (§ 4.13): 1024-based, one decimal under 10', () => {
     expect(fileSizeParts(512)).toEqual({ value: 512, digits: 0, unit: 'size.b' })
     expect(fileSizeParts(6669869)).toEqual({ value: 6.4, digits: 1, unit: 'size.mb' })
     expect(fileSizeParts(90473565)).toEqual({ value: 86, digits: 0, unit: 'size.mb' })
@@ -214,7 +214,7 @@ describe('video metadata (п. 3.3.6)', () => {
   })
 })
 
-describe('videos are placed like photos (0.22.0, tz.md, п. 3.3.6)', () => {
+describe('videos are placed like photos (0.22.0, tz.md, § 3.3.6)', () => {
   const base = { dateSource: 'shot' as const, coordSource: null, address: null, altitude: null, modified: false }
   const photos: Photo[] = [
     { ...base, id: 0, name: 'a.jpg', path: 'a.jpg', date: null, coords: null },

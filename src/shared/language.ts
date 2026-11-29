@@ -1,5 +1,5 @@
 /**
- * The interface language (tz.md, п. 2.3): the one of the settings, or with "auto" (nothing chosen
+ * The interface language (tz.md, § 2.3): the one of the settings, or with "auto" (nothing chosen
  * yet) the language of Windows if the program has it, else English.
  */
 export const AUTO_LANGUAGE = 'auto'

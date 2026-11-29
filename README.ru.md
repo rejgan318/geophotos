@@ -147,7 +147,7 @@ GeoPhotos.exe --batch --overwrite "D:\Photos\Trip\IMG_0001.CR2" "D:\Photos\Trip\
 
 ## Для разработчиков
 
-Сборка из исходников, тесты и устройство кода — в [английском README](README.md#building-from-source). Документы проекта на русском: `tz.md` (требования), `make-project.md` (технические решения и порядок работы), `CHANGELOG.md` (история версий).
+Сборка из исходников, тесты и устройство кода — в [английском README](README.md#building-from-source). Документы проекта на русском: `tz.md` (требования), `make-project.md` (технические решения и порядок работы), [`CHANGELOG.ru.md`](CHANGELOG.ru.md) (история версий; [по-английски](CHANGELOG.md)).
 
 ## Пасхалки (спойлер)
 

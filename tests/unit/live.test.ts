@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contentId, embeddedLiveTag, livePairs } from '@shared/live'
 
-describe('live photos (tz.md, п. 3.3.7)', () => {
+describe('live photos (tz.md, § 3.3.7)', () => {
   it('a video inside the file: Google Motion Photo, Samsung, Pixel 2', () => {
     expect(embeddedLiveTag({ 'XMP:MotionPhoto': 1, 'Trailer:MotionPhotoVideo': '(Binary data 1855632 bytes)' })).toBe('MotionPhotoVideo')
     expect(embeddedLiveTag({ 'Samsung:EmbeddedVideoFile': '(Binary data 1 bytes)' })).toBe('EmbeddedVideoFile')
@@ -38,7 +38,7 @@ describe('live photos (tz.md, п. 3.3.7)', () => {
   })
 })
 
-describe('Motion Photo read without the end of the file (tz.md, п. 3.10)', () => {
+describe('Motion Photo read without the end of the file (tz.md, § 3.10)', () => {
   it('is known by its XMP mark; the video tag to take it out is given', () => {
     expect(embeddedLiveTag({ 'XMP:MotionPhoto': 1 })).toBe('MotionPhotoVideo')
     expect(embeddedLiveTag({ 'XMP:MicroVideo': 1 })).toBe('EmbeddedVideo')

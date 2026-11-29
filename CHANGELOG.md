@@ -1,577 +1,592 @@
-# Журнал изменений GeoPhotos
+# GeoPhotos changelog
 
-Что меняется в программе и в решениях — для пользователя, без подробностей кода (они — в истории git). Порядок: сверху новое. Как вести журнал — `make-project.md`, п. 8. Каждая фича — очередная подверсия (с 0.2.0); раньше разработка шла шагами.
+**English** | [Русский](CHANGELOG.ru.md)
 
-## В работе
+What changes in the program and in the decisions behind it — for users, without code details (those are in the git history). Newest first. How the changelog is kept: `make-project.md`, § 8. Each feature is the next minor version (from 0.2.0); before that, development went in steps.
 
-## 0.42.0 — Демо-снимки — 2026-11-29
+## In progress
 
-**Добавлено**
-- Демо-снимки: с программой поставляются пять снимков и трек прогулки — один снимок полностью готов (координаты, адрес, высота), три встают на трек одним броском, последний нужно найти и поставить вручную. Установщик на странице «Ярлыки» предлагает флажок «Демо-снимки (≈ 3,5 МБ)» — они копируются в «Изображения\GeoPhotos Demo»; автообновление их не трогает; при удалении программы — вопрос, удалить ли и их (по умолчанию да). В zip-версии они лежат в папке программы, `GeoPhotos\Demo`. При самом первом запуске программа открывает демо-папку.
-- README: раздел «Быстрый старт» — что делать с демо-снимками.
-- У папок в «Файл → Последние папки» — номера 1…9 и 0: в открытом подменю цифра сразу открывает папку, в любом языке программы.
+## 0.43.0 — Field of view and subject point — 2026-11-29
 
-## 0.41.0 — Снимки на треке, бросок на линию трека, Undo для «Убрать из ленты» — 2026-11-28
+**Added**
+- The shooting direction sector is as wide as the field of view of the frame: it is worked out from the focal length in the file (for phones, from the 35 mm equivalent), taking the proportions and rotation of the photo into account; without these data it is 50°, as before.
+- Alt+drag from a marker also records what was shot: the point where the mouse is released is written to the file (EXIF and XMP: `GPSDestLatitude/Longitude`, the bearing and the distance to it). The sector reaches that point. If several photos are selected, each one turns to it from its own place.
+- A handle dot at the end of the sector of the current photo: drag it, and the subject point moves (Undo — one step).
 
-**Добавлено**
-- В просмотре трека (пробел) на треке видны снимки, сделанные за его время: красная точка — снимок с координатами, пунктирный кружок — снимок без координат там, куда он встанет по времени. Над точкой при наведении — миниатюра снимка. Наведение на миниатюру в ленте выделяет её точку на треке и отмечает момент съёмки на профиле высот.
-- Снимки, брошенные на карте на линию трека, встают на трек каждый на своё место по времени съёмки (раньше все вставали в точку броска; так по-прежнему при броске мимо линии). Пока снимки тащишь, на треках пунктирными кружками видно, куда встанут снимки без координат, а линия под курсором становится толще. Такие же кружки видны и у всех выделенных снимков без координат (у текущего — по-прежнему большое кольцо), а не только у текущего. Весь бросок отменяется одним Ctrl+Z. Просмотр трека (пробел) — только просмотр: броски в нём не принимаются.
+**Changed**
+- The sector is shown when it is long enough on the map at the current zoom: a subject 800 m away is seen already at city zoom, one 30 m away only up close. The `map.directionZoom` setting is no longer needed and removes itself from the settings file.
+- When a photo with a subject point is moved, the direction is kept if the move is no farther than half the distance to the subject (but not less than 30 m), and turns to the subject from the new place; farther, the direction and the subject point are removed. A photo with a direction but no subject point keeps the old 30 m rule.
+- The demo photos have the 35 mm equivalent focal length written in them: their sectors are of their true width.
+- The changelog is in English (`CHANGELOG.md`) and in Russian (`CHANGELOG.ru.md`).
 
-**Изменено**
-- Метка найденного места больше не висит на карте без дела: она исчезает, когда на неё поставлен снимок, когда выбран снимок с координатами или трек, и по Esc. Со снимком без координат она остаётся, чтобы его можно было на неё поставить. Убранное место сразу видно первым в истории по Ctrl+F (раньше, пока метка стояла, его там не было).
-- «Убрать из ленты» (Del) отменяется Ctrl+Z: убранное возвращается на свои места, выделенным, вместе с несохранёнными изменениями. Раньше вернуть его можно было, только открыв папку заново.
-- «Обновить» (F5) показывает папку такой, какая она на диске: убранное из ленты возвращается (раньше F5 и перезапуск его не возвращали).
+## 0.42.0 — Demo photos — 2026-11-29
 
-**Исправлено**
-- Щелчок по миниатюре, при котором мышь чуть сдвинулась, делал фото текущим, но карта не переезжала к нему, и синего маркера не было видно. Теперь карта показывает фото, как при обычном щелчке.
+**Added**
+- Demo photos: five photos and the track of a walk come with the program — one photo is fully placed (coordinates, address, altitude), three go onto the track with a single drop, and the last one has to be found and placed by hand. On its "Shortcuts" page the installer offers a "Demo photos (≈ 3.5 MB)" box — they are copied to "Pictures\GeoPhotos Demo"; automatic updates leave them alone; when the program is uninstalled, it asks whether to remove them too (yes by default). In the zip version they are in the program folder, `GeoPhotos\Demo`. On the very first start the program opens the demo folder.
+- README: a "Quick start" section — what to do with the demo photos.
+- Folders in "File → Open Recent" are numbered 1…9 and 0: with the submenu open, a digit opens the folder at once, in any language of the program.
 
-## 0.40.0 — Направление съёмки вручную, запись только в XMP — 2026-11-28
+## 0.41.0 — Photos on a track, drop onto a track line, Undo for "Take off the Strip" — 2026-11-28
 
-**Добавлено**
-- Направление съёмки вручную: Alt + перетаскивание от маркера фото задаёт направление ему и остальным выбранным с координатами — сектор тянется из маркера за мышью. Только в режиме маркеров: в режиме миниатюр сектор не показывается, миниатюра его закрывает. Отменяется Ctrl+Z, записывается при сохранении (у обычных фото — в EXIF, у RAW — в XMP рядом). Если фото перенести дальше чем на 30 м, направление стирается; небольшое уточнение места его оставляет. Отпущенный после этого Alt не открывает меню.
-- Настройка `save.xmpOnly` (только в файле настроек): файлы фото и видео не меняются вообще — координаты, адрес, высота и направление пишутся в XMP рядом с именем по полному имени файла (`IMG_0001.JPG.xmp`). Такой XMP читается первым всегда, и при выключенной настройке тоже.
-- Настройка `map.directionZoom` — с какого масштаба виден сектор направления (15).
-- Новые настройки сами дописываются в уже созданный файл настроек, с пояснениями, один раз.
+**Added**
+- In the track view (Space) the photos taken during the track are shown on it: a red dot — a photo with coordinates, a dashed ring — a photo without coordinates, where it will land by its time. Hovering over a dot shows the photo's thumbnail. Hovering over a thumbnail in the strip highlights its dot on the track and marks the moment of shooting on the elevation profile.
+- Photos dropped on the map onto a track line land on the track, each in its own place by the time of shooting (before, they all landed at the drop point; that is still what happens when the drop misses the line). While the photos are being dragged, dashed rings on the tracks show where the photos without coordinates will land, and the line under the cursor gets thicker. The same rings are shown for all selected photos without coordinates (the current one still gets the large ring), not only for the current one. The whole drop is undone with one Ctrl+Z. The track view (Space) is for viewing only: it does not take drops.
 
-**Изменено**
-- Shift+клик по маркеру на карте добавляет фото к выбору или убирает, как Ctrl+клик (раньше Shift на карте не действовал).
-- Пока открыты справка или «О программе», строка меню недоступна, как у модального окна.
+**Changed**
+- The mark of a found place no longer stays on the map for nothing: it goes when a photo is put on it, when a photo with coordinates or a track is selected, and on Esc. With a photo without coordinates selected it stays, so that the photo can be put on it. The removed place is at once the first in the history of Ctrl+F (before, while the mark stood, it was not there).
+- "Take off the Strip" (Del) is undone by Ctrl+Z: what was taken off comes back to its places, selected, with its unsaved changes. Before, it could only be brought back by opening the folder again.
+- "Refresh" (F5) shows the folder as it is on disk: what was taken off the strip comes back (before, neither F5 nor a restart brought it back).
 
-## 0.39.0 — Фильтр одним пунктом меню — 2026-11-28
+**Fixed**
+- A click on a thumbnail during which the mouse moved slightly made the photo current, but the map did not move to it and the blue marker was not seen. Now the map shows the photo, as after a normal click.
 
-**Изменено**
-- Фильтр ленты в меню «Вид» — один пункт вместо четырёх: «Фильтр: все фото» с названием включённого фильтра. Щелчок по нему или клавиша F включают следующий фильтр по кругу (все → с координатами → без координат → изменённые), пустые пропускаются. Название следует за фильтром, как бы он ни был включён, и кнопками счётчика тоже.
+## 0.40.0 — Shooting direction by hand, writing only to XMP — 2026-11-28
 
-**Решения**
-- Пункт строки меню при переходе по ней с клавиатуры (Alt, стрелки) Windows в тёмной теме отмечает только бледными чёрточками по бокам; это ограничение Windows, не исправляется — иначе пришлось бы рисовать меню самим (решение автора 2026-11-28).
-- В ТЗ названия пунктов меню, кнопок и окон — по-английски, как в английской версии программы (решение автора 2026-11-28).
+**Added**
+- Shooting direction by hand: Alt+drag from a photo's marker sets the direction for it and for the other selected photos with coordinates — a sector follows the mouse from the marker. Only in marker mode: in thumbnail mode the sector is not shown, the thumbnail would hide it. Undone by Ctrl+Z, written on save (for ordinary photos — to EXIF, for RAW — to the XMP sidecar). If a photo is moved more than 30 m, the direction is removed; a small correction of the place keeps it. Releasing Alt after this does not open the menu.
+- The `save.xmpOnly` setting (in the settings file only): photo and video files are not changed at all — coordinates, address, altitude and direction are written to an XMP sidecar named after the full file name (`IMG_0001.JPG.xmp`). Such an XMP is always read first, also with the setting off.
+- The `map.directionZoom` setting — from which zoom the direction sector is shown (15).
+- New settings are added to an already created settings file by themselves, with their explanations, once.
 
-## 0.38.0 — Пасхалки «пакет АТБ» — 2026-11-27
+**Changed**
+- Shift+click on a map marker adds the photo to the selection or removes it, like Ctrl+click (before, Shift did nothing on the map).
+- While the help or "About GeoPhotos" is open, the menu bar is unavailable, as with a modal window.
 
-**Добавлено**
-- Пасхалки «пакет АТБ»: на карте спрятаны 14 снимков украинского мема. Пасхалка находится, если рассматривать её место достаточно близко (с масштаба 16) хотя бы секунду: из её точки вылетает и переворачивается карточка со снимком, «Пасхалка 3 из 14 · место», летит конфетти в цветах пакета; у последней — свой финал. Найденные остаются на карте при близком масштабе — круглой миниатюрой со значком пакета, щелчок показывает карточку снова. В «Справка → О программе» после первой находки — «Найдено пасхалок: N из 14», щелчок раскрывает список; дата находки — в подсказке, щелчок по месту ведёт туда. В README — раздел-спойлер для тех, кто сдался.
+## 0.39.0 — Filter as one menu item — 2026-11-28
 
-**Решения**
-- Снимки взяты из интернета без лицензии; риск автор принял сознательно (решение автора 2026-11-27). В репозитории снимки и места хранятся закодированными, чтобы не открывались при просмотре GitHub; список мест в открытых документах не пишется.
+**Changed**
+- The strip filter in the "View" menu is one item instead of four: "Filter: All Photos", with the name of the filter that is on. A click on it or the F key turns on the next filter in turn (all → with coordinates → without coordinates → modified), empty ones are skipped. The name follows the filter however it was turned on, also by the counter buttons.
 
-## 0.37.0 — Отмена и повтор, места и избранное, цвета, размер ленты — 2026-11-27
+**Decisions**
+- When the menu bar is walked with the keyboard (Alt, arrows), Windows in the dark theme marks the item only with faint lines at its sides; this is a limitation of Windows and is not fixed — otherwise the menu would have to be drawn by the program itself (author's decision 2026-11-28).
+- In the requirements, names of menu items, buttons and windows are in English, as in the English version of the program (author's decision 2026-11-28).
 
-**Добавлено**
-- Отмена и повтор изменений координат: Ctrl+Z и Ctrl+Y (или Ctrl+Shift+Z), в меню «Правка» — «Отменить» и «Повторить». Один шаг — одно действие: маркер, который увёз 12 фото, возвращает все 12. Работает до сохранения; после отмены затронутые фото выбраны, в строке состояния — что отменено.
-- Размер ленты: границу между картой и лентой можно тянуть мышью — лента и миниатюры становятся крупнее или мельче (от 60 пикселей до половины окна); то же — Ctrl+колесо над лентой и Ctrl + «+» / «−» (Ctrl+0 — обычный). Текущая миниатюра при этом остаётся на месте (и в сетке). Запоминается.
-- История поиска: Ctrl+F (или щелчок в пустое поле поиска) показывает места, к которым ты переходил раньше (до 5; место, где сейчас стоит метка, не показывается — оно и так на карте). Первая строка подсвечена — Enter ведёт туда; цифра с Enter — место с этим номером (Alt + цифра — сразу). Запоминается между запусками. После выбора места поле поиска очищается само, и карта сразу слушается клавиш «+» / «−».
-- Избранные места: звёздочка у места в списке, или «Добавить в избранное» в меню метки. В списке Ctrl+F — под чертой, в порядке добавления; Ctrl+1…9 — сразу к избранному месту с этим номером. На карте — всегда, жёлтым кружком со звездой поверх фото. Их можно двигать мышью; правый щелчок — копировать координаты, открыть в Google Картах, переименовать (или F2 в списке), убрать. Ctrl+Z отменяет изменения избранного.
-- Метка на карте: ставится поиском или правым щелчком по карте. Её можно двигать мышью; правый щелчок — копировать координаты, открыть в Google Картах, добавить в избранное (название — найденного места или адрес точки, его сразу можно поправить), убрать метку. Метка стала красной, как маркеры фото (была синей — цвет выбора). Фото, брошенное рядом с меткой или избранным местом, встаёт точно на них — теперь и маркер, перетащенный по карте.
-- Shift + стрелки (и Home, End, PgUp, PgDn) выделяют фото подряд, как Shift+щелчок; Ctrl + стрелки двигают карту, «+» и «−» меняют её масштаб, где бы ни был фокус (раньше — только после щелчка по карте).
+## 0.38.0 — "ATB bag" easter eggs — 2026-11-27
 
-**Изменено**
-- Цвета и размеры маркеров — как в Google Картах: красная булавка с тёмной обводкой и точкой, 28 пикселей вместо 40; выбранные фото — синие (был красный — цвет ошибки), текущее — синее и чуть крупнее. Группы — одного размера, как булавка, число точно по центру. Старые цвета в файле настроек заменяются сами, свои — остаются.
-- Значки на миниатюрах (координаты, адрес, высота, «живое фото», трек) и булавка в счётчике строки состояния — одного спокойного серого цвета, различаются формой. Карандаш «не сохранено» — белый, в левом нижнем углу картинки: это не сведения о фото, а состояние работы. На самой мелкой ленте значки чуть уменьшаются, и все помещаются.
-- Синий — цвет выбора везде: выбранные фото в ленте — в синей рамке (была белая), текущее — в рамке толще; на карте в режиме миниатюр текущее — в синей рамке и на четверть крупнее, как булавка. Рамка выделения на карте и полоса прогресса в окне адресов — тоже синие.
-- Кнопка «Открыть папку…» на стартовом экране — серая и обычного размера, как остальные кнопки программы (была крупной и синей).
+**Added**
+- "ATB bag" easter eggs: 14 photos of a Ukrainian meme are hidden on the map. An easter egg is found when its place is looked at closely enough (from zoom 16) for at least a second: a card with the photo flies out of its point and turns over, "Easter egg 3 of 14 · place", confetti in the colours of the bag flies; the last one has its own finale. Found ones stay on the map at close zoom — a round thumbnail with a bag badge; a click shows the card again. After the first find, "Help → About GeoPhotos" shows "Easter eggs found: N of 14", a click opens the list; the date of the find is in the tooltip, a click on a place takes you there. The README has a spoiler section for those who give up.
 
-**Исправлено**
-- После быстрого перетаскивания фото из ленты лента иногда оставалась затемнённой (с 0.28.0): затемнение «сюда бросить нельзя» включалось уже после конца перетаскивания. Теперь снимается всегда.
-- Если начать тянуть миниатюру фото с координатами, карта уезжала к его маркеру — и тянуть было некуда. Теперь карта остаётся на месте.
-- Ctrl+щелчок по миниатюре срабатывал через раз: если рука чуть сдвигала мышь, щелчок считался перетаскиванием и сбрасывал выбор. Теперь это снова щелчок.
+**Decisions**
+- The photos are taken from the internet without a licence; the author accepted the risk deliberately (author's decision 2026-11-27). In the repository the photos and places are stored encoded, so that they do not open when browsing GitHub; the list of places is not written in the open documents.
 
-**Решения**
-- Undo нужен (раньше считали ненужным): способов поменять координаты стало много, а исправить ошибку можно было только отказом от всей несохранённой работы.
+## 0.37.0 — Undo and Redo, places and favourites, colours, strip size — 2026-11-27
 
-## 0.36.0 — Google Карты из меню фото, модель камеры в просмотре — 2026-11-25
+**Added**
+- Undo and Redo of coordinate changes: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), "Edit → Undo" and "Redo" in the menu. One step is one action: a marker that carried 12 photos away brings all 12 back. Works until saving; after an undo the affected photos are selected, and the status bar says what was undone.
+- Strip size: the edge between the map and the strip can be dragged with the mouse — the strip and its thumbnails get larger or smaller (from 60 pixels to half the window); the same with Ctrl+wheel over the strip and Ctrl + "+" / "−" (Ctrl+0 — normal). The current thumbnail stays in place (in the grid too). Remembered.
+- Search history: Ctrl+F (or a click in the empty search box) shows the places you went to before (up to 5; the place where the mark is now is not shown — it is on the map anyway). The first line is highlighted — Enter goes there; a digit with Enter — the place with that number (Alt + digit — at once). Remembered between runs. After a place is chosen, the search box clears itself, and the map at once obeys the "+" / "−" keys.
+- Favourite places: the star at a place in the list, or "Add to Favorites" in the mark's menu. In the Ctrl+F list they are below a line, in the order they were added; Ctrl+1…9 — straight to the favourite place with that number. On the map — always, as a yellow circle with a star above the photos. They can be moved with the mouse; right click — copy coordinates, open in Google Maps, rename (or F2 in the list), remove. Ctrl+Z undoes changes to the favourites.
+- The mark on the map: put by search or by a right click on the map. It can be moved with the mouse; right click — copy coordinates, open in Google Maps, add to favourites (the name — of the found place or the address of the point, can be corrected right away), remove the mark. The mark became red, like the photo markers (it was blue — the colour of selection). A photo dropped near the mark or a favourite place lands exactly on it — now also a marker dragged on the map.
+- Shift + arrows (and Home, End, PgUp, PgDn) select photos in a row, like Shift+click; Ctrl + arrows move the map, "+" and "−" change its zoom, wherever the focus is (before — only after a click on the map).
 
-**Добавлено**
-- В меню фото (правый щелчок) — «Открыть в Google Картах»: браузер открывается на точке фото, оттуда Street View и спутник.
-- В просмотре фото (пробел) под именем — модель камеры или телефона: «iPhone 14 Pro Max», «Canon EOS 5D Mark II».
+**Changed**
+- Marker colours and sizes as in Google Maps: a red pin with a dark outline and dot, 28 pixels instead of 40; selected photos are blue (it was red — the colour of errors), the current one is blue and slightly larger. Groups have one size, like a pin, with the number exactly in the centre. Old colours in the settings file are replaced by themselves, your own stay.
+- Badges on thumbnails (coordinates, address, altitude, live photo, track) and the pin in the status bar counter are one calm grey colour and differ in shape. The "not saved" pencil is white, in the lower left corner of the picture: it is not information about the photo but the state of the work. On the smallest strip the badges get slightly smaller, and all of them fit.
+- Blue is the colour of selection everywhere: selected photos in the strip have a blue frame (it was white), the current one a thicker frame; on the map in thumbnail mode the current one has a blue frame and is a quarter larger, like the pin. The selection box on the map and the progress bar in the address window are blue too.
+- The "Open Folder…" button on the start screen is grey and of normal size, like the other buttons of the program (it was large and blue).
 
-**Исправлено**
-- Окно, которое доделывает адреса и высоты после выхода (и окно пакетного режима), было великовато, с пустым местом под полосой прогресса. Теперь оно уже, а по высоте ровно под содержимое; длинный список ошибок прокручивается.
+**Fixed**
+- After a quick drag of photos from the strip, the strip sometimes stayed dimmed (since 0.28.0): the "cannot drop here" dimming was turned on after the drag had already ended. Now it is always removed.
+- When you started dragging the thumbnail of a photo with coordinates, the map moved to its marker — and there was nowhere to drag to. Now the map stays where it is.
+- Ctrl+click on a thumbnail worked every other time: if the hand moved the mouse slightly, the click counted as a drag and reset the selection. Now it is a click again.
 
-## 0.35.1 — Стартовый экран не мигает при запуске — 2026-11-25
+**Decisions**
+- Undo is needed (before, it was considered unnecessary): there are many ways to change coordinates now, and a mistake could be corrected only by giving up all unsaved work.
 
-**Исправлено**
-- При запуске на мгновение мигал стартовый экран, хотя открывалась прошлая папка. Теперь он показывается, только когда открыть нечего (или прошлая папка пропала).
+## 0.36.0 — Google Maps from the photo menu, camera model in the photo view — 2026-11-25
 
-## 0.35.0 — Одно окно, последние папки на значке, направление съёмки — 2026-11-25
+**Added**
+- The photo menu (right click) has "Open in Google Maps": the browser opens at the photo's point, from where there are Street View and satellite.
+- In the photo view (Space), under the name — the camera or phone model: "iPhone 14 Pro Max", "Canon EOS 5D Mark II".
 
-**Добавлено**
-- Одно окно: повторный запуск GeoPhotos не открывает второе окно, а выводит на передний план уже открытое; папка или файлы, переданные при запуске или перетащенные на значок, открываются в нём (как при перетаскивании в окно).
-- Последние папки на значке GeoPhotos в панели задач и в «Пуске» (правый щелчок): щелчок открывает папку — даже когда программа закрыта.
-- Направление съёмки: если телефон записал, куда смотрела камера (iPhone), у маркера текущего фото на карте — приглушённый сектор в эту сторону, при приближении до уровня улиц.
+**Fixed**
+- The window that finishes addresses and altitudes after exit (and the batch mode window) was too large, with empty space under the progress bar. Now it is narrower, and exactly as tall as its content; a long list of errors scrolls.
 
-**Исправлено**
-- Текст в поле поиска места набирался белым по белому (с 0.32.1, после тёмных окон Windows) — теперь снова тёмный.
+## 0.35.1 — The start screen does not flash on start — 2026-11-25
 
-## 0.34.0 — Контекстное меню, размер миниатюр в сетке, стартовый экран — 2026-11-25
+**Fixed**
+- On start the start screen flashed for a moment, although the previous folder was being opened. Now it is shown only when there is nothing to open (or the previous folder is gone).
 
-**Добавлено**
-- Контекстное меню фото — правый щелчок по миниатюре или по маркеру на карте (с клавиатуры — клавиша «Меню» или Shift+F10): показать на карте, копировать, вставить и удалить координаты, убрать из ленты, а также новое — «Показать в Проводнике» и «Открыть в другой программе».
-- Размер миниатюр в сетке: Ctrl+колесо мыши или Ctrl + «+» / «−», Ctrl+0 — обычный; запоминается.
-- Стартовый экран: когда ничего не открыто — кнопка «Открыть папку…», последние папки и подсказка про перетаскивание.
+## 0.35.0 — One window, recent folders on the icon, shooting direction — 2026-11-25
 
-**Решения**
-- Разделителей по дням в сетке не будет.
+**Added**
+- One window: starting GeoPhotos again does not open a second window but brings the open one to the front; a folder or files given at start or dropped on the icon open in it (as when dropped into the window).
+- Recent folders on the GeoPhotos icon in the taskbar and in Start (right click): a click opens the folder — even when the program is closed.
+- Shooting direction: if the phone recorded where the camera looked (iPhone), the marker of the current photo on the map has a muted sector in that direction, when zoomed in to street level.
 
-## 0.33.0 — Раскладка ленты: лента слева и сетка — 2026-11-25
+**Fixed**
+- Text in the place search box was typed white on white (since 0.32.1, after the dark Windows dialogs) — now it is dark again.
 
-**Добавлено**
-- Лента миниатюр — внизу или слева: «Вид → Положение ленты». Слева — колонка миниатюр, листается колесом мыши и стрелками ↑ ↓ (← → тоже работают). Выбор запоминается между запусками. На широком мониторе так карте остаётся больше высоты.
-- Сетка миниатюр (G или «Вид → Сетка»): лента на всё окно вместо карты, в несколько рядов — удобно выбирать среди множества фото. Стрелки ↑ ↓ — ряд выше и ниже, Home / End — первое и последнее фото, пробел — просмотр фото (пробел — обратно в сетку), двойной щелчок или C — показать фото на карте. Выход — G или Esc.
-- PageUp / PageDown — выбор на экран фото назад и вперёд, в сетке, в ленте слева и внизу; лента прокручивается следом (раньше прокручивалась только лента, а выбор оставался на месте).
+## 0.34.0 — Context menu, thumbnail size in the grid, start screen — 2026-11-25
 
-**Решения**
-- Карты на всё окно (без ленты) не будет: пользы мало, а это лишняя клавиша и пункт меню.
-- Версия — то, что проверяется и принимается за раз: одна фича или несколько связанных.
+**Added**
+- The photo context menu — right click on a thumbnail or on a map marker (from the keyboard — the Menu key or Shift+F10): show on map, copy, paste and delete coordinates, take off the strip, and new — "Show in Explorer" and "Open in Another Program".
+- Thumbnail size in the grid: Ctrl+mouse wheel or Ctrl + "+" / "−", Ctrl+0 — normal; remembered.
+- Start screen: when nothing is open — the "Open Folder…" button, recent folders and a hint about dragging.
 
-## 0.32.1 — Тёмные меню и окна Windows — 2026-11-25
+**Decisions**
+- There will be no day separators in the grid.
 
-**Исправлено**
-- Строка меню, заголовок окна, полосы прокрутки и окна Windows (выбор файлов, сообщения) были светлыми при светлой теме Windows — теперь всегда тёмные, как сама программа; при открытии окно не мигает белым.
+## 0.33.0 — Strip layout: strip on the left and grid — 2026-11-25
 
-**Решения**
-- Светлой темы и переключателя тем не будет: в программах для фото тёмный интерфейс — стандарт.
-- Будет выбор положения ленты: снизу (как сейчас) или слева — «Вид → Положение ленты». На широком мониторе лента слева оставляет карте больше высоты. Когда — решим отдельно.
+**Added**
+- The thumbnail strip at the bottom or on the left: "View → Strip Position". On the left it is a column of thumbnails, scrolled with the mouse wheel and the ↑ ↓ arrows (← → work too). The choice is remembered between runs. On a wide monitor the map keeps more height this way.
+- Thumbnail grid (G or "View → Grid"): the strip fills the window instead of the map, in several rows — convenient for choosing among many photos. ↑ ↓ arrows — the row above and below, Home / End — the first and last photo, Space — photo view (Space — back to the grid), double click or C — show the photo on the map. Exit — G or Esc.
+- PageUp / PageDown move the selection a screen of photos back and forward, in the grid and in the strip on the left and at the bottom; the strip scrolls along (before, only the strip scrolled, and the selection stayed in place).
 
-## 0.32.0 — Меню «Правка» — 2026-11-25
+**Decisions**
+- There will be no full-window map (without the strip): little use, and it is one more key and menu item.
+- A version is what is checked and accepted at one time: one feature or several related ones.
 
-**Добавлено**
-- Меню «Правка»: «Копировать координаты» (Ctrl+C), «Вставить координаты» (Ctrl+V), «Удалить координаты» (Ctrl+Del), «Убрать из ленты» (Del), «Выбрать все» (Ctrl+A). Раньше это было только в справке; клавиши работают как прежде, в полях ввода — с текстом.
+## 0.32.1 — Dark Windows menus and dialogs — 2026-11-25
 
-**Изменено**
-- В README в разделе «Установка» — что выбрать: установщик делает сверх zip только три вещи (папка в профиле, «Пуск», «Приложения» Windows) и зато обновляет программу сам; zip о новой версии только сообщает.
-- В README и ТЗ сказано явно: «Открыть папку…» всегда открывает всю папку — фото в окне выбирается одно, только чтобы указать папку, выбрать несколько там нельзя намеренно. Только часть фото папки — через «Добавить файлы…» (там можно выбрать несколько) или Del лишнего после открытия.
+**Fixed**
+- The menu bar, window title, scroll bars and Windows dialogs (file choice, messages) were light with the light Windows theme — now they are always dark, like the program itself; the window does not flash white when it opens.
 
-## 0.31.0 — Значения в подсказках значков — 2026-11-25
+**Decisions**
+- There will be no light theme and no theme switch: in photo programs a dark interface is the standard.
+- There will be a choice of strip position: at the bottom (as now) or on the left — "View → Strip Position". On a wide monitor a strip on the left leaves more height to the map. When — to be decided separately.
 
-**Изменено**
-- Подсказка у значков на миниатюре — само значение: у булавки координаты, у домика адрес, у горы высота, у видео длительность (было «Есть координаты», «Есть адрес»…).
-- В начале README (на трёх языках) — вступление: зачем нужна программа — трек, фото с телефона и с фотоаппарата на одной карте, и чем она отличается от Lightroom.
+## 0.32.0 — The Edit menu — 2026-11-25
 
-**Решения**
-- Будет меню «Правка»: копировать, вставить и удалить координаты, убрать из ленты, выбрать все — сейчас это есть только в справке, а что Ctrl+C копирует координаты, а не фото, не догадаться.
-- Тур «как это работает» показывает только то, чего не видно в меню, — прежде всего перетаскивания. Первые карточки: из Проводника в окно, фото на карту, перенос маркера; последняя — фото на трек. Пояснение словами — по маленькому «?» в углу карточки, для тех, кому нужно.
+**Added**
+- The "Edit" menu: "Copy Coordinates" (Ctrl+C), "Paste Coordinates" (Ctrl+V), "Delete Coordinates" (Ctrl+Del), "Take off the Strip" (Del), "Select All" (Ctrl+A). Before, these were only in the help; the keys work as before, in text boxes — with text.
 
-## 0.30.0 — Установщик и автообновление — 2026-11-25
+**Changed**
+- The "Installation" section of the README says what to choose: beyond the zip, the installer does only three things (a folder in the profile, Start, Windows "Apps") and in return updates the program by itself; the zip only reports a new version.
+- The README and the requirements say explicitly: "Open Folder…" always opens the whole folder — the photo in the dialog is chosen only to point at the folder, choosing several there is not possible on purpose. Only some photos of a folder — through "Add Files…" (several can be chosen there) or Del of the rest after opening.
 
-**Добавлено**
-- Установщик для Windows (`GeoPhotos-Setup-<версия>.exe`): ставит программу только для вас, без прав администратора; приветствие, выбор папки, флажок «Ярлык на рабочем столе», запуск после установки; на русском, английском или украинском — по языку Windows. Удаление — через «Приложения» Windows, настройки остаются. Zip для распаковки — по-прежнему рядом.
-- Автообновление: установленная программа при запуске узнаёт о новой версии, скачивает её в фоне и пишет справа в строке состояния «Версия X готова — перезапустить»; щелчок — перезапуск с установкой, иначе установится при выходе. Zip-версия сообщает о новой версии, щелчок открывает страницу релиза. Выключается настройкой `checkUpdates`.
-- Защита собранной программы (предохранители Electron): её нельзя запустить как обычный Node.js или подменить её код.
+## 0.31.0 — Values in badge tooltips — 2026-11-25
 
-**Решения**
-- Пункта «Открыть в GeoPhotos» в контекстном меню Проводника не будет — ни в установщике, ни в программе.
-- Будет тур «как это работает»: несколько карточек с короткими роликами неочевидных действий (перетаскивания, броски, двойные клики) — без текста, само действие объясняет себя. Сделаем позже. Подсказки с клавишами в строке состояния — не делаем: всё это уже есть в меню и в справке.
+**Changed**
+- The tooltip of a badge on a thumbnail is the value itself: the pin — coordinates, the house — address, the mountain — altitude, the video — duration (it was "Has coordinates", "Has address"…).
+- The beginning of the README (in three languages) has an introduction: what the program is for — a track, phone and camera photos on one map, and how it differs from Lightroom.
 
-## 0.29.0 — Сборка релизов в облаке — 2026-11-25
+**Decisions**
+- There will be an "Edit" menu: copy, paste and delete coordinates, take off the strip, select all — now these are only in the help, and that Ctrl+C copies coordinates and not the photo cannot be guessed.
+- The "how it works" tour shows only what cannot be seen in the menu — above all, the drags. The first cards: from Explorer into the window, a photo onto the map, moving a marker; the last — a photo onto a track. An explanation in words is behind a small "?" in the corner of a card, for those who need it.
 
-**Добавлено**
-- Релизы собираются в облаке GitHub (Actions) из открытого кода, а не на компьютере разработчика; GitHub заверяет каждый zip, и любой может проверить, что файл собран из этого репозитория и не изменён (`gh attestation verify`, README → Installation).
-- В README — пошаговая сборка программы из исходников (раздел «Building from source»).
-- Тесты идут в облаке при каждом изменении кода, на Windows и на Linux.
+## 0.30.0 — Installer and automatic updates — 2026-11-25
 
-**Решения**
-- «Заключительного этапа» больше нет: каждая версия рабочая и может оказаться последней, поэтому распространение делается сейчас, как обычные фичи. Ближайшие — сборка релизов в облаке GitHub с проверкой происхождения файлов и инструкция по сборке из исходников, затем установщик для Windows и автообновление.
-- Linux — позже, когда его можно будет проверять (WSL); до этого сборки для Linux не выпускаются, но тесты под Linux будут идти уже со сборкой в облаке. macOS — по-прежнему только если появятся пользователи с Mac.
+**Added**
+- A Windows installer (`GeoPhotos-Setup-<version>.exe`): installs the program for the current user only, without administrator rights; welcome page, folder choice, a "Desktop shortcut" box, start after installation; in Russian, English or Ukrainian — by the language of Windows. Uninstalling — through Windows "Apps", the settings stay. The zip to unpack is still there too.
+- Automatic updates: the installed program learns about a new version at start, downloads it in the background and shows "Version X is ready — restart" on the right of the status bar; a click restarts it with the installation, otherwise it is installed on exit. The zip version reports a new version, a click opens the release page. Turned off with the `checkUpdates` setting.
+- Protection of the built program (Electron fuses): it cannot be run as plain Node.js, and its code cannot be swapped.
 
-## 0.28.0 — Привязка по треку — 2026-11-25
+**Decisions**
+- There will be no "Open in GeoPhotos" item in the Explorer context menu — neither in the installer nor in the program.
+- There will be a "how it works" tour: a few cards with short clips of non-obvious actions (drags, drops, double clicks) — without text, the action explains itself. To be done later. Hints with keys in the status bar — not done: all of that is already in the menu and in the help.
 
-**Добавлено**
-- Привязка по треку. У текущего фото без координат на треке появляется красное кольцо — где вы были в момент съёмки (по времени снимка и его часовому поясу). Фото, брошенное на карту рядом с кольцом (или двойной клик рядом с ним), встаёт точно туда.
-- Фото можно бросить в ленте на трек: каждое получит своё место на треке по времени съёмки, координаты заменяются; снятые вне трека не меняются.
-- Пока фото тянут по ленте, миниатюры, на которые бросить нельзя (например, трек другого дня), бледнеют.
+## 0.29.0 — Releases built in the cloud — 2026-11-25
 
-## 0.27.0 — Скорость чтения папки — 2026-11-24
+**Added**
+- Releases are built in the GitHub cloud (Actions) from the open code, not on the developer's computer; GitHub attests each zip, and anyone can check that a file was built from this repository and not changed (`gh attestation verify`, README → Installation).
+- The README has step-by-step building of the program from source (the "Building from source" section).
+- Tests run in the cloud on every change of the code, on Windows and on Linux.
 
-**Изменено**
-- Папка открывается в несколько раз быстрее: 122 снимка телефона — 0,6 с вместо 4, папка из 1 713 RAW — 7 с вместо 39. Программа не дочитывает файлы до конца и читает их несколькими процессами — по числу файлов, но не больше числа ядер процессора.
+**Decisions**
+- There is no "final stage" any more: every version works and may turn out to be the last, so distribution is done now, like ordinary features. The nearest ones — building releases in the GitHub cloud with a check of where files came from and instructions for building from source, then a Windows installer and automatic updates.
+- Linux — later, when it can be checked (WSL); until then no Linux builds are released, but the tests under Linux will run already with the cloud build. macOS — still only if users with a Mac turn up.
 
-**Решения**
-- Кэш миниатюр на диске не нужен: миниатюры строятся быстро и только для видимой части ленты. Показ ленты по частям, пока читается папка, тоже не нужен — чтение и так быстрое.
+## 0.28.0 — Placing by a track — 2026-11-25
 
-## 0.26.0 — Треки — 2026-11-24
+**Added**
+- Placing by a track. For the current photo without coordinates a red ring appears on the track — where you were at the moment of shooting (by the photo's time and its time zone). A photo dropped on the map near the ring (or a double click near it) lands exactly there.
+- Photos can be dropped in the strip onto a track: each gets its own place on the track by the time of shooting, the coordinates are replaced; those taken outside the track are not changed.
+- While photos are dragged along the strip, the thumbnails they cannot be dropped onto (for example, a track of another day) fade.
 
-**Добавлено**
-- Треки: GPX, KML, KMZ, FIT, TCX и GeoJSON — из открытой папки, через «Добавить файлы…» и перетаскиванием. В ленте трек стоит по времени начала, с миниатюрой-силуэтом своего цвета и значком «трек»; в счётчик и фильтры не входит. На карте — линия (цвета по списку из настроек), путевые точки — флажки цвета трека с названиями (видны при наведении и при крупном масштабе). При наведении на линию — время ближайшей точки по месту трека, высота, пульс, скорость, каденс, температура, мощность — что есть в файле.
-- Выбор трека: клик в ленте или по линии на карте; выбранный трек толще; двойной клик и C — показать трек целиком.
-- Просмотр трека (пробел на треке): карта слегка затемнена и неподвижна, виден только этот трек; слева сводка — начало и конец, расстояние, время всего и в движении, остановки, средняя и наибольшая скорость, набор и сброс высоты, высота, пульс, число точек, устройство; внизу профиль высоты и, если есть, пульса; при наведении на профиль по треку бежит точка.
-- Ctrl+Del — удалить у выбранных фото координаты, адрес и высоту.
+## 0.27.0 — Folder reading speed — 2026-11-24
 
-**Исправлено**
-- При добавлении нескольких треков выбранными становились все → теперь выбираются добавленные фото, а если добавлены только треки — первый из них (трек выбирается один).
-- Выход из просмотра трека возвращал карту к треку, с которого начали, даже если в просмотре выбрали другой → теперь карта показывает текущий трек целиком (или текущее фото).
+**Changed**
+- A folder opens several times faster: 122 phone photos — 0.6 s instead of 4, a folder of 1,713 RAW files — 7 s instead of 39. The program does not read files to the end and reads them with several processes — by the number of files, but no more than the number of processor cores.
 
-**Изменено**
-- «Добавить файлы…» открывается в папке, из которой файлы добавляли в прошлый раз (и после перезапуска), а не в открытой папке.
-- Del теперь всегда убирает выбранные фото или трек из ленты; если у фото есть несохранённые изменения — сначала вопрос. Удаление координат — Ctrl+Del.
+**Decisions**
+- A thumbnail cache on disk is not needed: thumbnails are made fast and only for the visible part of the strip. Showing the strip in parts while the folder is read is not needed either — reading is fast as it is.
 
-**Решения**
-- Треки будут: в 0.26.0 — показ (GPX, KML, KMZ, FIT, TCX, GeoJSON) в ленте и на карте, путевые точки, подсказка на линии, просмотр трека по пробелу со сводкой и профилем высоты; в следующих версиях — помощь в привязке фото по времени. Прежний отказ от треков отменён.
-- Del будет всегда убирать фото или трек из ленты (с вопросом, если есть несохранённые изменения), а удаление координат переедет на Ctrl+Del — одна клавиша, одно действие.
-- Репозиторий открыт. Готовая программа — zip в GitHub Releases (первый — 0.25.0); установка — распаковкой, инструкция в README. Мастер установки и автообновление — по-прежнему на заключительном этапе.
+## 0.26.0 — Tracks — 2026-11-24
 
-**Добавлено**
-- В README — раздел «Installation» (скачать, распаковать, первый запуск, exiftool, обновление, удаление) и возможности 0.25.0.
-- README на русском (`README.ru.md`) и украинском (`README.uk.md`) — всё для пользователя, кроме раздела для разработчиков; переключатель языков вверху каждого.
+**Added**
+- Tracks: GPX, KML, KMZ, FIT, TCX and GeoJSON — from the open folder, through "Add Files…" and by dragging. In the strip a track stands by its start time, with a silhouette thumbnail in its colour and a "track" badge; it is not counted or filtered. On the map — a line (colours from a list in the settings), waypoints — flags in the track's colour with names (seen on hover and at large zoom). Hovering over the line shows the time of the nearest point at that place of the track, altitude, heart rate, speed, cadence, temperature, power — whatever the file has.
+- Choosing a track: a click in the strip or on the line on the map; the selected track is thicker; double click and C — show the whole track.
+- Track view (Space on a track): the map is slightly dimmed and still, only this track is seen; on the left a summary — start and end, distance, total and moving time, stops, average and top speed, ascent and descent, altitude, heart rate, number of points, device; at the bottom the elevation profile and, if present, heart rate; hovering over the profile runs a dot along the track.
+- Ctrl+Del — delete the coordinates, address and altitude of the selected photos.
 
-## 0.25.0 — Папка и отдельные файлы — 2026-11-24
+**Fixed**
+- When several tracks were added, all of them became selected → now the added photos are selected, and if only tracks were added — the first of them (one track is selected at a time).
+- Leaving the track view brought the map back to the track it started from, even if another one was chosen in the view → now the map shows the whole current track (or the current photo).
 
-**Добавлено**
-- «Файл → Добавить файлы…» (Ctrl+Shift+O): выбранные файлы добавляются в ленту к тому, что в ней уже есть, — можно собрать ленту из разных папок. Перетаскивание файлов из Проводника и файлы в параметрах запуска делают то же; перетаскивание папки открывает её, как раньше.
-- Del у фото без координат убирает их из ленты (файлы на диске не меняются).
-- Добавленные файлы, убранные из ленты фото и папка восстанавливаются при следующем запуске; F5 перечитывает и папку, и добавленные файлы.
+**Changed**
+- "Add Files…" opens in the folder files were added from last time (also after a restart), not in the open folder.
+- Del now always takes the selected photos or track off the strip; if a photo has unsaved changes — a question first. Deleting coordinates — Ctrl+Del.
 
-**Изменено**
-- «Открыть фото…» называется «Открыть папку…» (Ctrl+O); работает так же — выбранное фото открывает свою папку.
-- Перетаскивание одного фото из Проводника больше не открывает его папку, а добавляет фото в ленту.
-- Фото не из открытой папки показываются с полным путём.
+**Decisions**
+- There will be tracks: in 0.26.0 — showing them (GPX, KML, KMZ, FIT, TCX, GeoJSON) in the strip and on the map, waypoints, a tooltip on the line, the track view on Space with a summary and an elevation profile; in the next versions — help with placing photos by time. The earlier refusal of tracks is cancelled.
+- Del will always take a photo or track off the strip (with a question if there are unsaved changes), and deleting coordinates moves to Ctrl+Del — one key, one action.
+- The repository is open. The ready program is a zip in GitHub Releases (the first one — 0.25.0); installation — by unpacking, instructions in the README. An installation wizard and automatic updates are still at the final stage.
 
-**Решения**
-- Лента собирается из папки и отдельных файлов. Открытие папки («Открыть папку…», Ctrl+O — бывший «Открыть фото…»; перетаскивание папки; параметр запуска) начинает всё заново, как раньше. «Добавить файлы…» (Ctrl+Shift+O), перетаскивание файлов и файлы в параметрах запуска добавляют их в ленту, ничего не сбрасывая, — можно собрать ленту из разных папок. В «Недавние» попадают только папки.
-- Del у фото без координат (или повторный Del) убирает их из ленты; файлы на диске не меняются. Убранные файлы папки не возвращаются по F5 и при следующем запуске.
-- Термины: «папка» (не «директория»); «фото» — общее слово для фото и видео.
-- Треки (GPX и другие) — будут обсуждаться после этой версии; прежний отказ от них пересматривается.
+**Added**
+- The README has an "Installation" section (download, unpack, first start, exiftool, updating, removal) and the features of 0.25.0.
+- The README in Russian (`README.ru.md`) and Ukrainian (`README.uk.md`) — everything for users, except the section for developers; a language switch at the top of each.
 
-## 0.24.2 — Веер миниатюр — 2026-11-24
+## 0.25.0 — A folder and separate files — 2026-11-24
 
-**Исправлено**
-- В режиме миниатюр на карте фото в одной точке раскрывались веером слишком тесно: миниатюры налезали на полупрозрачную миниатюру группы, оставшуюся в центре. Теперь веер раздвигается по размеру миниатюр, а группа на время веера скрыта.
+**Added**
+- "File → Add Files…" (Ctrl+Shift+O): the chosen files are added to the strip, to what is already there — the strip can be put together from different folders. Dragging files from Explorer and files given at start do the same; dragging a folder opens it, as before.
+- Del on photos without coordinates takes them off the strip (the files on disk do not change).
+- Added files, photos taken off the strip and the folder are restored at the next start; F5 rereads both the folder and the added files.
 
-## 0.24.1 — Заголовок окна, решения — 2026-11-22
+**Changed**
+- "Open Photo…" is called "Open Folder…" (Ctrl+O); it works the same way — the chosen photo opens its folder.
+- Dragging a single photo from Explorer no longer opens its folder but adds the photo to the strip.
+- Photos not from the open folder are shown with their full path.
 
-**Изменено**
-- В заголовке окна — только имя папки, без полного пути: «master — GeoPhotos». Длинный путь на панели задач обрезал имя.
+**Decisions**
+- The strip is put together from a folder and separate files. Opening a folder ("Open Folder…", Ctrl+O — formerly "Open Photo…"; dragging a folder; a start parameter) starts everything anew, as before. "Add Files…" (Ctrl+Shift+O), dragging files and files given at start add them to the strip without resetting anything — the strip can be put together from different folders. Only folders go to "Open Recent".
+- Del on photos without coordinates (or a second Del) takes them off the strip; the files on disk do not change. Files of the folder taken off the strip do not come back on F5 or at the next start.
+- Terms: "folder" (not "directory"); "photo" — the common word for photos and videos.
+- Tracks (GPX and others) will be discussed after this version; the earlier refusal of them is being reconsidered.
 
-**Решения**
-- Папку без своих фото, только с вложенными, открывают перетаскиванием из Проводника; пункта «Открыть папку…» не будет — меню остаётся лаконичным.
-- Подписи кода не будет. Установщик без подписи: Windows при первом запуске предупредит, это проходится через «Подробнее → Выполнить в любом случае».
+## 0.24.2 — Thumbnail fan — 2026-11-24
 
-## 0.24.0 — «Живые» фото — 2026-11-22
+**Fixed**
+- In thumbnail mode on the map, photos at one point fanned out too tightly: the thumbnails overlapped the half-transparent thumbnail of the group left in the centre. Now the fan spreads by the size of the thumbnails, and the group is hidden while it is open.
 
-**Добавлено**
-- «Живые» фото: с роликом внутри файла (Xiaomi, Google Pixel, Samsung) и Live Photo с iPhone (фото + MOV). Значок с жёлтыми кольцами на миниатюре, в подсказке — «Живое фото».
-- В ленте ролик идёт без звука по кругу, пока над миниатюрой мышь; когда «живое» фото становится выбранным — проигрывается один раз. В режиме просмотра (пробел) — один раз, затем остаётся фото.
+## 0.24.1 — Window title, decisions — 2026-11-22
 
-**Изменено**
-- Live Photo с iPhone — один элемент ленты: MOV отдельно не показывается и не считается. Координаты, адрес и высота пишутся и в фото, и в его MOV (раньше MOV был отдельным видео).
-- Подсказка в поле поиска — «Найти место» вместо «Найти место — Enter».
+**Changed**
+- The window title has only the folder name, without the full path: "master — GeoPhotos". A long path in the taskbar cut off the name.
 
-**Решения**
-- Стрелки ← → в открытом меню не переключают пункты верхнего уровня: так устроено меню самого Electron (известная ошибка, не исправлена), в программе это не исправить.
+**Decisions**
+- A folder with no photos of its own, only with subfolders, is opened by dragging it from Explorer; there will be no "Open Folder…" item for it — the menu stays concise.
+- There will be no code signing. The installer is unsigned: Windows warns on the first start, which is passed through "More info → Run anyway".
 
-## 0.23.0 — Установка exiftool, выбор языка — 2026-11-22
+## 0.24.0 — Live photos — 2026-11-22
 
-**Добавлено**
-- Окно «exiftool не найден» (если его нет ни по пути из настроек, ни в обычных местах) теперь предлагает по порядку:
-  - «Установить для GeoPhotos» — программа сама скачивает официальный exiftool с exiftool.org (около 11 МБ), сверяет контрольную сумму и кладёт его рядом с GeoPhotos.exe, затем сразу продолжает запуск; ход — в маленьком окне с «Отмена». Если в папку программы писать нельзя — ставит в профиль пользователя и запоминает путь в настройках.
-  - «Установить с сайта» — открывает exiftool.org.
-  - «Указать exiftool.exe…» — выбор файла; путь проверяется и запоминается в настройках.
-  - «Закрыть».
+**Added**
+- Live photos: with a clip inside the file (Xiaomi, Google Pixel, Samsung) and iPhone Live Photos (photo + MOV). A badge with yellow rings on the thumbnail, "Live photo" in the tooltip.
+- In the strip the clip plays silently in a loop while the mouse is over the thumbnail; when a live photo becomes selected, it plays once. In the photo view (Space) — once, then the photo stays.
 
-- Меню «Сервис → Язык»: English, Русский, Українська. Выбор запоминается в файле настроек, и программа сразу перезапускается с прежней папкой (если есть несохранённые изменения — сначала обычный вопрос).
+**Changed**
+- An iPhone Live Photo is one item of the strip: the MOV is not shown or counted separately. Coordinates, address and altitude are written both to the photo and to its MOV (before, the MOV was a separate video).
+- The hint in the search box is "Find a place" instead of "Find a place — Enter".
 
-**Изменено**
-- Кнопка «Открыть файл настроек» из этого окна убрана: путь к exiftool теперь выбирается файлом.
-- Язык по умолчанию — язык Windows (если для него есть перевод), а не всегда английский. Так и самое первое окно (например, «exiftool не найден») — на языке системы.
+**Decisions**
+- The ← → arrows in an open menu do not switch top-level items: that is how Electron's own menu works (a known bug, not fixed), it cannot be fixed in the program.
 
-## 0.22.1 — Исправления безопасности — 2026-11-22
+## 0.23.0 — Installing exiftool, choosing the language — 2026-11-22
 
-**Исправлено**
-- Опасно: перевод строки в названии места внутри фото (или в ответе сервиса адресов) превращался в команды exiftool при сохранении, и через них можно было выполнить произвольный код. Теперь названия мест всегда в одну строку, а exiftool не получает аргументов с переводом строки.
-- Название найденного места показывалось на карте как HTML — теперь как текст.
+**Added**
+- The "exiftool not found" window (if it is neither at the path from the settings nor in the usual places) now offers, in order:
+  - "Install for GeoPhotos" — the program downloads the official exiftool from exiftool.org itself (about 11 MB), checks the checksum and puts it next to GeoPhotos.exe, then goes on starting at once; the progress is in a small window with "Cancel". If the program folder cannot be written to, it installs it into the user profile and remembers the path in the settings.
+  - "Install from the website" — opens exiftool.org.
+  - "Locate exiftool.exe…" — choosing the file; the path is checked and remembered in the settings.
+  - "Close".
 
-**Изменено**
-- В окне «exiftool не найден» и в README объяснено, как положить exiftool рядом с программой без установки: exiftool.exe вместе с папкой exiftool_files; файл «exiftool(-k).exe» из zip нужно переименовать.
+- The "Tools → Language" menu: English, Русский, Українська. The choice is remembered in the settings file, and the program restarts at once with the same folder (if there are unsaved changes — the usual question first).
 
-## 0.22.0 — Видео: привязка — 2026-11-22
+**Changed**
+- The "Open Settings File" button was removed from that window: the path to exiftool is now chosen as a file.
+- The default language is the language of Windows (if there is a translation for it), not always English. So the very first window (for example, "exiftool not found") is in the language of the system.
 
-**Добавлено**
-- Видео привязываются так же, как фото: перетаскиванием на карту и внутри ленты, маркером, двойным щелчком по карте, Ctrl+V, Del; получают адрес и высоту; пакетный режим тоже обрабатывает видео.
-- Куда пишется: MOV, MP4, M4V, 3GP — в сам файл, туда, где координаты хранят телефоны (их видят Google Фото, Apple Photos и другие программы); адрес — в XMP файла. AVI, MPG, MTS, MKV, WMV и другие — в XMP рядом (MVI_0001.xmp), сам ролик не меняется.
-- Время изменения видеофайла при записи сохраняется — у некоторых роликов это единственная дата.
+## 0.22.1 — Security fixes — 2026-11-22
 
-**Решения**
-- Координаты из трека (GoPro, регистраторы) удалить нельзя — Del для такого ролика даёт ошибку записи; новые координаты пишутся поверх и читаются первыми.
-- Проводник Windows читает записанные в MOV и MP4 координаты так же, как координаты телефона, но в своём окне их не показывает (столбцов широты и долготы в Windows 11 нет). FastStone Image Viewer координаты видео не показывает вообще, в том числе записанные телефоном.
+**Fixed**
+- Dangerous: a line break in a place name inside a photo (or in the reply of the address service) turned into exiftool commands on save, and arbitrary code could be run through them. Now place names are always on one line, and exiftool never gets arguments with a line break.
+- The name of a found place was shown on the map as HTML — now as text.
 
-## 0.21.0 — Строка состояния, высота 0, поиск exiftool — 2026-11-22
+**Changed**
+- The "exiftool not found" window and the README explain how to put exiftool next to the program without installing it: exiftool.exe together with the exiftool_files folder; the file "exiftool(-k).exe" from the zip has to be renamed.
 
-**Изменено**
-- Строка состояния: имя текущего фото — светлым, дата, размер файла и (у видео) длительность — тем же цветом приглушённо, через тусклую точку: `IMG_3381_DxO.jpg   2010-07-03 21:19:56 · 6,4 МБ`. Размер — новый.
-- Пометки «(дата файла)» и «(из имени файла)» убраны везде — в строке состояния, подсказке и режиме просмотра.
-- Даты — в региональном формате Windows, как в Проводнике («03.07.2010 21:19:56»), а не «2010-07-03».
+## 0.22.0 — Videos: placing — 2026-11-22
 
-- Высота 0 у фото с координатами проверяется, пока включено «Сервис → Получать высоту» (и в пакетном режиме): если рельеф в точке выше 10 м над морем (или ниже −10), 0 заменяется высотой рельефа — как несохранённое изменение. У берега моря 0 остаётся.
-- Если exiftool не найден по пути из настроек, программа ищет его сама в обычных местах (рядом с программой, установщик exiftool для Windows и winget, Chocolatey, Scoop, папка Windows). Не нашла — в окне кнопки «Скачать exiftool», «Открыть файл настроек» (создаётся, если его ещё нет) и «Закрыть». Раньше было только «OK», а файла настроек при первом запуске ещё не было.
+**Added**
+- Videos are placed like photos: by dragging onto the map and within the strip, with a marker, by a double click on the map, Ctrl+V, Del; they get an address and altitude; the batch mode processes videos too.
+- Where it is written: MOV, MP4, M4V, 3GP — into the file itself, where phones keep coordinates (Google Photos, Apple Photos and other programs see them); the address — into the file's XMP. AVI, MPG, MTS, MKV, WMV and others — into an XMP sidecar (MVI_0001.xmp), the clip itself is not changed.
+- The modification time of a video file is kept on writing — for some clips it is the only date.
 
-**Решения**
-- Привязка видео переносится на 0.22.0.
-- exiftool по-прежнему не входит в программу — его ставят отдельно.
+**Decisions**
+- Coordinates from a track (GoPro, dashcams) cannot be deleted — Del on such a clip gives a write error; new coordinates are written on top and read first.
+- Windows Explorer reads coordinates written to MOV and MP4 just like those of a phone, but does not show them in its window (Windows 11 has no latitude and longitude columns). FastStone Image Viewer does not show video coordinates at all, including those written by a phone.
 
-## 0.20.0 — Видео: показ — 2026-11-22
+## 0.21.0 — Status bar, altitude 0, finding exiftool — 2026-11-22
 
-**Добавлено**
-- Видео в ленте и на карте вместе с фото: MOV, MP4, M4V, 3GP, AVI, MPG, MPEG, VOB, MTS, M2TS, MKV, WMV, FLV и другие, которые читает exiftool. Миниатюра — та же, что у Проводника Windows (ffmpeg не нужен); если Windows кадр не отдаёт — заглушка. Значок «плёнка» в верхней строке миниатюры; в подсказке — «Видео, 0:47».
-- Режим просмотра (пробел) для видео: крупный кадр и кнопка «Открыть в проигрывателе» — ролик открывается программой Windows по умолчанию. Проигрывания в самой программе нет.
-- Координаты видео читаются: из метаданных телефона (QuickTime), XMP рядом, а если их нет — первая точка трека (GoPro, регистраторы, дроны, Sony; такие ролики читаются дольше).
-- «Открыть фото…» показывает и видео.
-- Дата из имени файла (`20190816_192927`, `VID_20250426_101211`, `1998 03 19 …`) — для фото и видео без даты съёмки, раньше времени изменения файла; в подсказке помечена «(из имени файла)».
+**Changed**
+- Status bar: the name of the current photo — light, the date, file size and (for videos) duration — the same colour, muted, separated by a dim dot: `IMG_3381_DxO.jpg   2010-07-03 21:19:56 · 6.4 MB`. The size is new.
+- The notes "(file date)" and "(from the file name)" were removed everywhere — in the status bar, the tooltip and the photo view.
+- Dates are in the regional format of Windows, as in Explorer ("03.07.2010 21:19:56"), not "2010-07-03".
 
-**Решения**
-- Время съёмки видео — только для порядка ленты и показа, никуда не пишется. Телефоны пишут время в UTC — оно переводится в местное время места съёмки по координатам; камеры (Canon, Olympus и др.) пишут местное — берётся как есть (проверено по фото той же камеры); пояс, указанный в файле, важнее (ТЗ, п. 4.2).
-- Видео пока только показываются: перетащить их, вставить или удалить координаты, получить адрес и высоту нельзя — это 0.21.0. Фото, брошенное на видео с координатами, получает их; Ctrl+C с видео работает.
-- Запись координат видео (0.21.0): MOV, MP4 и родственные — в сам файл, остальные — в XMP рядом.
+- Altitude 0 of photos with coordinates is checked while "Tools → Get Altitude" is on (and in batch mode): if the terrain at the point is higher than 10 m above sea level (or lower than −10), 0 is replaced by the terrain altitude — as an unsaved change. At the seashore 0 stays.
+- If exiftool is not found at the path from the settings, the program looks for it in the usual places itself (next to the program, the exiftool installer for Windows and winget, Chocolatey, Scoop, the Windows folder). Not found — the window has "Download exiftool", "Open Settings File" (created if it does not exist yet) and "Close" buttons. Before, there was only "OK", and on the first start the settings file did not exist yet.
 
-## 0.19.0 — Выделение на карте, повтор запросов — 2026-11-12
+**Decisions**
+- Placing videos moves to 0.22.0.
+- exiftool is still not part of the program — it is installed separately.
 
-**Добавлено**
-- Выделение на карте прямоугольником: Ctrl+перетаскивание по карте — выбираются фото, чьи маркеры в рамке (и спрятанные в группах), вместо прежнего выбора. Shift+перетаскивание по-прежнему приближает к области.
-- Если выбрано несколько фото и потащить маркер одного из них — в новую точку переезжают все выбранные фото с координатами.
-- Адреса и высоты, которые сервис не отдал (ошибка, тайм-аут), запрашиваются снова в фоне: через 30 с, 2 мин и 10 мин. В строке состояния такие точки считаются, а время — до ближайшего повтора. В пакетном режиме они повторяются в конце, ещё два раза. Ожидание ответа сервиса — 20 с вместо 15.
-- Строки о прямоугольнике и переносе выбранных — в справке (F1).
+## 0.20.0 — Videos: showing — 2026-11-22
 
-**Решено**
-- GPX-треки не нужны — ни привязка по треку, ни показ трека на карте: редкий сценарий, усложнил бы программу; для него есть Geosetter.
+**Added**
+- Videos in the strip and on the map together with photos: MOV, MP4, M4V, 3GP, AVI, MPG, MPEG, VOB, MTS, M2TS, MKV, WMV, FLV and others that exiftool reads. The thumbnail is the same as in Windows Explorer (ffmpeg is not needed); if Windows gives no frame — a placeholder. A "film" badge in the top row of the thumbnail; "Video, 0:47" in the tooltip.
+- Photo view (Space) for videos: a large frame and an "Open in Player" button — the clip opens in the default Windows program. There is no playback in the program itself.
+- Video coordinates are read: from the phone's metadata (QuickTime), an XMP sidecar, and if there are none — the first point of the track (GoPro, dashcams, drones, Sony; such clips take longer to read).
+- "Open Photo…" shows videos too.
+- A date from the file name (`20190816_192927`, `VID_20250426_101211`, `1998 03 19 …`) — for photos and videos without a shooting date, before the file modification time; marked "(from the file name)" in the tooltip.
 
-**Изменено**
-- README: описан пакетный режим (параметры, окно хода, коды возврата, примеры) и обновлены возможности, которые появились после 0.4.0 (адрес, высота, Del, Ctrl+C/V, миниатюры на карте, вложенные папки, «Обновить», меню «Сервис»).
+**Decisions**
+- The shooting time of a video is only for the order of the strip and for showing, it is not written anywhere. Phones write the time in UTC — it is turned into the local time of the place of shooting by the coordinates; cameras (Canon, Olympus etc.) write local time — it is taken as is (checked against photos from the same camera); a time zone given in the file takes precedence (requirements, § 4.2).
+- Videos are only shown for now: they cannot be dragged, their coordinates cannot be pasted or deleted, and they get no address or altitude — that is 0.21.0. A photo dropped onto a video with coordinates gets them; Ctrl+C from a video works.
+- Writing video coordinates (0.21.0): MOV, MP4 and related — into the file itself, the rest — into an XMP sidecar.
 
-## 0.18.0 — Обновить (F5) — 2026-11-11
+## 0.19.0 — Selecting on the map, retrying requests — 2026-11-12
 
-**Добавлено**
-- «Файл → Обновить» (F5): перечитать открытую папку, если файлы изменились снаружи — новые появляются, удалённые исчезают, изменённые другой программой показываются заново. Выбранные фото, фильтр, карта и прокрутка ленты остаются как были; при несохранённых изменениях — обычный вопрос. Строка — в справке (F1).
+**Added**
+- Selecting on the map with a box: Ctrl+drag on the map — the photos whose markers are in the box (also those hidden in groups) are selected, instead of the previous selection. Shift+drag still zooms in to an area.
+- If several photos are selected and the marker of one of them is dragged, all selected photos with coordinates move to the new point.
+- Addresses and altitudes that the service did not give (an error, a timeout) are requested again in the background: after 30 s, 2 min and 10 min. The status bar counts such points, and the time is until the nearest retry. In batch mode they are retried at the end, twice more. The wait for the service's reply is 20 s instead of 15.
+- Lines about the box and moving the selected photos are in the help (F1).
 
-**Исправлено**
-- Украинский: в меню «Файл» у «Відкрити фото…» и «Зберегти вибрані» была одна и та же буква быстрого доступа.
+**Decided**
+- GPX tracks are not needed — neither placing by a track nor showing a track on the map: a rare case that would make the program more complex; Geosetter is there for it.
 
-**Решено**
-- Не нужны: ручной ввод координат в поля, коррекция времени камеры, направление съёмки, «Revert» (отмена несохранённых изменений) — убраны из планов (ТЗ, пп. 9.3–9.4).
-- Видео не нужно: поддержка MP4/MOV была опробована и откачена — большинство роликов в MPG и AVI, куда координаты не записать, превью без ffmpeg нет, а функция редко нужна (ТЗ, п. 3.3.6).
+**Changed**
+- README: the batch mode is described (parameters, progress window, exit codes, examples), and the features that appeared after 0.4.0 are updated (address, altitude, Del, Ctrl+C/V, thumbnails on the map, subfolders, "Refresh", the "Tools" menu).
 
-## 0.17.0 — Пакетный режим, украинский язык — 2026-11-11
+## 0.18.0 — Refresh (F5) — 2026-11-11
 
-**Добавлено**
-- Пакетный режим: `GeoPhotos.exe --batch [--no-address] [--no-altitude] [--subfolders] [--overwrite] <папка | файл ...>` — адреса и высоты для фото с координатами записываются сразу в файлы, без главного окна. По умолчанию получаются и адрес, и высота; фото, у которых они уже есть, пропускаются (`--overwrite` — перезаписать). Вместо главного окна — маленькое окно хода: что делается, полоса (и на значке в панели задач), сколько примерно осталось, «Отмена». В конце — итог (записано, пропущено, ошибки со списком); без ошибок окно закрывается само через 10 секунд. Код возврата: 0 — всё сделано, 1 — ошибки, 2 — неверные параметры, 3 — отменено.
-- Украинский язык интерфейса: `"language": "uk"` в файле настроек.
-- Выход, пока адреса и высоты ещё получаются: вопрос с числом оставшихся фото и временем — «Остаться», «Сохранить и закончить в фоне» (изменения сохраняются, главное окно закрывается, остальное дописывает окно хода и закрывается само), «Выйти без них».
+**Added**
+- "File → Refresh" (F5): reread the open folder if the files changed outside — new ones appear, deleted ones disappear, those changed by another program are shown anew. The selected photos, the filter, the map and the scroll of the strip stay as they were; with unsaved changes — the usual question. The line is in the help (F1).
 
-## 0.16.0 — Высота по координатам — 2026-11-11
+**Fixed**
+- Ukrainian: in the "File" menu, "Відкрити фото…" and "Зберегти вибрані" had the same access key.
 
-**Добавлено**
-- «Сервис → Получать высоту» (флажок, запоминается): высота над уровнем моря для всех фото папки с координатами и без высоты, из Open-Meteo (рельеф Copernicus, шаг 90 м; до 100 точек одним запросом — почти мгновенно). Высота, уже записанная в файле (например, телефоном), читается и не запрашивается.
-- Значок-гора в верхней строке миниатюры — у фото есть высота. Сама высота — в режиме просмотра фото рядом с координатами («· 290 m»).
-- В строке состояния и в вопросе при сохранении — сколько адресов и высот осталось получить.
-- В «О программе» — источник высот (Open-Meteo, Copernicus DEM GLO-90), как требуют условия сервиса.
+**Decided**
+- Not needed: entering coordinates by hand in fields, camera time correction, shooting direction, "Revert" (discarding unsaved changes) — removed from the plans (requirements, §§ 9.3–9.4).
+- Video is not needed: MP4/MOV support was tried and rolled back — most clips are MPG and AVI, which coordinates cannot be written to, there is no preview without ffmpeg, and the function is rarely needed (requirements, § 3.3.6).
 
-**Изменено**
-- Ctrl+C копирует не только координаты, но и адрес и высоту текущего фото; Ctrl+V вставляет все три, пока в буфере то, что скопировала программа. Текст из другого места (например, Google Maps) — как раньше, только координаты.
-- В строке состояния — только имя и дата текущего фото: координаты (они есть по Ctrl+C и в режиме просмотра) и «изменено, не сохранено» (видно по карандашу на миниатюре) убраны.
-- Перетаскивание внутри ленты работает в обе стороны: фото с координатами, брошенное на фото без координат, отдаёт ему свои координаты (если перетаскивается несколько фото — только если они все из одной точки). Как и раньше, фото, брошенные на фото с координатами, получают его координаты.
-- При смене координат прежняя высота фото тоже удаляется (раньше оставалась и могла стать неверной); при включённом флажке получается новая. Высота пишется туда же, куда координаты: в EXIF файла и в XMP рядом.
+## 0.17.0 — Batch mode, Ukrainian — 2026-11-11
 
-## 0.15.0 — Адрес по координатам — 2026-11-11
+**Added**
+- Batch mode: `GeoPhotos.exe --batch [--no-address] [--no-altitude] [--subfolders] [--overwrite] <folder | file ...>` — addresses and altitudes for photos with coordinates are written straight to the files, without the main window. By default both the address and the altitude are got; photos that already have them are skipped (`--overwrite` — overwrite). Instead of the main window there is a small progress window: what is being done, a bar (also on the taskbar icon), roughly how much is left, "Cancel". At the end — a summary (written, skipped, errors with a list); without errors the window closes by itself after 10 seconds. Exit code: 0 — all done, 1 — errors, 2 — wrong parameters, 3 — cancelled.
+- Ukrainian interface: `"language": "uk"` in the settings file.
+- Exiting while addresses and altitudes are still being got: a question with the number of photos left and the time — "Stay", "Save and finish in the background" (the changes are saved, the main window closes, the progress window writes the rest and closes by itself), "Exit without them".
 
-**Добавлено**
-- Меню «Сервис» с флажком «Получать адрес». Пока он включён, программа получает адрес (страна, код страны, область, город, улица с домом) для всех фото открытой папки, у которых есть координаты, но нет адреса, — в том числе сразу после перетаскивания на карту. Названия — на языке интерфейса. Сервис — Nominatim (по умолчанию публичный, не чаще запроса в секунду; адрес и пауза — в настройках `geocode`). Фото в одной точке получают адрес одним запросом. Флажок запоминается между запусками.
-- В строке состояния — сколько адресов осталось получить и примерно за какое время.
-- Если сохранить, пока адреса ещё получаются, — вопрос: «Подождать и сохранить», «Сохранить без них», «Отмена».
-- Значок-домик в верхней строке миниатюры, рядом со значком координат, — у фото есть адрес. Места в этой строке закреплены: дальше будут высота и ещё одно место в запас. Сам адрес — в режиме просмотра фото (пробел) под именем, датой и координатами (координаты там тоже новые).
-- Адрес, уже записанный в файле (например, Lightroom), читается и показывается.
+## 0.16.0 — Altitude by coordinates — 2026-11-11
 
-**Изменено**
-- При смене координат прежний адрес фото удаляется — при включённом флажке вместо него получается новый. Адрес пишется в XMP (как в Lightroom); старые названия мест в IPTC при записи удаляются, чтобы не расходились.
-- Поиск мест и получение адресов делят ограничение «не чаще запроса в секунду» к одному серверу.
-- В окне «О программе»: «Привязка фото к карте» — без «Ручная» и без точки в конце.
-- Лог называется `geophotos.log` (был `main.log` — имя по умолчанию библиотеки); запасные — `geophotos-<дата>-<время>-<процесс>.log`. Файлы со старым именем удаляются при запуске, об этом — строка в новом логе.
-- «Открыть файл настроек» перенесён из меню «Файл» в «Сервис», там же новый пункт «Открыть папку логов». Из окна «О программе» ссылки на настройки и логи убраны, ссылки на лицензии остались.
+**Added**
+- "Tools → Get Altitude" (a check item, remembered): the altitude above sea level for all photos of the folder with coordinates and without an altitude, from Open-Meteo (Copernicus terrain, 90 m grid; up to 100 points in one request — almost instant). An altitude already written in the file (for example, by a phone) is read and not requested.
+- A mountain badge in the top row of the thumbnail — the photo has an altitude. The altitude itself is in the photo view next to the coordinates ("· 290 m").
+- The status bar and the question on saving say how many addresses and altitudes are still to be got.
+- "About GeoPhotos" names the source of altitudes (Open-Meteo, Copernicus DEM GLO-90), as the terms of the service require.
 
-## 0.14.0 — Удаление координат (Del) — 2026-11-11
+**Changed**
+- Ctrl+C copies not only the coordinates but also the address and altitude of the current photo; Ctrl+V pastes all three while the clipboard holds what the program copied. Text from elsewhere (for example, Google Maps) — as before, only coordinates.
+- The status bar shows only the name and date of the current photo: the coordinates (they are available through Ctrl+C and in the photo view) and "modified, not saved" (seen by the pencil on the thumbnail) were removed.
+- Dragging within the strip works both ways: a photo with coordinates dropped onto a photo without coordinates gives it its coordinates (if several photos are dragged — only if they are all at one point). As before, photos dropped onto a photo with coordinates get its coordinates.
+- When the coordinates change, the photo's old altitude is removed too (before, it stayed and could become wrong); with the check item on, a new one is got. The altitude is written where the coordinates go: to the file's EXIF and to the XMP sidecar.
 
-**Добавлено**
-- Del удаляет у выбранных фото координаты, а с ними высоту и адрес. Это несохранённое изменение: в файл оно попадает по «Сохранить» — удаляются весь GPS-блок EXIF, GPS-поля XMP (во встроенном и в XMP рядом) и названия мест (страна, область, город, место) в XMP и IPTC; остальные поля не трогаются. RAW-файл сам по-прежнему не меняется: если координаты записаны внутри RAW, удалить их нельзя — фото попадёт в список ошибок. Строка — в справке (F1).
+## 0.15.0 — Address by coordinates — 2026-11-11
 
-## 0.13.0 — Вложенные папки — 2026-11-11
+**Added**
+- The "Tools" menu with a "Get Address" check item. While it is on, the program gets the address (country, country code, state, city, street with house number) for all photos of the open folder that have coordinates but no address — including right after dragging onto the map. The names are in the language of the interface. The service is Nominatim (by default the public one, no more than one request per second; the address and the pause are in the `geocode` settings). Photos at one point get their address with one request. The check item is remembered between runs.
+- The status bar says how many addresses are still to be got and roughly in what time.
+- Saving while addresses are still being got asks: "Wait and save", "Save without them", "Cancel".
+- A house badge in the top row of the thumbnail, next to the coordinates badge — the photo has an address. The places in this row are fixed: next come altitude and one more spare place. The address itself is in the photo view (Space) under the name, date and coordinates (the coordinates there are new too).
+- An address already written in the file (for example, by Lightroom) is read and shown.
 
-**Добавлено**
-- Вложенные папки: если в открываемой папке есть вложенные, программа спрашивает, загрузить ли фото и из них (всех уровней). Флажок «Больше не спрашивать» записывает ответ в файл настроек (`folders.subfolders`: `ask` / `yes` / `no`); чтобы вопрос вернулся — поставьте там `ask`. Фото из вложенных папок — в общей ленте по времени, имя показывается с путём (`2024-05\IMG_0001.jpg`). Прошлый сеанс открывается с тем же выбором, без вопроса.
+**Changed**
+- When the coordinates change, the photo's old address is removed — with the check item on, a new one is got instead. The address is written to XMP (as in Lightroom); old place names in IPTC are removed on writing, so that the two do not differ.
+- Place search and getting addresses share the "no more than one request per second" limit to one server.
+- In the "About GeoPhotos" window: "Photo geotagging on a map" — without "Manual" and without a full stop at the end.
+- The log is called `geophotos.log` (it was `main.log` — the library's default name); spare ones — `geophotos-<date>-<time>-<process>.log`. Files with the old name are deleted at start, with a line about it in the new log.
+- "Open Settings File" moved from the "File" menu to "Tools", where there is also the new item "Open Log Folder". The links to settings and logs were removed from the "About GeoPhotos" window, the links to licences stayed.
 
-**Решено**
-- Следующие фичи: Del — удаление координат, адреса и высоты; меню «Tools» с режимами «Get Address» (Nominatim) и «Get Altitude» (Open-Meteo); пакетный режим `--batch` с окном хода (ТЗ, пп. 5.5, 5.6, 6.6, 10).
+## 0.14.0 — Deleting coordinates (Del) — 2026-11-11
 
-## 0.12.0 — Состояние между запусками — 2026-11-11
+**Added**
+- Del deletes the coordinates of the selected photos, and with them the altitude and address. This is an unsaved change: it gets into the file on "Save" — the whole GPS block of EXIF, the GPS fields of XMP (embedded and in the sidecar) and the place names (country, state, city, location) in XMP and IPTC are deleted; other fields are not touched. A RAW file itself is still never changed: if coordinates are written inside a RAW file, they cannot be deleted — the photo goes to the list of errors. The line is in the help (F1).
 
-**Добавлено**
-- Программа запоминает между запусками: положение и размер окна (и развёрнуто ли оно; если окно оказалось за пределами мониторов — оно встаёт на место по умолчанию), место и масштаб карты, выбранную карту (OSM, спутник, топо), режим «маркеры / миниатюры» и прокрутку ленты.
-- При запуске с папкой прошлого сеанса карта такая же, как при выходе, а не «показать все фото».
+## 0.13.0 — Subfolders — 2026-11-11
 
-**Изменено**
-- Папка без фото с координатами больше не переносит карту на начальное место из настроек — карта остаётся, где была. Начальное место из настроек — только при самом первом запуске.
+**Added**
+- Subfolders: if the folder being opened has subfolders, the program asks whether to load photos from them too (all levels). The "Don't ask again" box writes the answer to the settings file (`folders.subfolders`: `ask` / `yes` / `no`); to get the question back, put `ask` there. Photos from subfolders are in the common strip by time, their name is shown with the path (`2024-05\IMG_0001.jpg`). The previous session opens with the same choice, without the question.
 
-## 0.11.0 — Режим миниатюр на карте — 2026-11-11
+**Decided**
+- The next features: Del — deleting coordinates, address and altitude; the "Tools" menu with the "Get Address" (Nominatim) and "Get Altitude" (Open-Meteo) modes; the `--batch` mode with a progress window (requirements, §§ 5.5, 5.6, 6.6, 10).
 
-**Добавлено**
-- Режим миниатюр на карте: клавиша T или «Вид → Миниатюры на карте» (флажок). Вместо булавок — миниатюры фото в белой рамке с хвостиком, указывающим точку; выбранные — в красной рамке, текущее — поверх остальных. Группа — миниатюра самого раннего фото группы с числом в углу, как в Lightroom. Клик, перетаскивание, клавиша C работают как с маркерами. Размер — настройка `map.thumbnails.size`, по умолчанию 64 px. Режим пока не запоминается между запусками.
+## 0.12.0 — State between runs — 2026-11-11
 
-**Изменено**
-- Текущее фото всегда рисуется поверх остальных выбранных (и маркер, и миниатюра).
+**Added**
+- The program remembers between runs: the position and size of the window (and whether it is maximised; if the window ended up outside the monitors, it goes to the default place), the place and zoom of the map, the chosen map (OSM, satellite, topo), the "markers / thumbnails" mode and the scroll of the strip.
+- When starting with the folder of the previous session, the map is the same as on exit, not "show all photos".
 
-## 0.10.0 — Миниатюра при наведении на маркер — 2026-11-11
+**Changed**
+- A folder without photos with coordinates no longer moves the map to the initial place from the settings — the map stays where it was. The initial place from the settings is used only on the very first start.
 
-**Добавлено**
-- При наведении на маркер над ним появляется миниатюра фото с именем файла под ней (вместо прежней подсказки только с именем). Размер — настройка `map.hoverThumbSize`, по умолчанию 80 px по длинной стороне. Если превью нет — заглушка. Над группами и при перетаскивании маркера миниатюра не показывается.
+## 0.11.0 — Thumbnail mode on the map — 2026-11-11
 
-## 0.9.0 — Копирование и вставка координат — 2026-11-11
+**Added**
+- Thumbnail mode on the map: the T key or "View → Thumbnails on Map" (a check item). Instead of pins — thumbnails of the photos in a white frame with a tail pointing at the point; selected ones — in a red frame, the current one — above the others. A group is the thumbnail of the earliest photo of the group with the number in the corner, as in Lightroom. Click, drag and the C key work as with markers. The size is the `map.thumbnails.size` setting, 64 px by default. The mode is not remembered between runs yet.
 
-**Добавлено**
-- Ctrl+V — вставка координат из буфера во все выбранные фото. Понимает десятичные градусы, градусы-минуты-секунды, буквы N/S/E/W и С/Ю/В/З, подписи вроде «lat:», запятую как дробный разделитель — всё, что можно понять однозначно (ТЗ, п. 4.12); например, координаты, скопированные из Google Maps. Если новая точка за краем карты, карта сдвигается к ней. Если в буфере не координаты — ненадолго «В буфере нет подходящих данных».
-- Ctrl+C — копирование координат текущего фото, чтобы вставить их в другие по Ctrl+V. Позже так же будут переноситься адрес и высота. У фото без координат — ненадолго «У фото нет координат».
-- Обе клавиши работают в любой раскладке; в поле поиска — обычные копирование и вставка. Строки — в справке (F1).
+**Changed**
+- The current photo is always drawn above the other selected ones (both the marker and the thumbnail).
 
-**Исправлено**
-- Группа с выбранными фото иногда оставалась зелёной после того, как карта переезжала далеко (например, после вставки далёких координат) → теперь она всегда красная.
+## 0.10.0 — Thumbnail on hovering over a marker — 2026-11-11
 
-## 0.8.0 — Топографическая карта — 2026-11-11
+**Added**
+- Hovering over a marker shows a thumbnail of the photo above it with the file name below (instead of the old tooltip with only the name). The size is the `map.hoverThumbSize` setting, 80 px on the long side by default. If there is no preview — a placeholder. No thumbnail is shown over groups or while a marker is dragged.
 
-**Добавлено**
-- Топографическая карта OpenTopoMap — последней в переключателе карт. Появляется и у тех, у кого файл настроек уже создан. Её наибольший масштаб — 17; при более крупном масштабе её тайлы показываются увеличенными (немного размыто).
+## 0.9.0 — Copying and pasting coordinates — 2026-11-11
 
-**Изменено**
-- Любую карту можно выбрать при любом масштабе: раньше спутник Esri был недоступен на масштабе 20, который есть только у Google, — теперь его тайлы просто увеличиваются.
+**Added**
+- Ctrl+V — pasting coordinates from the clipboard into all selected photos. Understands decimal degrees, degrees-minutes-seconds, the letters N/S/E/W and their Russian counterparts, labels like "lat:", a comma as the decimal separator — everything that can be understood unambiguously (requirements, § 4.12); for example, coordinates copied from Google Maps. If the new point is beyond the edge of the map, the map moves to it. If the clipboard does not hold coordinates — "No suitable data in the clipboard" for a moment.
+- Ctrl+C — copying the coordinates of the current photo, to paste them into others with Ctrl+V. Later the address and altitude will be carried the same way. For a photo without coordinates — "The photo has no coordinates" for a moment.
+- Both keys work in any keyboard layout; in the search box — ordinary copy and paste. The lines are in the help (F1).
 
-## 0.7.0 — Двойной клик по карте — 2026-11-11
+**Fixed**
+- A group with selected photos sometimes stayed green after the map moved far away (for example, after pasting distant coordinates) → now it is always red.
 
-**Добавлено**
-- Двойной клик по карте: если у текущего фото нет координат, оно получает координаты этой точки (рядом с меткой найденного места или по самой метке — точно её). Остальные выбранные фото не меняются. Если координаты у фото есть, двойной клик, как и раньше, приближает карту. С фильтром «Без координат» так можно привязывать фото одно за другим. Строка — в справке (F1).
+## 0.8.0 — Topographic map — 2026-11-11
 
-**Изменено**
-- Маркер выбранного фото теперь того же размера, что и остальные, — отличается только цветом (раньше был в 1,3 раза крупнее).
+**Added**
+- The OpenTopoMap topographic map — last in the map switcher. It also appears for those whose settings file already exists. Its largest zoom is 17; at larger zoom its tiles are shown enlarged (slightly blurred).
 
-## 0.6.0 — Фильтр «Без координат», клавиша C — 2026-11-11
+**Changed**
+- Any map can be chosen at any zoom: before, the Esri satellite was unavailable at zoom 20, which only Google has — now its tiles are simply enlarged.
 
-**Добавлено**
-- Фильтр «Без координат» (по предложению пользователя): серая перечёркнутая булавка в строке состояния после «С координатами» и пункт «Вид → Фото без координат». Получается очередь на привязку: фото, брошенное на карту, уходит из ленты, а выбранным становится следующее.
-- Клавиша C и пункт «Вид → Показать на карте» — то же, что двойной клик: показать текущее фото на карте. Работает и в русской раскладке (клавиша «С»); Ctrl+C и ввод в поле поиска не затрагиваются. Строка — в справке (F1).
+## 0.7.0 — Double click on the map — 2026-11-11
 
-**Решено**
-- Резервные копии exiftool (`*_original`) не создаются и настройки для них не будет.
-- Ручного ввода координат в поля не будет — только вставка из буфера (Ctrl+V).
-- «Не нужно» перенесено в «Не решено, нужно ли» (ТЗ, п. 9.4).
-- Согласованы следующие фичи: двойной клик по карте присваивает координаты текущему фото, топографическая карта, вставка из буфера, миниатюра при наведении на маркер, режим миниатюр на карте, сохранение состояния между запусками (ТЗ, п. 9.3).
+**Added**
+- Double click on the map: if the current photo has no coordinates, it gets the coordinates of that point (near the mark of a found place or on the mark itself — exactly the mark's). The other selected photos do not change. If the photo has coordinates, a double click zooms in, as before. With the "Without Coordinates" filter, photos can be placed one after another this way. The line is in the help (F1).
 
-## 0.5.1 — Ограничение запасных логов — 2026-11-11
+**Changed**
+- The marker of the selected photo is now the same size as the others — it differs only in colour (before, it was 1.3 times larger).
 
-**Исправлено**
-- Запасные файлы лога (создаются, когда main.log открыт в другой программе с запретом записи) копились без ограничения → при запуске остаются только последние (столько же, сколько хранится файлов лога, по умолчанию 5), остальные удаляются; об этом — строка в логе.
+## 0.6.0 — "Without Coordinates" filter, the C key — 2026-11-11
 
-## 0.5.0 — Двойной клик: фото на карте — 2026-11-11
+**Added**
+- The "Without Coordinates" filter (suggested by the user): a grey crossed-out pin in the status bar after "With Coordinates" and the item "View → Photos Without Coordinates". It makes a queue for placing: a photo dropped onto the map leaves the strip, and the next one becomes selected.
+- The C key and the item "View → Show on Map" — the same as a double click: show the current photo on the map. Works in the Russian layout too (the "С" key); Ctrl+C and typing in the search box are not affected. The line is in the help (F1).
 
-**Добавлено**
-- Двойной клик по миниатюре показывает фото на карте: карта центрируется на нём; если фото спрятано в группе — карта приближается, пока оно не станет видно отдельно, а фото в одной точке раскрываются веером. Из режима просмотра фото — сначала обратно на карту. Строка об этом — в справке (F1).
+**Decided**
+- exiftool backup copies (`*_original`) are not made, and there will be no setting for them.
+- There will be no entering of coordinates by hand in fields — only pasting from the clipboard (Ctrl+V).
+- "Not needed" moved to "Not decided whether needed" (requirements, § 9.4).
+- The next features were agreed: double click on the map gives coordinates to the current photo, topographic map, pasting from the clipboard, thumbnail on hovering over a marker, thumbnail mode on the map, keeping the state between runs (requirements, § 9.3).
 
-## 0.4.0 — Значок, лицензии, README — 2026-11-11
+## 0.5.1 — Limit on spare logs — 2026-11-11
 
-**Добавлено**
-- Значок программы: зелёная булавка (как маркеры на карте) с пейзажем внутри — у GeoPhotos.exe, в панели задач и в заголовке окна.
-- «О программе»: ссылки на лицензию программы (MIT) и на лицензии сторонних компонентов. Рядом с GeoPhotos.exe теперь лежат LICENSE.txt и THIRD-PARTY-NOTICES.txt — второй собирается при каждой сборке из пакетов, которые входят в программу.
-- Репозиторий: описание и темы на GitHub; README на английском (что умеет программа, куда пишутся координаты, требования, запуск и сборка, настройки и логи, условия тайлов карты, разработка) и лицензия MIT.
+**Fixed**
+- Spare log files (made when main.log is open in another program that forbids writing) piled up without limit → at start only the latest stay (as many as log files are kept, 5 by default), the rest are deleted; a line in the log says so.
 
-## 0.3.1 — «О программе» со ссылками — 2026-11-11
+## 0.5.0 — Double click: photo on the map — 2026-11-11
 
-**Изменено**
-- «О программе» — окно поверх программы вместо системного: пути к настройкам и логам стали ссылками (настройки открываются как «Файл → Открыть файл настроек», логи — папкой в Проводнике). Пункт «Справка → Открыть папку логов» убран — его заменяет ссылка.
+**Added**
+- A double click on a thumbnail shows the photo on the map: the map centres on it; if the photo is hidden in a group, the map zooms in until it is seen separately, and photos at one point fan out. From the photo view — back to the map first. The line about it is in the help (F1).
 
-## 0.3.0 — Справка — 2026-11-11
+## 0.4.0 — Icon, licences, README — 2026-11-11
 
-**Добавлено**
-- Меню «Справка»: «Сочетания клавиш» (F1) — окно со списком клавиш, действий мышью и значков; закрывается Esc, крестиком или кликом мимо. «Открыть папку логов». «О программе» — версии программы и exiftool, где лежат настройки и логи. На английском и русском.
+**Added**
+- The program icon: a green pin (like the markers on the map) with a landscape inside — for GeoPhotos.exe, in the taskbar and in the window title.
+- "About GeoPhotos": links to the licence of the program (MIT) and to the licences of third-party components. Next to GeoPhotos.exe there are now LICENSE.txt and THIRD-PARTY-NOTICES.txt — the second is made at every build from the packages that go into the program.
+- Repository: a description and topics on GitHub; a README in English (what the program does, where coordinates are written, requirements, running and building, settings and logs, terms of the map tiles, development) and the MIT licence.
 
-## 0.2.0 — Редактирование (шаг 2) — 2026-11-11
+## 0.3.1 — "About GeoPhotos" with links — 2026-11-11
 
-Сделан состав шага 2 и по ходу проверки — фильтр ленты, режим просмотра фото, меню «Вид», восстановление прошлого сеанса. После этого шаги отменены: каждая фича — очередная подверсия.
+**Changed**
+- "About GeoPhotos" is a window over the program instead of the system one: the paths to the settings and logs became links (the settings open as with "File → Open Settings File", the logs — as a folder in Explorer). The "Help → Open Log Folder" item was removed — the link replaces it.
 
-**Добавлено**
-- Выделение в ленте: клик, Ctrl+клик, Shift+клик (Ctrl+Shift+клик добавляет диапазон), Ctrl+A. Маркеры всех выделенных фото красные; карта и строка состояния следуют за последним выбранным фото, в строке состояния — «Выбрано: N».
-- Перетаскивание из ленты на карту: выделенные фото получают координаты точки, несколько фото — одну точку. Если тащить невыделенное фото, переносится только оно (как в Lightroom).
-- Перетаскивание внутри ленты на фото с координатами: перетащенные фото получают его координаты. На фото без координат бросить нельзя.
-- Перетаскивание маркера на карте: меняются координаты всех фото в точке этого маркера.
-- Поиск места на карте (поле слева вверху): запрос по Enter, список результатов (стрелки ↑ ↓ и Enter тоже работают), выбор переносит карту и ставит синюю метку-кольцо. Фото, брошенное рядом с меткой (до ~24 пикселей), встаёт точно на неё. «×» очищает поиск и метку. Не чаще одного запроса в секунду, программа называет себя сервису.
-- Отметка в ленте «изменено, не сохранено»: значок-карандаш (жёлтую рамку убрали по выбору пользователя — перегружала ленту); то же в подсказке и строке состояния. Если вернуть фото точно в прежнюю точку, отметка снимается.
-- Счётчик «Изменено» в строке состояния и `*` в заголовке окна.
-- «Файл → Save» (Ctrl+S) и «Save Selected»: пункты доступны, только когда есть что сохранять. Если запись идёт дольше доли секунды — окно «Сохранение n из N». По окончании — «Сохранено: N» в строке состояния; если что-то не записалось — окно со списком файлов и причин, их отметка «изменено» остаётся. После записи координаты перечитываются из файлов.
-- Куда пишется: JPEG, HEIC, DNG, PNG, TIFF и др. — в EXIF самого файла; если во встроенном XMP или в XMP рядом уже есть координаты — туда тоже. CR2 и другие RAW — только в `имя.xmp` рядом: существующий дополняется (всё прежнее содержимое остаётся), отсутствующий создаётся. Копий `*_original` нет.
-- Предупреждение о несохранённых изменениях при выходе (меню, крестик, Alt+F4) и при открытии другой папки: «Сохранить», «Не сохранять», «Отмена».
-- В логе — каждая запись: файл, старые и новые координаты, куда записано; ошибки записи; отказ от несохранённых изменений.
-- Фильтр ленты (по предложению пользователя): счётчик в строке состояния стал тремя мини-кнопками: значок и число (значок «фото» — всего, булавка — с координатами, карандаш — изменено; слова — в подсказке). Клик показывает только эти фото, включённый фильтр обведён цветом своего значка («всего» — белым), повторный клик снимает фильтр. Фильтр действует и на маркеры карты (по замечанию пользователя: сначала он был только для ленты): у скрытых фото маркеров нет; по клику на кнопку фильтра карта показывает все его фото (правка и сохранение карту не двигают); перетаскивание маркера переносит только видимые фото в его точке. Фильтр обновляется сразу: после «Save» фото уходят из «Изменено». Ctrl+A, Shift+клик и стрелки работают по видимым фото.
+## 0.3.0 — Help — 2026-11-11
 
-- Фильтр, под который не попадает ни одно фото, недоступен (кнопка и пункт меню); если включённый фильтр опустел (например, «Изменено» после сохранения), включается «Всего».
-- В папке всегда выбрано фото: при открытии папки — первое фото ленты; последний выбор Ctrl+кликом не снимается; если фильтр скрыл выбранные — первое видимое.
-- Запуск без параметра открывает папку и фото прошлого сеанса (они запоминаются при выходе). Нет папки — программа открывается без папки; нет фото — папка с первым фото; только запись в логе.
-- Режим просмотра фото: пробел или «Вид → Просмотр фото». Фото на месте карты, вписано целиком, имя и дата в углу; лента и строка состояния остаются, ← → листают. RAW, DNG, HEIC — по встроенному превью.
-- Меню «Вид» в готовой программе: «Просмотр фото» и три фильтра (те же, что кнопки в строке состояния).
+**Added**
+- The "Help" menu: "Keyboard Shortcuts" (F1) — a window with a list of keys, mouse actions and badges; closed with Esc, the cross or a click outside. "Open Log Folder". "About GeoPhotos" — the versions of the program and exiftool, where the settings and logs are. In English and Russian.
 
-**Исправлено**
-- Значок «изменено» в ленте был крупнее и ярче значка координат → такой же тёмный кружок того же размера, карандаш жёлтый.
-- Русский файл языка был испорчен при правке пункта «Сохранить выбранные» — русский интерфейс не загрузился бы. Исправлено; тест теперь проверяет, что в файлах языков нет синтаксических ошибок.
+## 0.2.0 — Editing (step 2) — 2026-11-11
 
-**Решения**
-- Если при выходе или открытии другой папки выбрано «Сохранить», а часть файлов записать не удалось, программа остаётся в текущей папке — чтобы не потерять эти изменения.
-- Файл только для чтения проверяется до вызова exiftool: иначе exiftool оставляет рядом временный файл `*_exiftool_tmp`. Такой файл от прошлых сбоев удаляется перед записью.
-- Координаты хранятся с точностью 7 знаков после запятой (около 1 см).
-- Метка найденного места лежит под маркерами фото, чтобы брошенное на неё фото было легко взять снова.
-- Известное ограничение: запись меняет дату изменения файла, поэтому фото без даты съёмки (их место в ленте — по дате файла) после повторного открытия папки могут переместиться в конец ленты.
+The content of step 2 is done, and along the way of checking it — the strip filter, the photo view, the "View" menu, restoring the previous session. After this the steps were cancelled: each feature is the next minor version.
 
-## 0.1.0 — Просмотр (шаг 1) — 2026-11-11
+**Added**
+- Selection in the strip: click, Ctrl+click, Shift+click (Ctrl+Shift+click adds a range), Ctrl+A. The markers of all selected photos are red; the map and the status bar follow the last selected photo, the status bar shows "Selected: N".
+- Dragging from the strip onto the map: the selected photos get the coordinates of the point, several photos — one point. If an unselected photo is dragged, only it is moved (as in Lightroom).
+- Dragging within the strip onto a photo with coordinates: the dragged photos get its coordinates. Photos cannot be dropped onto a photo without coordinates.
+- Dragging a marker on the map: the coordinates of all photos at that marker's point change.
+- Place search on the map (the box at the top left): a query on Enter, a list of results (the ↑ ↓ arrows and Enter work too), choosing moves the map and puts a blue ring mark. A photo dropped near the mark (up to ~24 pixels) lands exactly on it. "×" clears the search and the mark. No more than one request per second, the program names itself to the service.
+- The "modified, not saved" mark in the strip: a pencil badge (the yellow frame was removed by the user's choice — it overloaded the strip); the same in the tooltip and the status bar. If a photo is put back exactly at its old point, the mark goes.
+- The "Modified" counter in the status bar and `*` in the window title.
+- "File → Save" (Ctrl+S) and "Save Selected": the items are available only when there is something to save. If writing takes longer than a fraction of a second — a "Saving n of N" window. At the end — "Saved: N" in the status bar; if something was not written — a window with a list of files and reasons, their "modified" mark stays. After writing, the coordinates are reread from the files.
+- Where it is written: JPEG, HEIC, DNG, PNG, TIFF etc. — to the EXIF of the file itself; if the embedded XMP or the XMP sidecar already has coordinates — there too. CR2 and other RAW — only to `name.xmp` next to it: an existing one is added to (all its previous content stays), a missing one is created. No `*_original` copies.
+- A warning about unsaved changes on exit (menu, cross, Alt+F4) and on opening another folder: "Save", "Don't Save", "Cancel".
+- The log has every write: the file, the old and new coordinates, where it was written; write errors; giving up unsaved changes.
+- Strip filter (suggested by the user): the counter in the status bar became three mini buttons: a badge and a number (the "photo" badge — total, the pin — with coordinates, the pencil — modified; words — in the tooltip). A click shows only those photos, the filter that is on is outlined in the colour of its badge ("total" — white), a second click turns the filter off. The filter also applies to the map markers (after the user's remark: at first it was only for the strip): hidden photos have no markers; on a click on a filter button the map shows all its photos (editing and saving do not move the map); dragging a marker moves only the visible photos at its point. The filter updates at once: after "Save" photos leave "Modified". Ctrl+A, Shift+click and the arrows work on the visible photos.
 
-Принят пользователем: «в основном всё работает»; мелкие неточности будут исправляться отдельно.
+- A filter that no photo passes is unavailable (both the button and the menu item); if the filter that is on became empty (for example, "Modified" after saving), "Total" is turned on.
+- In a folder a photo is always selected: on opening the folder — the first photo of the strip; the last selection is not removed by Ctrl+click; if the filter hid the selected ones — the first visible one.
+- Starting without a parameter opens the folder and photo of the previous session (they are remembered on exit). No folder — the program opens without a folder; no photo — the folder with the first photo; only a line in the log.
+- Photo view: Space or "View → Photo View". The photo in place of the map, fitted whole, the name and date in the corner; the strip and the status bar stay, ← → leaf through. RAW, DNG, HEIC — by the embedded preview.
+- The "View" menu in the built program: "Photo View" and three filters (the same as the buttons in the status bar).
 
-**Исправлено (замечания после первой проверки)**
-- Выбор фото в ленте не показывал его на карте → маркер выбранного фото становится жёлтым и крупнее; если он за краем карты, карта сдвигается к нему; если он в группе — выделяется группа. Клик по маркеру выбирает фото в ленте.
-- Стрелки прокручивали ленту или двигали карту → ← → выбирают предыдущее и следующее фото, Home и End — первое и последнее, где бы ни был фокус; лента прокручивается к выбранному.
-- Маркеры плохо видны → ярко-красные булавки с белой обводкой и тенью, группы — красные круги с числом. Цвета и размер — в настройках (`map.markers`).
+**Fixed**
+- The "modified" badge in the strip was larger and brighter than the coordinates badge → the same dark circle of the same size, the pencil yellow.
+- The Russian language file was broken when the "Save Selected" item was edited — the Russian interface would not have loaded. Fixed; a test now checks that the language files have no syntax errors.
 
-**Изменено (замечания после второй проверки)**
-- Цвета маркеров: все фото — зелёные булавки и группы, выбранное фото и его группа — красные.
-- «Open Settings File» открывал почти пустой файл → файл создаётся со всеми настройками, их значениями по умолчанию и пояснением на английском над каждым полем (допустимые значения, диапазоны); значения меняются на месте. Уже созданный файл без настроек пересоздаётся.
-- «Open Folder…» не показывал файлы в папках → теперь это окно выбора фото: выбираете любое фото, открывается вся его папка.
-- Английский — основной язык программы; русский и другие — дополнительная локализация интерфейса.
-- Значок «есть координаты» в ленте — в цветах маркеров: зелёный, у выбранного фото — красный.
-- «Open Folder…» каждый раз открывался не там → открывается в текущей папке, а после перезапуска — в последней открытой. Она хранится в служебном файле `%APPDATA%\GeoPhotos\state.json`.
-- Кнопка «Открыть» в окне выбора не работала без выбранного фото → пункт называется «Open Photo…»: выбранное фото (двойной щелчок) открывает свою папку и сразу становится выбранным в ленте, на карте и в строке состояния.
-- Добавлено «File → Open Recent»: последние 10 папок и «Clear Recent»; исчезнувшая папка убирается из списка с сообщением.
-- Добавлено перетаскивание из Проводника: папка открывается, фото открывает свою папку и становится выбранным. Параметром запуска тоже можно передать фото.
+**Decisions**
+- If "Save" is chosen on exit or on opening another folder, and some files could not be written, the program stays in the current folder — so as not to lose those changes.
+- A read-only file is checked before calling exiftool: otherwise exiftool leaves a temporary `*_exiftool_tmp` file next to it. Such a file from earlier failures is deleted before writing.
+- Coordinates are kept to 7 decimal places (about 1 cm).
+- The mark of a found place lies under the photo markers, so that a photo dropped onto it is easy to pick up again.
+- A known limitation: writing changes the file modification date, so photos without a shooting date (placed in the strip by the file date) may move to the end of the strip after the folder is opened again.
 
-**Изменено (надёжность)**
-- Если `main.log` открыт в другой программе с запретом записи, лог пишется в запасной файл `main-<дата>-<время>-<процесс>.log` в той же папке (первой строкой — почему), а не пропадает молча.
-- Если `state.json` открыт в другой программе, список последних папок всё равно сохраняется (когда запись разрешена) или работает до конца сеанса (когда запрещена; в логе предупреждение).
-- Подозрение, что сеансы пользователя не попадают в лог, не подтвердилось: лог и список папок писались правильно, Claude из своей изолированной среды видел свою копию этих файлов.
+## 0.1.0 — Viewing (step 1) — 2026-11-11
 
-**Добавлено**
-- Меню «File»: «Open Folder…» (Ctrl+O; теперь «Open Photo…»), «Open Settings File», «Exit».
-- Открытие папки через меню или параметром запуска; читается только сама папка, без вложенных.
-- Лента миниатюр внизу по дате съёмки; если даты нет — по дате файла с пометкой «(дата файла)». Колесо мыши прокручивает ленту.
-- Миниатюры всех форматов из ТЗ: JPEG, PNG, WebP, AVIF, TIFF — из самого файла; RAW, DNG и HEIC — из встроенного превью. Если показать нельзя — заглушка с именем файла.
-- Значок у фото с координатами. Координаты читаются из XMP рядом, затем из встроенного XMP, затем из EXIF.
-- Карта: OpenStreetMap, спутник Esri, спутник Google с переключателем справа вверху; подписи правообладателей; масштабная линейка. Ссылки в подписях открываются в браузере.
-- Маркеры фото с координатами; близкие маркеры группируются в кружок с числом. При открытии папки карта показывает все её фото с координатами, иначе — место из настроек.
-- Строка состояния: выбранное фото (имя, дата, координаты) и счётчик «всего / с координатами / изменено». Подсказка при наведении на миниатюру. Папка в заголовке окна.
-- Проверка exiftool при запуске: если не найден — сообщение с путём к файлу настроек и выход.
-- Битые файлы и файлы, которые не являются изображениями, не мешают работе: заглушка в ленте, окно со списком, запись в лог.
-- Настройки: файл по умолчанию и пользовательский файл с наложением по полям, проверка по схеме, сообщение с файлом, полем и причиной. «Open Settings File» создаёт пользовательский файл со ссылкой на схему (подсказки в VS Code).
-- Лог в `%APPDATA%\GeoPhotos\logs`: запуск, версия exiftool, открытие папок, ошибки; ротация файлов.
-- Интерфейс на английском и русском (`"language": "ru"` в настройках).
+Accepted by the user: "mostly everything works"; small inaccuracies will be fixed separately.
 
-**Решения**
-- XMP рядом у пары RAW+JPEG с одним именем принадлежит только RAW (`tz.md`, п. 3.7).
-- Файл считается нечитаемым, если exiftool сообщает ошибку или определяет его тип не как изображение.
-- Тексты ошибок exiftool и проверки настроек — на английском в любом языке интерфейса.
+**Fixed (remarks after the first check)**
+- Choosing a photo in the strip did not show it on the map → the marker of the selected photo becomes yellow and larger; if it is beyond the edge of the map, the map moves to it; if it is in a group, the group is highlighted. A click on a marker selects the photo in the strip.
+- The arrows scrolled the strip or moved the map → ← → select the previous and next photo, Home and End — the first and last, wherever the focus is; the strip scrolls to the selected one.
+- Markers were hard to see → bright red pins with a white outline and shadow, groups — red circles with a number. Colours and size are in the settings (`map.markers`).
 
-## Подготовка — 2026-11-10
+**Changed (remarks after the second check)**
+- Marker colours: all photos — green pins and groups, the selected photo and its group — red.
+- "Open Settings File" opened an almost empty file → the file is created with all settings, their default values and an explanation in English above each field (allowed values, ranges); values are changed in place. An already created file without the settings is recreated.
+- "Open Folder…" did not show the files in folders → now it is a photo choice dialog: choose any photo, and its whole folder opens.
+- English is the main language of the program; Russian and others are an additional localisation of the interface.
+- The "has coordinates" badge in the strip is in the marker colours: green, red for the selected photo.
+- "Open Folder…" opened in the wrong place each time → it opens in the current folder, and after a restart — in the last opened one. It is kept in the service file `%APPDATA%\GeoPhotos\state.json`.
+- The "Open" button in the choice dialog did not work without a chosen photo → the item is called "Open Photo…": the chosen photo (double click) opens its folder and at once becomes selected in the strip, on the map and in the status bar.
+- Added "File → Open Recent": the last 10 folders and "Clear Recent"; a folder that disappeared is removed from the list with a message.
+- Added dragging from Explorer: a folder opens, a photo opens its folder and becomes selected. A photo can also be given as a start parameter.
 
-**Добавлено**
-- Требования: `tz.md`, `tz-config.md`; процесс разработки: `make-project.md`.
-- Каркас: Electron 45, electron-vite, TypeScript, electron-builder, Vitest; пустое окно; сборка в `dist\win-unpacked\GeoPhotos.exe`.
-- Приватный репозиторий на GitHub.
-- Тестовый набор снимков в `D:\dev\data\geophotos-testdata`.
+**Changed (reliability)**
+- If `main.log` is open in another program that forbids writing, the log is written to a spare file `main-<date>-<time>-<process>.log` in the same folder (the first line says why), instead of being lost silently.
+- If `state.json` is open in another program, the list of recent folders is still saved (when writing is allowed) or works until the end of the session (when it is forbidden; a warning in the log).
+- The suspicion that the user's sessions did not get into the log was not confirmed: the log and the list of folders were written correctly; Claude, from its isolated environment, saw its own copy of these files.
 
-**Решения**
-- Встроенных редакторов настроек нет: настройки правятся в любом текстовом редакторе, подсказки даёт схема. React не используется.
-- exiftool обновлён до 13.62; список форматов в ТЗ перепроверен на этой версии.
+**Added**
+- The "File" menu: "Open Folder…" (Ctrl+O; now "Open Photo…"), "Open Settings File", "Exit".
+- Opening a folder through the menu or as a start parameter; only the folder itself is read, without subfolders.
+- The thumbnail strip at the bottom by shooting date; if there is no date — by the file date, marked "(file date)". The mouse wheel scrolls the strip.
+- Thumbnails of all formats from the requirements: JPEG, PNG, WebP, AVIF, TIFF — from the file itself; RAW, DNG and HEIC — from the embedded preview. If one cannot be shown — a placeholder with the file name.
+- A badge on photos with coordinates. Coordinates are read from the XMP sidecar, then from the embedded XMP, then from EXIF.
+- Map: OpenStreetMap, Esri satellite, Google satellite with a switcher at the top right; attributions; a scale bar. Links in the attributions open in the browser.
+- Markers of photos with coordinates; nearby markers are grouped into a circle with a number. On opening a folder the map shows all its photos with coordinates, otherwise — the place from the settings.
+- Status bar: the selected photo (name, date, coordinates) and the "total / with coordinates / modified" counter. A tooltip on hovering over a thumbnail. The folder in the window title.
+- Checking exiftool at start: if it is not found — a message with the path to the settings file and exit.
+- Broken files and files that are not images do not get in the way: a placeholder in the strip, a window with a list, a line in the log.
+- Settings: a default file and a user file laid over it field by field, a check against the schema, a message with the file, field and reason. "Open Settings File" creates the user file with a link to the schema (hints in VS Code).
+- A log in `%APPDATA%\GeoPhotos\logs`: start, exiftool version, folders opened, errors; file rotation.
+- The interface in English and Russian (`"language": "ru"` in the settings).
+
+**Decisions**
+- An XMP sidecar of a RAW+JPEG pair with one name belongs only to the RAW (`tz.md`, § 3.7).
+- A file counts as unreadable if exiftool reports an error or detects its type as not an image.
+- Texts of exiftool errors and of the settings check are in English in any language of the interface.
+
+## Preparation — 2026-11-10
+
+**Added**
+- Requirements: `tz.md`, `tz-config.md`; development process: `make-project.md`.
+- Skeleton: Electron 45, electron-vite, TypeScript, electron-builder, Vitest; an empty window; the build in `dist\win-unpacked\GeoPhotos.exe`.
+- A private repository on GitHub.
+- A test set of photos in `D:\dev\data\geophotos-testdata`.
+
+**Decisions**
+- There are no built-in settings editors: settings are edited in any text editor, the schema gives hints. React is not used.
+- exiftool updated to 13.62; the list of formats in the requirements was rechecked on this version.

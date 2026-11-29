@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import Ajv, { type ErrorObject } from 'ajv'
 import {
   applyEdits,
+  findNodeAtLocation,
   modify,
   parse,
   parseTree,
@@ -14,7 +15,7 @@ import {
 } from 'jsonc-parser'
 import { mergeSettings, type Settings } from '@shared/settings'
 
-/** A problem in a config file: file, field, reason (tz-config.md, п. 4.3). */
+/** A problem in a config file: file, field, reason (tz-config.md, § 4.3). */
 export interface ConfigProblem {
   file: string
   field: string
@@ -44,7 +45,7 @@ export function formatProblem(p: ConfigProblem): string {
 }
 
 /**
- * Reads the defaults and the user file, checks both by the schema and merges them (tz.md, пп. 8.3–8.4).
+ * Reads the defaults and the user file, checks both by the schema and merges them (tz.md, §§ 8.3–8.4).
  * A broken defaults file is a program error: throws DefaultSettingsError.
  */
 export function loadSettings(paths: SettingsPaths): LoadedSettings {
@@ -117,7 +118,7 @@ function ajvProblem(file: string, e: ErrorObject): ConfigProblem {
 }
 
 /**
- * Creates the user settings file (tz-config.md, п. 6.3) when it does not exist or holds nothing
+ * Creates the user settings file (tz-config.md, § 6.3) when it does not exist or holds nothing
  * but `$schema`: every field with its default value and a comment from the schema above it.
  * A file with fields is never overwritten. Returns true if the file was (re)created.
  */
@@ -139,7 +140,7 @@ export function ensureUserSettingsFile(userPath: string, schemaPath: string, def
 
 /**
  * Sets one field of the user settings file, keeping its comments and layout (tz-config.md,
- * п. 5.1). A missing file is created first, as by Open Settings File (п. 6.3).
+ * § 5.1). A missing file is created first, as by Open Settings File (§ 6.3).
  */
 export function setUserSetting(
   userPath: string,
@@ -161,7 +162,7 @@ export function setUserSetting(
  * the schema, after the last field of its group; the rest of the file stays as it is. A field whose
  * group is missing comes in that group alone (the other fields of the group keep their defaults).
  * Nothing is done if the file does not exist (it is written whole when opened, tz-config.md,
- * п. 6.3) or already has the setting. True if added.
+ * § 6.3) or already has the setting. True if added.
  */
 export function addUserSetting(userPath: string, schemaPath: string, defaultsPath: string, path: string[]): boolean {
   if (!existsSync(userPath) || !path.length) return false
@@ -207,6 +208,33 @@ export function addUserSetting(userPath: string, schemaPath: string, defaultsPat
   return true
 }
 
+/**
+ * Removes a setting a newer version no longer has (a field like ["map", "directionZoom"]) from the
+ * user file, with the comment lines right above it; the rest of the file stays as it is. True if
+ * removed.
+ */
+export function removeUserSetting(userPath: string, path: string[]): boolean {
+  if (!existsSync(userPath) || !path.length) return false
+  let text = readFileSync(userPath, 'utf8')
+  const prop = findNodeAtLocation(parseTree(text) ?? ({} as JsonNode), path)?.parent
+  if (!prop || prop.type !== 'property') return false
+  // The comment lines just above the field go too.
+  const lineStart = text.lastIndexOf('\n', prop.offset - 1) + 1
+  let from = lineStart
+  for (;;) {
+    const prevEnd = from - 1
+    if (prevEnd <= 0) break
+    const prevStart = text.lastIndexOf('\n', prevEnd - 1) + 1
+    if (!/^\s*\/\//.test(text.slice(prevStart, prevEnd))) break
+    from = prevStart
+  }
+  if (from < lineStart) text = text.slice(0, from) + text.slice(lineStart)
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const edits = modify(text, path, undefined, { formattingOptions: { ...FORMAT, eol } })
+  writeFileSync(userPath, applyEdits(text, edits), 'utf8')
+  return true
+}
+
 /** The part of JSON Schema used for comments. */
 interface SchemaNode {
   description?: string
@@ -229,7 +257,7 @@ const HEADER = [
 
 /**
  * Text of a full user settings file. Values are written with jsonc-parser `modify`
- * (tz-config.md, п. 5); comments are inserted above each property.
+ * (tz-config.md, § 5); comments are inserted above each property.
  */
 export function buildUserSettingsText(
   defaults: Record<string, unknown>,

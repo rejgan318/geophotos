@@ -9,8 +9,8 @@ import { newExifTool, hasVideos, tempDir, VIDEO_DIR, makeJpeg } from './helpers'
 const et = newExifTool()
 afterAll(() => et.close())
 
-// The user's sample videos (tz.md, п. 3.3.6): read only.
-describe.skipIf(!hasVideos)('videos of the user (tz.md, пп. 3.3.6, 4.2)', () => {
+// The user's sample videos (tz.md, § 3.3.6): read only.
+describe.skipIf(!hasVideos)('videos of the user (tz.md, §§ 3.3.6, 4.2)', () => {
   let folder: ScannedFolder
   const photo = (name: string) => folder.photos.find((p) => p.name === name)
 
@@ -61,7 +61,7 @@ describe.skipIf(!hasVideos)('videos of the user (tz.md, пп. 3.3.6, 4.2)', () =
   })
 })
 
-// Copies of the user's videos in a temporary folder (tz.md, пп. 6.3, 6.4, 6.6).
+// Copies of the user's videos in a temporary folder (tz.md, §§ 6.3, 6.4, 6.6).
 describe.skipIf(!hasVideos)('placing videos (0.22.0)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())

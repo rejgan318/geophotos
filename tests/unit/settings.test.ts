@@ -5,7 +5,7 @@ import { parse, type ParseError } from 'jsonc-parser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { makeTranslate } from '@shared/i18n'
 import { mapSources, mergeSettings, type Settings } from '@shared/settings'
-import { addUserSetting, ensureUserSettingsFile, loadSettings, setUserSetting } from '../../src/main/settings'
+import { addUserSetting, removeUserSetting, ensureUserSettingsFile, loadSettings, setUserSetting } from '../../src/main/settings'
 import { helpTextKeys } from '../../src/renderer/src/help-content'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -26,7 +26,7 @@ afterEach(() => {
 
 const load = (text: string | null) => loadSettings({ defaults: defaultsPath, schema: schemaPath, user: userFile(text) })
 
-describe('mergeSettings (tz.md, п. 8.3)', () => {
+describe('mergeSettings (tz.md, § 8.3)', () => {
   it('overlays objects field by field, replaces other values', () => {
     const def = { a: 1, o: { x: 1, y: 2 }, list: [1, 2] }
     expect(mergeSettings(def, { o: { y: 3 }, list: [9] })).toEqual({ a: 1, o: { x: 1, y: 3 }, list: [9] })
@@ -61,11 +61,11 @@ describe('config files (tz-config.md)', () => {
     expect(settings.map.tileSources['google']?.maxZoom).toBe(18)
     expect(settings.map.tileSources['google']?.url).toContain('google.com')
     expect(settings.map.tileSources['osm']?.url).toContain('openstreetmap')
-    // A source added in a new version reaches an older user file (tz.md, п. 5.1).
+    // A source added in a new version reaches an older user file (tz.md, § 5.1).
     expect(mapSources(settings).sources.at(-1)?.key).toBe('topo')
   })
 
-  it('invalid user file: problems with file, field, reason; defaults used (п. 8.4)', () => {
+  it('invalid user file: problems with file, field, reason; defaults used (§ 8.4)', () => {
     const { settings, userProblems } = load('{ "map": { "initialView": { "zoom": 99 } }, "lnguage": "ru" }')
     expect(settings.language).toBe('auto')
     expect(settings.map.initialView.zoom).toBe(5)
@@ -81,7 +81,7 @@ describe('config files (tz-config.md)', () => {
     expect(userProblems[0]?.field).toMatch(/^line 3, column/)
   })
 
-  it('created user file: all fields with defaults and comments, valid (tz-config.md, п. 6.3)', () => {
+  it('created user file: all fields with defaults and comments, valid (tz-config.md, § 6.3)', () => {
     const file = userFile(null)
     expect(ensureUserSettingsFile(file, schemaPath, defaultsPath)).toBe(true)
     const text = readFileSync(file, 'utf8')
@@ -115,7 +115,7 @@ describe('config files (tz-config.md)', () => {
     expect(parse(readFileSync(file, 'utf8')).language).toBe('auto')
   })
 
-  it('the program sets a field of the user file, keeping comments (tz.md, п. 3.2; tz-config.md, п. 5)', () => {
+  it('the program sets a field of the user file, keeping comments (tz.md, § 3.2; tz-config.md, § 5)', () => {
     const file = userFile('{\r\n  // my note\r\n  "language": "ru"\r\n}\r\n')
     setUserSetting(file, schemaPath, defaultsPath, ['folders', 'subfolders'], 'yes')
     const text = readFileSync(file, 'utf8')
@@ -128,33 +128,48 @@ describe('config files (tz-config.md)', () => {
   it('a setting of a newer version is added to an existing user file with its comment, once', () => {
     const file = userFile('{\r\n  // my note\r\n  "language": "ru",\r\n  "map": {\r\n    "hoverThumbSize": 100\r\n  },\r\n}\r\n')
     expect(addUserSetting(file, schemaPath, defaultsPath, ['save'])).toBe(true)
-    expect(addUserSetting(file, schemaPath, defaultsPath, ['map', 'directionZoom'])).toBe(true)
+    expect(addUserSetting(file, schemaPath, defaultsPath, ['map', 'defaultSource'])).toBe(true)
     // Already there: nothing more.
     expect(addUserSetting(file, schemaPath, defaultsPath, ['save'])).toBe(false)
-    expect(addUserSetting(file, schemaPath, defaultsPath, ['map', 'directionZoom'])).toBe(false)
+    expect(addUserSetting(file, schemaPath, defaultsPath, ['map', 'defaultSource'])).toBe(false)
     const text = readFileSync(file, 'utf8')
     const errors: ParseError[] = []
     expect(parse(text, errors, { allowTrailingComma: true })).toEqual({
       language: 'ru',
-      map: { hoverThumbSize: 100, directionZoom: 15 },
+      map: { hoverThumbSize: 100, defaultSource: 'osm' },
       save: { xmpOnly: false }
     })
     expect(errors).toEqual([])
     expect(text).toContain('// my note')
     expect(text).not.toMatch(/[^\r]\n/)
     expect(text).toMatch(/\/\/ Saving[^\n]*\r\n\s*"save": \{\r\n\s*\/\/ true: no photo or video file[\s\S]*:\)\r\n\s*"xmpOnly": false/)
-    expect(text).toMatch(/\/\/ Zoom from which the shooting direction[\s\S]*\r\n\s*"directionZoom": 15/)
+    expect(text).toMatch(/\/\/ Key of the tile source[\s\S]*\r\n\s*"defaultSource": "osm"/)
     expect(load(text).settings.save.xmpOnly).toBe(false)
     // No user file: nothing is added (it is written whole when opened).
     expect(addUserSetting(userFile(null), schemaPath, defaultsPath, ['save'])).toBe(false)
   })
 
+  it('a setting a newer version no longer has goes from the user file with its comment lines (map.directionZoom, 0.43.0)', () => {
+    const file = userFile('{\r\n  "language": "ru",\r\n  "map": {\r\n    // Size of the thumbnail\r\n    "hoverThumbSize": 100,\r\n    // Zoom from which the shooting direction\r\n    // of the current photo is shown.\r\n    "directionZoom": 15\r\n  }\r\n}\r\n')
+    expect(removeUserSetting(file, ['map', 'directionZoom'])).toBe(true)
+    expect(removeUserSetting(file, ['map', 'directionZoom'])).toBe(false)
+    const text = readFileSync(file, 'utf8')
+    const errors: ParseError[] = []
+    expect(parse(text, errors)).toEqual({ language: 'ru', map: { hoverThumbSize: 100 } })
+    expect(errors).toEqual([])
+    expect(text).toContain('// Size of the thumbnail')
+    expect(text).not.toContain('Zoom from which')
+    expect(text).not.toMatch(/[^\r]\n/)
+    expect(load(text).settings.map.hoverThumbSize).toBe(100)
+    expect(removeUserSetting(userFile(null), ['map', 'directionZoom'])).toBe(false)
+  })
+
   it('a field whose group the user file lacks comes in that group alone, with the comments', () => {
     const file = userFile('{ "language": "ru" }')
-    expect(addUserSetting(file, schemaPath, defaultsPath, ['map', 'directionZoom'])).toBe(true)
+    expect(addUserSetting(file, schemaPath, defaultsPath, ['map', 'defaultSource'])).toBe(true)
     const text = readFileSync(file, 'utf8')
-    expect(parse(text)).toEqual({ language: 'ru', map: { directionZoom: 15 } })
-    expect(text).toMatch(/\/\/ Map settings[\s\S]*\/\/ Zoom from which the shooting direction/)
+    expect(parse(text)).toEqual({ language: 'ru', map: { defaultSource: 'osm' } })
+    expect(text).toMatch(/\/\/ Map settings[\s\S]*\/\/ Key of the tile source/)
     expect(load(text).settings.map.hoverThumbSize).toBe(80)
   })
 
@@ -175,7 +190,7 @@ describe('config files (tz-config.md)', () => {
   })
 })
 
-describe('localization (tz.md, п. 2.3)', () => {
+describe('localization (tz.md, § 2.3)', () => {
   const dir = join(root, 'locales')
   const files = readdirSync(dir).filter((f) => f.endsWith('.json'))
 

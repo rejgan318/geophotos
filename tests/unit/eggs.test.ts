@@ -5,7 +5,7 @@ import { EGG_ZOOM, eggCode, eggsInView, eggTitle, shotFits, validEggs, validFoun
 
 const EGGS_DIR = join(__dirname, '..', '..', 'eggs')
 
-describe('easter eggs (tz.md, п. 9.3)', () => {
+describe('easter eggs (tz.md, § 9.3)', () => {
   it('the coding is undone by coding again', () => {
     const data = new Uint8Array([0, 1, 2, 255, 0xff, 0xd8, 42, 7, 9, 10, 11, 12, 13, 14, 15])
     const coded = eggCode(data)

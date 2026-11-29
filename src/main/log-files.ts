@@ -1,5 +1,5 @@
 /**
- * Names of the log files (tz.md, п. 6.9): geophotos.log, its rotations geophotos.1.log,
+ * Names of the log files (tz.md, § 6.9): geophotos.log, its rotations geophotos.1.log,
  * geophotos.2.log…, and backup files: when geophotos.log cannot be written (open in another
  * program), a session logs to geophotos-<YYYYMMDD>-<HHMMSS>-<pid>.log instead; rotation adds
  * geophotos-…-<pid>.1.log and so on. Rotation never removes backup files, so each start keeps

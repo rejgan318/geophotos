@@ -8,14 +8,14 @@ import { validFoundEggs, type FoundEgg } from '@shared/eggs'
 import { RECENT_PLACES, validFavorites, validPlace, type Place } from '@shared/search'
 
 /**
- * Program state between runs (tz.md, п. 7.5): a service file in userData, separate from the
- * settings, not edited by the user. It keeps the recent folders (п. 3.1), latest first, and what
- * was on screen when the program was closed (п. 7.1).
+ * Program state between runs (tz.md, § 7.5): a service file in userData, separate from the
+ * settings, not edited by the user. It keeps the recent folders (§ 3.1), latest first, and what
+ * was on screen when the program was closed (§ 7.1).
  */
 export interface AppState {
   recentFolders: string[]
   /**
-   * The project (tz.md, п. 3.1: the open folder, files added to it, files of it taken off the
+   * The project (tz.md, § 3.1: the open folder, files added to it, files of it taken off the
    * strip), the current photo and the strip scroll at exit; opened at the next start without a
    * parameter.
    */
@@ -24,21 +24,21 @@ export interface AppState {
   window: WindowState | null
   /** Place and zoom of the map, its tile source, markers or thumbnails. */
   map: MapState | null
-  /** Modes of the Tools menu (tz.md, пп. 5.5, 5.6). */
+  /** Modes of the Tools menu (tz.md, §§ 5.5, 5.6). */
   tools: ToolsState
-  /** The folder files were last added from (Add Files…, tz.md, п. 3.1): its dialog opens there. */
+  /** The folder files were last added from (Add Files…, tz.md, § 3.1): its dialog opens there. */
   addFolder: string | null
-  /** Where the strip is (View → Strip Position, tz.md, п. 4.1). */
+  /** Where the strip is (View → Strip Position, tz.md, § 4.1). */
   stripPosition: StripPosition
-  /** Size of the thumbnails in the grid, px (п. 4.17). */
+  /** Size of the thumbnails in the grid, px (§ 4.17). */
   gridThumb: number
-  /** Size of the thumbnails in the strip, px (п. 4.1). */
+  /** Size of the thumbnails in the strip, px (§ 4.1). */
   stripThumb: number
-  /** The search history: places found and gone to, latest first (п. 5.3). */
+  /** The search history: places found and gone to, latest first (§ 5.3). */
   places: Place[]
-  /** Favourite places, in the order they were added (п. 5.3). */
+  /** Favourite places, in the order they were added (§ 5.3). */
   favorites: Place[]
-  /** The easter eggs found, in the order found, with the date (п. 9.3). */
+  /** The easter eggs found, in the order found, with the date (§ 9.3). */
   eggs: FoundEgg[]
   /**
    * Settings a newer version added to the user settings file ("save", "map.directionZoom"), with
@@ -95,9 +95,9 @@ function readSession(v: unknown): AppState['lastSession'] {
     folder,
     photo: typeof v['photo'] === 'string' && v['photo'] ? v['photo'] : null,
     scroll: isNum(v['scroll']) && v['scroll'] >= 0 ? v['scroll'] : 0,
-    // Whether photos from subfolders were loaded (tz.md, п. 3.2): restored without asking.
+    // Whether photos from subfolders were loaded (tz.md, § 3.2): restored without asking.
     subfolders: v['subfolders'] === true,
-    // Files added to the folder and files of it taken off the strip (п. 3.1); none before 0.25.0.
+    // Files added to the folder and files of it taken off the strip (§ 3.1); none before 0.25.0.
     added,
     removed: folder ? paths(v['removed']) : []
   }

@@ -1,5 +1,5 @@
 /**
- * Selection in the strip (tz.md, п. 4.4): click, Ctrl+click, Shift+click, Ctrl+A.
+ * Selection in the strip (tz.md, § 4.4): click, Ctrl+click, Shift+click, Ctrl+A.
  * `current` is the photo shown in the status bar and followed by the map; `anchor` is where a
  * Shift+click range starts. `order` is the photos shown in the strip, in strip order (with a
  * filter on, hidden photos are not in it).
@@ -25,7 +25,7 @@ function range(order: readonly number[], a: number, b: number): number[] | null 
 }
 
 /**
- * A click on a photo with the modifier keys held. A track (`isTrack`, tz.md, п. 3.9.4) is always
+ * A click on a photo with the modifier keys held. A track (`isTrack`, tz.md, § 3.9.4) is always
  * selected alone, whatever the keys; it never joins photos, and photos never join it.
  */
 export function clickSelect(
@@ -45,7 +45,7 @@ export function clickSelect(
   if (mods.ctrl) {
     const ids = new Set(sel.ids)
     if (ids.has(id)) {
-      // The last selected photo stays: a photo is always selected (tz.md, п. 4.4).
+      // The last selected photo stays: a photo is always selected (tz.md, § 4.4).
       if (ids.size === 1) return sel
       ids.delete(id)
       const current = sel.current === id ? ([...ids].at(-1) ?? null) : sel.current
@@ -57,7 +57,7 @@ export function clickSelect(
   return single(id)
 }
 
-/** Ctrl+A: all photos shown in the strip, not the tracks (п. 3.9.4); the current one stays if it is one of them. */
+/** Ctrl+A: all photos shown in the strip, not the tracks (§ 3.9.4); the current one stays if it is one of them. */
 export function selectAll(sel: Selection, all: readonly number[], isTrack: (id: number) => boolean = () => false): Selection {
   const order = all.filter((id) => !isTrack(id))
   if (!order.length) return sel
@@ -66,8 +66,8 @@ export function selectAll(sel: Selection, all: readonly number[], isTrack: (id: 
 }
 
 /**
- * Keeps only the photos shown in the strip (a filter hides the rest, tz.md, п. 4.13).
- * A photo is always selected (п. 4.4): if none of the selected ones is shown, or nothing was
+ * Keeps only the photos shown in the strip (a filter hides the rest, tz.md, § 4.13).
+ * A photo is always selected (§ 4.4): if none of the selected ones is shown, or nothing was
  * selected, the first shown photo is (`order` — shown photos in strip order).
  */
 export function restrictSelection(sel: Selection, order: readonly number[]): Selection {

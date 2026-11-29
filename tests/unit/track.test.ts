@@ -21,7 +21,7 @@ const GPX = `<?xml version="1.0" encoding="UTF-8"?>
   </trk>
 </gpx>`
 
-describe('tracks: formats (tz.md, п. 3.9.1)', () => {
+describe('tracks: formats (tz.md, § 3.9.1)', () => {
   it('track files by extension', () => {
     for (const n of ['a.gpx', 'B.KML', 'c.kmz', 'd.fit', 'e.tcx', 'f.geojson']) expect(isTrackFile(n), n).toBe(true)
     for (const n of ['a.jpg', 'a.json', 'a.nmea', 'gpx']) expect(isTrackFile(n), n).toBe(false)
@@ -115,7 +115,7 @@ const at = (sec: number, lat: number, lon: number, extra: Partial<TrackPoint> = 
   ...extra
 })
 
-describe('tracks: summary (tz.md, п. 3.9.6)', () => {
+describe('tracks: summary (tz.md, § 3.9.6)', () => {
   // About 111 m per 0.001° of latitude.
   const walk: TrackData = {
     name: null,

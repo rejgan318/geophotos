@@ -45,7 +45,7 @@ async function start(): Promise<void> {
   const t = makeTranslate(init.strings)
   setDateLocale(init.dateLocale)
 
-  // Marker colors from the settings, shared by the map and the strip badges (tz.md, пп. 4.3, 4.8.1).
+  // Marker colors from the settings, shared by the map and the strip badges (tz.md, §§ 4.3, 4.8.1).
   document.documentElement.style.setProperty('--marker-color', init.map.markers.color)
   document.documentElement.style.setProperty('--marker-selected', init.map.markers.selectedColor)
 
@@ -53,7 +53,7 @@ async function start(): Promise<void> {
   const statusNote = byId('status-note')
   const statusCounts = byId('status-counts')
   const statusQueue = byId('status-queue')
-  // A new version (tz.md, п. 2.5): far right in the status bar; a click restarts or opens the release.
+  // A new version (tz.md, § 2.5): far right in the status bar; a click restarts or opens the release.
   const statusUpdate = byId('status-update') as HTMLButtonElement
   const showUpdate = (u: UpdateState | null): void => {
     statusUpdate.hidden = !u
@@ -67,31 +67,31 @@ async function start(): Promise<void> {
   const progress = byId('progress')
   const progressText = byId('progress-text')
   let folder: FolderData | null = null
-  /** Whether an item of the strip is a track (tz.md, п. 3.9). */
+  /** Whether an item of the strip is a track (tz.md, § 3.9). */
   const isTrackId = (id: number): boolean => !!folder?.photos[id]?.track
   let sel: Selection = EMPTY_SELECTION
   /** Photos being dragged from the strip (drag data cannot be read before the drop). */
   let dragged: number[] | null = null
-  /** The selection before a drag from the strip began: a drag that was a shaken click goes back to it (п. 4.5). */
+  /** The selection before a drag from the strip began: a drag that was a shaken click goes back to it (§ 4.5). */
   let beforeDrag: Selection | null = null
   let saving = false
-  /** Strip filter by the status bar counter (tz.md, п. 4.13) and the photos it shows, in strip order. */
+  /** Strip filter by the status bar counter (tz.md, § 4.13) and the photos it shows, in strip order. */
   let filter: StripFilter = 'all'
   let order: number[] = []
   /** Map or photo in the main area (Space, View menu). */
   let view: ViewMode = 'map'
-  /** Markers or thumbnails on the map (T, View menu; tz.md, п. 4.8.3). */
+  /** Markers or thumbnails on the map (T, View menu; tz.md, § 4.8.3). */
   let mapMode: MapMode = init.map.thumbnails ? 'thumbs' : 'pins'
-  /** Where the strip is (View → Strip Position, tz.md, п. 4.1); kept by main. */
+  /** Where the strip is (View → Strip Position, tz.md, § 4.1); kept by main. */
   let stripPosition: StripPosition = init.stripPosition
-  /** The strip over the whole window instead of the map (G, View → Grid, tz.md, п. 4.17); not kept. */
+  /** The strip over the whole window instead of the map (G, View → Grid, tz.md, § 4.17); not kept. */
   let grid = false
-  /** The strip scroll outside the grid: this one is kept for the next run (п. 7.1). */
+  /** The strip scroll outside the grid: this one is kept for the next run (§ 7.1). */
   let lastScroll = 0
-  /** Size of the thumbnails in the grid (п. 4.17); kept by main. */
+  /** Size of the thumbnails in the grid (§ 4.17); kept by main. */
   let gridThumb = init.gridThumb
   document.documentElement.style.setProperty('--grid-thumb', `${gridThumb}px`)
-  /** Size of the thumbnails in the strip (tz.md, п. 4.1); the strip is as high (or wide) as they need. */
+  /** Size of the thumbnails in the strip (tz.md, § 4.1); the strip is as high (or wide) as they need. */
   let stripThumb = init.stripThumb
   const showStripThumb = (): void => {
     document.documentElement.style.setProperty('--thumb-size', `${stripThumb}px`)
@@ -103,7 +103,7 @@ async function start(): Promise<void> {
     const p = sel.current === null ? undefined : folder?.photos[sel.current]
     if (!folder) statusPhoto.textContent = t('status.noFolder')
     else if (!p) statusPhoto.textContent = t('status.noSelection')
-    // Name, then dim: date, size, length of a video (tz.md, п. 4.13). The coordinates are copied
+    // Name, then dim: date, size, length of a video (tz.md, § 4.13). The coordinates are copied
     // by Ctrl+C, "modified" is the pencil badge in the strip.
     else {
       const span = (cls: string, text: string): HTMLSpanElement => {
@@ -125,7 +125,7 @@ async function start(): Promise<void> {
   }
 
   // The counter is three buttons that filter the strip; a second click on the active one
-  // switches the filter off (tz.md, п. 4.13).
+  // switches the filter off (tz.md, § 4.13).
   const filterButtons = (
     [
       ['all', 'filter.total', 'total', PHOTO_SVG],
@@ -134,7 +134,7 @@ async function start(): Promise<void> {
       ['modified', 'filter.modified', 'modified', PENCIL_SVG]
     ] as const
   ).map(([key, label, count, svg]) => {
-    // The same icons as the strip badges, with the number (tz.md, п. 4.13); the words are in the tooltip.
+    // The same icons as the strip badges, with the number (tz.md, § 4.13); the words are in the tooltip.
     const b = document.createElement('button')
     b.type = 'button'
     b.className = `filter-btn ${key}`
@@ -174,7 +174,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     strip.setShown(shown, t('filter.empty'))
     map.setShown(shown)
     showCounts()
-    // A photo is always selected (tz.md, п. 4.4): hidden ones leave, the first shown one comes in.
+    // A photo is always selected (tz.md, § 4.4): hidden ones leave, the first shown one comes in.
     const next = restrictSelection(sel, order)
     if (next !== sel) select(next)
     else reportState()
@@ -186,7 +186,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     applyFilter()
     // The current photo stays in view if it is still shown.
     strip.setSelection(sel)
-    // A click on a filter shows its photos on the map, as opening a folder does (п. 5.2);
+    // A click on a filter shows its photos on the map, as opening a folder does (§ 5.2);
     // live changes of the filter (after editing or saving) do not move the map.
     map.fitMarkers()
   }
@@ -207,19 +207,19 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   /** What the last Ctrl+C took from a photo: the clipboard text and the data that goes with it. */
   let copied: { text: string; address: Address | null; altitude: number | null } | null = null
 
-  /** Ctrl+C: the current photo's coordinates, address and altitude (tz.md, п. 4.10). */
+  /** Ctrl+C: the current photo's coordinates, address and altitude (tz.md, § 4.10). */
   const copyCoords = (): void => {
     const p = sel.current === null ? undefined : folder?.photos[sel.current]
     if (!p) return
     if (!p.coords) return shortNote(t('clipboard.noCoords'))
     const text = clipboardText(p.coords)
     void window.geophotos.writeClipboard(text)
-    // The address and altitude go along while the clipboard still holds this text (п. 4.10).
+    // The address and altitude go along while the clipboard still holds this text (§ 4.10).
     copied = { text, address: p.address, altitude: p.altitude }
   }
 
   /**
-   * Ctrl+V: coordinates from the clipboard (copied from a photo or from elsewhere, п. 4.12) for
+   * Ctrl+V: coordinates from the clipboard (copied from a photo or from elsewhere, § 4.12) for
    * all selected photos; the map pans to them if they are off screen.
    */
   const pasteCoords = async (): Promise<void> => {
@@ -234,7 +234,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     if (view === 'map') map.reveal(coords)
   }
 
-  /** Del (п. 6.6): the selected photos or track leave the strip; main asks first if some have unsaved changes. */
+  /** Del (§ 6.6): the selected photos or track leave the strip; main asks first if some have unsaved changes. */
   const removeFromStrip = (): void => {
     if (!folder || saving || !sel.ids.size) return
     void window.geophotos.removePhotos({ generation: folder.generation, ids: [...sel.ids] })
@@ -246,20 +246,20 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     void setCoords([...sel.ids].filter((id) => !isTrackId(id)), null)
   }
 
-  /** Ctrl+A: all photos shown in the strip (п. 4.4). */
+  /** Ctrl+A: all photos shown in the strip (§ 4.4). */
   const selectAllShown = (): void => {
     if (folder) select(selectAll(sel, order, isTrackId))
   }
 
   /** The one place where the selection changes: strip, map, status and main follow it. */
-  /** `pan` false: the map stays where it is (a photo picked up to be dragged, tz.md, п. 4.5). */
+  /** `pan` false: the map stays where it is (a photo picked up to be dragged, tz.md, § 4.5). */
   const select = (next: Selection, pan = true): void => {
     sel = next
     strip.setSelection(sel)
     map.setSelection(sel.ids, sel.current, pan)
     showHint()
     if (view === 'map' && pan) tracks.revealHint()
-    // The selected track is wider; if it is wholly off the map, the map shows it (tz.md, п. 3.9.4).
+    // The selected track is wider; if it is wholly off the map, the map shows it (tz.md, § 3.9.4).
     const track = sel.current !== null && isTrackId(sel.current) ? sel.current : null
     tracks.setCurrent(track)
     if (track !== null && view === 'map' && pan) tracks.reveal(track)
@@ -269,7 +269,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * The place of the current photo on a track (tz.md, п. 3.9.7): only for a photo without
+   * The place of the current photo on a track (tz.md, § 3.9.7): only for a photo without
    * coordinates whose time falls into a track.
    */
   const showHint = (): void => {
@@ -287,7 +287,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     )
   }
 
-  /** The place of a photo on one track (п. 3.9.7); null — none (no time, outside, a track itself). */
+  /** The place of a photo on one track (§ 3.9.7); null — none (no time, outside, a track itself). */
   const placeOn = (id: number, trackId: number): LatLon | null => {
     const p = folder?.photos[id]
     const tr = tracks.data(trackId)
@@ -301,7 +301,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     window.geophotos.reportState({ ids: [...sel.ids], current: sel.current, filter, view, mapMode, grid })
   }
 
-  /** The photo view, or for a track the track view (tz.md, пп. 4.14, 3.9.6). */
+  /** The photo view, or for a track the track view (tz.md, §§ 4.14, 3.9.6). */
   const showPhoto = (): void => {
     const p = sel.current === null ? null : (folder?.photos[sel.current] ?? null)
     if (view === 'photo' && p?.track) {
@@ -314,10 +314,10 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     viewer.show(p, folder?.generation ?? 0)
   }
 
-  /** Where the map was before the track view: it comes back after it (п. 3.9.6). */
+  /** Where the map was before the track view: it comes back after it (§ 3.9.6). */
   /**
    * Where the map was before the track view, and the item that was current then: the map comes
-   * back there (п. 3.9.6) — unless another item became current meanwhile; then the map shows it.
+   * back there (§ 3.9.6) — unless another item became current meanwhile; then the map shows it.
    */
   let mapBefore: { center: L.LatLng; zoom: number; item: number | null } | null = null
   const enterTrackView = (id: number): void => {
@@ -333,11 +333,11 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     tracks.showOnly(id)
     summary.show(p.name, data, tracks.colorOf(p))
     showTrackPhotos(data)
-    // The whole track in the room the summary and the profile leave (tz.md, п. 3.9.6).
+    // The whole track in the room the summary and the profile leave (tz.md, § 3.9.6).
     tracks.fit(id, { animate: false, ...summary.margins() })
   }
   /**
-   * The photos taken during the track in the track view (п. 3.9.6), with their moments: at their
+   * The photos taken during the track in the track view (§ 3.9.6), with their moments: at their
    * own coordinates if they have them, else where the track was then (if it was recorded).
    */
   let trackPhotos = new Map<number, number>()
@@ -362,7 +362,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
   /**
    * Photos onto a track (its thumbnail in the strip, or the map in the track view): each to its place
-   * by its time (tz.md, п. 3.9.7); photos with no place there do not change. One Undo step (п. 6.6).
+   * by its time (tz.md, § 3.9.7); photos with no place there do not change. One Undo step (§ 6.6).
    */
   const dropOnTrack = async (ids: readonly number[], track: number): Promise<void> => {
     const group = Date.now()
@@ -392,13 +392,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     const cur = sel.current
     if (cur === null || cur === before.item) return
     // Another track became current in the track view: the map shows the whole of it; a photo —
-    // its marker, if it is off the map (п. 4.4.2).
+    // its marker, if it is off the map (§ 4.4.2).
     if (isTrackId(cur)) tracks.fit(cur, { animate: false })
     else map.revealCurrent()
   }
 
-  /** Double click, C, View → Show on Map: the current photo on the map (tz.md, п. 4.4.2). */
-  /** Ctrl+F, Edit → Find Place (tz.md, п. 5.3): the map with the search field and the list of places. */
+  /** Double click, C, View → Show on Map: the current photo on the map (tz.md, § 4.4.2). */
+  /** Ctrl+F, Edit → Find Place (tz.md, § 5.3): the map with the search field and the list of places. */
   const findPlace = (): void => {
     toMap()
     // A favourite's name being edited over the map is left as it was.
@@ -414,11 +414,11 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   const showOnMap = (): void => {
-    // From the grid: back to the map first (tz.md, п. 4.17).
+    // From the grid: back to the map first (tz.md, § 4.17).
     if (grid) leaveGrid()
     if (sel.current === null) return
     const p = folder?.photos[sel.current]
-    // A track: the whole of it (tz.md, п. 3.9.4).
+    // A track: the whole of it (tz.md, § 3.9.4).
     if (p?.track) {
       if (view === 'photo') toggleView()
       tracks.fit(p.id)
@@ -430,7 +430,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * The map place, tile source and strip scroll go to main for the next run (tz.md, п. 7.1),
+   * The map place, tile source and strip scroll go to main for the next run (tz.md, § 7.1),
    * once they settle.
    */
   let viewTimer: number | undefined
@@ -453,7 +453,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     reportState()
   }
 
-  /** Space and View menu: the map or the current photo (tz.md, п. 9.3); in the grid, the grid or the photo. */
+  /** Space and View menu: the map or the current photo (tz.md, § 9.3); in the grid, the grid or the photo. */
   const toggleView = (): void => {
     view = view === 'map' ? 'photo' : 'map'
     applyLayout()
@@ -463,7 +463,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * The window follows the strip position and the grid (tz.md, пп. 4.1, 4.17): the strip at the
+   * The window follows the strip position and the grid (tz.md, §§ 4.1, 4.17): the strip at the
    * bottom or on the left of the map; the grid instead of the map; the photo view from the grid
    * over the whole window.
    */
@@ -498,7 +498,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     reportState()
   }
 
-  /** The strip thumbnails at this size (the dragged edge, Ctrl+wheel; tz.md, п. 4.1), kept when `save`. */
+  /** The strip thumbnails at this size (the dragged edge, Ctrl+wheel; tz.md, § 4.1), kept when `save`. */
   const setStripThumb = (size: number, save: boolean): void => {
     // Up to half the window (height at the bottom, width on the left), and the pictures' own size.
     const work = byId('work').getBoundingClientRect()
@@ -513,7 +513,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * Ctrl+wheel, Ctrl + «+» / «−», Ctrl+0 (tz.md, пп. 4.17, 4.1): the thumbnails of the grid, or of the
+   * Ctrl+wheel, Ctrl + «+» / «−», Ctrl+0 (tz.md, §§ 4.17, 4.1): the thumbnails of the grid, or of the
    * strip outside it; the current photo stays in view.
    */
   const zoomGrid = (dir: 1 | -1 | 0): void => {
@@ -527,7 +527,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * The context menu of a photo (tz.md, п. 4.19): a photo not selected becomes the only selected
+   * The context menu of a photo (tz.md, § 4.19): a photo not selected becomes the only selected
    * one; a selected one becomes the current one, the selection stays (as in Explorer).
    */
   const openContextMenu = (id: number, x: number, y: number): void => {
@@ -550,7 +550,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     reportView()
   }
 
-  /** New coordinates for the photos; null removes them (Del, tz.md, п. 6.6). */
+  /** New coordinates for the photos; null removes them (Del, tz.md, § 6.6). */
   const setCoords = async (
     ids: number[],
     coords: LatLon | null,
@@ -566,15 +566,15 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   const map = new MapView(byId('map'), init.map, {
     onMarkerContextMenu: (id, x, y) => openContextMenu(id, x, y),
     onMarkerClick: (id, mods) =>
-      // Shift adds or takes away like Ctrl: no range on the map (tz.md, п. 4.5).
+      // Shift adds or takes away like Ctrl: no range on the map (tz.md, § 4.5).
       select(mods.ctrl || mods.shift ? clickSelect(sel, id, { ctrl: true, shift: false }, order) : single(id)),
-    // All photos at the marker's point move with it (tz.md, п. 4.7); with a filter on, only
-    // the shown ones: hidden photos have no marker (п. 4.13).
+    // All photos at the marker's point move with it (tz.md, § 4.7); with a filter on, only
+    // the shown ones: hidden photos have no marker (§ 4.13).
     onMarkerMoved: async (id, to) => {
       const at = folder?.photos[id]?.coords
       if (!folder || !at) return
       // The marker of one of several selected photos: all selected photos with coordinates go
-      // to the point (tz.md, п. 4.7); those without coordinates are not touched.
+      // to the point (tz.md, § 4.7); those without coordinates are not touched.
       if (sel.ids.has(id) && sel.ids.size > 1) {
         await setCoords([...sel.ids].filter((i) => folder?.photos[i]?.coords), to)
         return
@@ -582,7 +582,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       const shown = folder.photos.filter((p) => matchesFilter(p, filter))
       await setCoords(photosAt(shown, at), to)
     },
-    // A rectangle on the map selects the photos inside it instead of the old selection (п. 4.4.3);
+    // A rectangle on the map selects the photos inside it instead of the old selection (§ 4.4.3);
     // the current one is the first of them in the strip. An empty rectangle changes nothing.
     onBoxSelect: (ids) => {
       const inside = order.filter((id) => ids.includes(id))
@@ -590,7 +590,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       select({ ids: new Set(inside), current: inside[0]!, anchor: inside[0]! })
     },
     // Onto a track line: each photo to its place by its time, if some have one there (tz.md,
-    // п. 3.9.7); elsewhere all go to the point of the drop (п. 4.5).
+    // § 3.9.7); elsewhere all go to the point of the drop (§ 4.5).
     onDropPhotos: (ids, at, px) => {
       const track = dropTrack(ids, px)
       if (track !== null) void dropOnTrack(ids, track)
@@ -598,7 +598,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     },
     onDragOverMap: (px) => tracks.markDropTarget(px && dragged ? dropTrack(dragged, px) : null),
     // Double click on the map places the current photo if it has no coordinates yet (tz.md,
-    // п. 4.4.2); the other selected photos do not change.
+    // § 4.4.2); the other selected photos do not change.
     onMapDoubleClick: (at) => {
       const p = sel.current === null ? undefined : folder?.photos[sel.current]
       if (!p || p.coords || saving) return false
@@ -607,20 +607,21 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     },
     dragged: () => dragged,
     onViewChanged: () => reportView(),
-    // Only the current photo, alone, snaps to its place on a track (tz.md, п. 3.9.7).
+    // Only the current photo, alone, snaps to its place on a track (tz.md, § 3.9.7).
     snapPoint: (ids) => {
       const alone = ids === null || (ids.length === 1 && ids[0] === sel.current)
       return alone ? tracks.hint : null
     },
-    // The mark and the favourite places (tz.md, п. 5.3): the search box keeps them.
+    // The mark and the favourite places (tz.md, § 5.3): the search box keeps them.
     onPlaceMenu: (kind, x, y, at, index) => places.menu(kind, x, y, at, index),
     onFavoriteMoved: (index, to) => places.favoriteMoved(index, to),
-    // Alt+drag (tz.md, п. 4.21): the selected photos with coordinates get the direction (main picks them).
-    onDirection: (deg) => void window.geophotos.setDirection({ ids: [...sel.ids], direction: deg }),
-    // The marker's photo becomes current; a selection it is in stays (as a drag, п. 4.21).
+    // Alt+drag (tz.md, § 4.21): the selected photos with coordinates get the point of what was shot
+    // (main picks them); the handle at the end of the sector — the current photo only.
+    onTarget: (ids, target) => void window.geophotos.setDirection({ ids: ids ?? [...sel.ids], target }),
+    // The marker's photo becomes current; a selection it is in stays (as a drag, § 4.21).
     onAimPhoto: (id) => select(dragSelection(sel, id), false)
   })
-  // Alt released after Alt+drag on the map must not open the menu bar (п. 4.21); a new press of
+  // Alt released after Alt+drag on the map must not open the menu bar (§ 4.21); a new press of
   // Alt starts afresh.
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Alt' && !e.repeat) map.takeAltRelease()
@@ -646,7 +647,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       const next = dragSelection(sel, id)
       if (next.ids !== sel.ids || next.current !== sel.current) select(next, false)
       dragged = [...next.ids].sort((a, b) => a - b)
-      // Where those without coordinates would go on the tracks by their times (tz.md, п. 3.9.7).
+      // Where those without coordinates would go on the tracks by their times (tz.md, § 3.9.7).
       const zoned = tracks.zoned()
       tracks.showDragPlaces(
         dragged.flatMap((i) => {
@@ -662,7 +663,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       tracks.showDragPlaces([])
       tracks.markDropTarget(null)
     },
-    // The hand shook on a click (tz.md, п. 4.5): the click it was, with the selection before it.
+    // The hand shook on a click (tz.md, § 4.5): the click it was, with the selection before it.
     // The drag start already made the photo current without moving the map, so the map would not
     // follow it now: it is brought into view here, as after a plain click.
     onDragClick: (id, mods) => {
@@ -672,9 +673,9 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     onDropOnPhoto: (ids, coords) => void setCoords(ids, coords),
     dragged: () => dragged,
     canDropOnTrack: (ids, track) => ids.some((id) => placeOn(id, track) !== null),
-    // Each photo to its place on the track by its time (tz.md, п. 3.9.7); coordinates are
+    // Each photo to its place on the track by its time (tz.md, § 3.9.7); coordinates are
     // replaced; photos with no place there do not change, silently.
-    // The track view: the photo under the mouse stands out on the track and the profile (п. 3.9.6).
+    // The track view: the photo under the mouse stands out on the track and the profile (§ 3.9.6).
     onHover: (id) => {
       if (!summary.visible) return
       const t = id === null ? undefined : trackPhotos.get(id)
@@ -692,7 +693,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   const places = addSearchBox(map, t, init.places, init.favorites)
   const viewer = new PhotoView(byId('viewer'), t, (id) => void window.geophotos.openInPlayer(id))
   const help = new HelpView(t)
-  // The easter eggs (tz.md, п. 9.3): found only on the working map, never while a photo is dragged.
+  // The easter eggs (tz.md, § 9.3): found only on the working map, never while a photo is dragged.
   const eggs = new EggView(map.leaflet, init.eggs, t, init.map.thumbSize, mapMode === 'thumbs', {
     busy: () => dragged !== null,
     mapShown: () => view === 'map' && !grid && !summary.visible && !help.visible && !about.visible,
@@ -702,7 +703,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     toMap()
     eggs.goTo(id)
   })
-  // Help and About are modal (tz.md, п. 4.9): main greys the menu bar while one is open, however
+  // Help and About are modal (tz.md, § 4.9): main greys the menu bar while one is open, however
   // it was opened or closed (menu, keys, cross, click outside). False at start: after a reload of
   // the window main must not keep the menu locked.
   let modal = false
@@ -715,20 +716,20 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
   new ResizeObserver(() => map.invalidateSize()).observe(byId('map'))
 
-  // Keys that work wherever the focus is, except text fields (tz.md, пп. 4.4, 4.4.1):
+  // Keys that work wherever the focus is, except text fields (tz.md, §§ 4.4, 4.4.1):
   // ← → Home End move the selection, Ctrl+A selects all. Captured before Leaflet and the strip,
   // so neither pans nor scrolls on arrows.
   window.addEventListener(
     'keydown',
     (e) => {
-      // The card of an easter egg is on top of everything (tz.md, п. 9.3): Esc or Enter closes it.
+      // The card of an easter egg is on top of everything (tz.md, § 9.3): Esc or Enter closes it.
       if (eggs.cardVisible) {
         e.preventDefault()
         e.stopPropagation()
         if (e.key === 'Escape' || e.key === 'Enter') eggs.closeCard()
         return
       }
-      // Ctrl+F from anywhere (tz.md, п. 5.3): Help and About close, a text field is left; only the
+      // Ctrl+F from anywhere (tz.md, § 5.3): Help and About close, a text field is left; only the
       // search field itself keeps what is being typed there. By the physical key.
       if (e.code === 'KeyF' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
         e.preventDefault()
@@ -744,7 +745,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
           help.hide()
           about.hide()
         }
-        // The menu bar is unavailable meanwhile (tz.md, п. 4.9), so F1 is handled here.
+        // The menu bar is unavailable meanwhile (tz.md, § 4.9), so F1 is handled here.
         if (e.key === 'F1' && !e.repeat) {
           about.hide()
           help.toggle()
@@ -753,7 +754,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         e.stopPropagation()
         return
       }
-      // Ctrl+1…9: the favourite place with this number (tz.md, п. 5.3), also from a text field.
+      // Ctrl+1…9: the favourite place with this number (tz.md, § 5.3), also from a text field.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^Digit[1-9]$/.test(e.code)) {
         e.preventDefault()
         e.stopPropagation()
@@ -765,28 +766,28 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       if (isTextInput(e.target)) return
-      // Esc leaves the grid (tz.md, п. 4.17), also from the photo view opened in it.
+      // Esc leaves the grid (tz.md, § 4.17), also from the photo view opened in it.
       if (e.key === 'Escape' && grid) {
         e.preventDefault()
         e.stopPropagation()
         leaveGrid()
         return
       }
-      // Esc on the map takes away the found place's mark (tz.md, п. 5.3); it goes to the history.
+      // Esc on the map takes away the found place's mark (tz.md, § 5.3); it goes to the history.
       if (e.key === 'Escape' && view === 'map' && map.currentPlace()) {
         e.preventDefault()
         e.stopPropagation()
         map.clearPlace()
         return
       }
-      // The context menu from the keyboard (tz.md, п. 4.19).
+      // The context menu from the keyboard (tz.md, § 4.19).
       if ((e.key === 'ContextMenu' && !e.ctrlKey && !e.altKey) || (e.key === 'F10' && e.shiftKey && !e.ctrlKey && !e.altKey)) {
         e.preventDefault()
         e.stopPropagation()
         if (!e.repeat) contextMenuFromKeyboard()
         return
       }
-      // Ctrl + «+» / «−» / 0: the size of the thumbnails in the grid or the strip (пп. 4.17, 4.1);
+      // Ctrl + «+» / «−» / 0: the size of the thumbnails in the grid or the strip (§§ 4.17, 4.1);
       // by the physical keys.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && folder) {
         const dir = e.code === 'Equal' || e.code === 'NumpadAdd' ? 1 : e.code === 'Minus' || e.code === 'NumpadSubtract' ? -1 : e.code === 'Digit0' || e.code === 'Numpad0' ? 0 : null
@@ -819,7 +820,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         if (!e.repeat) showOnMap()
         return
       }
-      // F: the next filter of the strip (tz.md, п. 4.9), by the physical key (also «А» in the Russian layout).
+      // F: the next filter of the strip (tz.md, § 4.9), by the physical key (also «А» in the Russian layout).
       if (e.code === 'KeyF' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
         e.preventDefault()
         e.stopPropagation()
@@ -833,7 +834,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         if (!e.repeat) toggleThumbnails()
         return
       }
-      // Del (tz.md, п. 6.6): the selected photos or track leave the strip (main asks first if
+      // Del (tz.md, § 6.6): the selected photos or track leave the strip (main asks first if
       // some have unsaved changes). Ctrl+Del: the selected photos lose their coordinates (and
       // address, altitude) until Save.
       if (e.key === 'Delete' && !e.altKey && !e.metaKey && !e.shiftKey) {
@@ -844,7 +845,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         else removeFromStrip()
         return
       }
-      // Ctrl+Z — undo, Ctrl+Y and Ctrl+Shift+Z — redo the last change of coordinates (tz.md, п. 6.6);
+      // Ctrl+Z — undo, Ctrl+Y and Ctrl+Shift+Z — redo the last change of coordinates (tz.md, § 6.6);
       // by the physical keys (any layout). Text fields keep their own: they returned above.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) {
         e.preventDefault()
@@ -869,7 +870,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       // «+» / «−» (also of the number pad): the map zooms whatever has the focus, not only the map
-      // itself (tz.md, п. 4.4.1); in the photo view and the grid — nothing.
+      // itself (tz.md, § 4.4.1); in the photo view and the grid — nothing.
       if (!e.ctrlKey && !e.altKey && !e.metaKey && ['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'].includes(e.code)) {
         e.preventDefault()
         e.stopPropagation()
@@ -879,7 +880,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         }
         return
       }
-      // Ctrl + arrows: the map moves (tz.md, п. 4.4.1); in the photo view and the grid — nothing.
+      // Ctrl + arrows: the map moves (tz.md, § 4.4.1); in the photo view and the grid — nothing.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.startsWith('Arrow')) {
         e.preventDefault()
         e.stopPropagation()
@@ -896,12 +897,12 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       // on PageUp / PageDown by itself.
       e.preventDefault()
       e.stopPropagation()
-      // How far ↑ ↓ go (tz.md, п. 4.17): a row in the grid, one photo in the strip on the left;
+      // How far ↑ ↓ go (tz.md, § 4.17): a row in the grid, one photo in the strip on the left;
       // at the bottom and in the photo view of the grid (no strip on screen) they do nothing.
       const row = grid ? (view === 'photo' ? 0 : strip.columns()) : stripPosition === 'left' ? 1 : 0
       const next = navigateShown(e.key, sel.current, order, row, strip.pageSize())
       if (next === null) return
-      // Shift: from the anchor to the new current one, as Shift+click (tz.md, п. 4.4.1).
+      // Shift: from the anchor to the new current one, as Shift+click (tz.md, § 4.4.1).
       if (e.shiftKey) select(clickSelect(sel.anchor === null ? { ...sel, anchor: sel.current } : sel, next, { ctrl: false, shift: true }, order, isTrackId))
       else if (next !== sel.current || sel.ids.size !== 1) select(single(next))
     },
@@ -962,7 +963,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   })
 
   window.geophotos.onFolderLoading(({ folder: path, adding }) => {
-    // Files being added (tz.md, п. 3.1): the strip stays as it is meanwhile.
+    // Files being added (tz.md, § 3.1): the strip stays as it is meanwhile.
     if (adding) return note(t('status.adding'))
     strip.clear()
     note('')
@@ -975,17 +976,17 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     folder = data.folder || data.photos.length ? data : null
     // Nothing open: no grid either.
     if (!folder && grid) leaveGrid()
-    // Refresh keeps the selection and the filter (tz.md, п. 3.8); any other opening starts afresh.
+    // Refresh keeps the selection and the filter (tz.md, § 3.8); any other opening starts afresh.
     const keep = data.keep
     const cur = keep ? (data.selected ?? keep.ids.at(-1) ?? null) : null
     sel = keep && cur !== null ? { ids: new Set(keep.ids.length ? keep.ids : [cur]), current: cur, anchor: cur } : EMPTY_SELECTION
     filter = keep?.filter ?? 'all'
     strip.setPhotos(data)
-    // The folder of the last run or a refresh: the map stays where it was (tz.md, пп. 7.1, 3.8);
-    // added files: the map shows them (п. 3.1). The tracks count too (п. 3.9.5): they come from
+    // The folder of the last run or a refresh: the map stays where it was (tz.md, §§ 7.1, 3.8);
+    // added files: the map shows them (§ 3.1). The tracks count too (§ 3.9.5): they come from
     // main a moment later, so the map is fitted then.
     leaveTrackView()
-    // Another folder opened: the mark goes (tz.md, п. 5.3); Refresh and added files keep it.
+    // Another folder opened: the mark goes (tz.md, § 5.3); Refresh and added files keep it.
     if (!data.keep && !data.show) map.clearPlace()
     map.setPhotos(data.photos, data.generation, false)
     applyFilter()
@@ -1008,8 +1009,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       if (view === 'photo') showPhoto()
     })
     if (keep && sel.current !== null) select(sel)
-    // The photo chosen in the dialog or dropped onto the window becomes selected (tz.md, п. 3.1).
-    // Otherwise the first photo already is (a photo is always selected, п. 4.4).
+    // The photo chosen in the dialog or dropped onto the window becomes selected (tz.md, § 3.1).
+    // Otherwise the first photo already is (a photo is always selected, § 4.4).
     else if (data.selected !== null) select(single(data.selected))
     // …and the strip scrolls back to where it was.
     if (data.restored) strip.scroll = lastScroll = data.restored.scroll
@@ -1030,7 +1031,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     showPhoto()
   })
 
-  // Addresses and altitudes still to find (tz.md, пп. 5.5, 5.6): how many points, about how long.
+  // Addresses and altitudes still to find (tz.md, §§ 5.5, 5.6): how many points, about how long.
   window.geophotos.onQueueState((q) => {
     const list = [
       ...(q.address ? [t('queue.addresses', { count: q.address })] : []),
@@ -1039,10 +1040,10 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     statusQueue.textContent = list ? t('queue.left', { list, time: formatDuration(q.seconds, t) }) : ''
   })
 
-  // Saving (tz.md, п. 6.8): n of N over the window; the window waits until it ends.
+  // Saving (tz.md, § 6.8): n of N over the window; the window waits until it ends.
   let progressTimer: number | undefined
   window.geophotos.onSaveState((s) => {
-    // Saving waits for the addresses and altitudes (пп. 5.5, 5.6): the overlay says how many are left.
+    // Saving waits for the addresses and altitudes (§§ 5.5, 5.6): the overlay says how many are left.
     if (s.phase === 'waiting') {
       progressText.textContent = t('save.waiting', { count: s.left })
       progress.hidden = s.left === 0
@@ -1064,7 +1065,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     note(s.failed ? t('save.doneFailed', { saved: s.saved, failed: s.failed }) : t('save.done', { saved: s.saved }))
   })
 
-  // Dropping from Explorer (tz.md, п. 3.1): a folder opens, files are added to the strip; photos
+  // Dropping from Explorer (tz.md, § 3.1): a folder opens, files are added to the strip; photos
   // dragged inside the window are handled by the map and the strip; anything else is ignored
   // (and never navigates the window).
   document.addEventListener('dragover', (e) => {
@@ -1082,7 +1083,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
 
   byId('strip').addEventListener('scroll', reportView, { passive: true })
 
-  // The start screen (tz.md, п. 4.18): when nothing is open, over the map — Open Folder…, the
+  // The start screen (tz.md, § 4.18): when nothing is open, over the map — Open Folder…, the
   // recent folders, a hint about dropping.
   const start = byId('start')
   let recent = init.recent
@@ -1141,7 +1142,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   })
   showStart()
 
-  // The edge between the map and the strip (tz.md, п. 4.1): dragged, it makes the strip — and its
+  // The edge between the map and the strip (tz.md, § 4.1): dragged, it makes the strip — and its
   // thumbnails — larger or smaller; the size is kept when the mouse is let go.
   const edge = byId('strip-edge')
   edge.addEventListener('pointerdown', (e) => {

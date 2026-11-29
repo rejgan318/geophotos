@@ -188,10 +188,10 @@ Some integration tests use real photos that are not in the repository. Set `GEOP
 - `src/preload` — the bridge between the window and the main process.
 - `src/shared` — logic shared by both, unit-tested without Electron.
 
-**Project documents (in Russian):**
-- `tz.md` — requirements.
-- `make-project.md` — technical decisions and the working process.
-- `CHANGELOG.md` — the history of versions.
+**Project documents:**
+- [`CHANGELOG.md`](CHANGELOG.md) — the history of versions (also [in Russian](CHANGELOG.ru.md)).
+- `tz.md` — requirements (in Russian).
+- `make-project.md` — technical decisions and the working process (in Russian).
 
 ## Easter eggs (spoiler)
 

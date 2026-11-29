@@ -4,7 +4,7 @@ import { eggCode, eggTitle, validEggs, type Egg, type EggForMap } from '@shared/
 import { THUMB_SCHEME } from '@shared/ipc'
 
 /**
- * The easter eggs (tz.md, п. 9.3) from `eggs/` of the program: the coded list and photos made by
+ * The easter eggs (tz.md, § 9.3) from `eggs/` of the program: the coded list and photos made by
  * scripts/make-eggs.mjs. No folder or a broken list — no eggs, the program works as usual.
  */
 export class Eggs {

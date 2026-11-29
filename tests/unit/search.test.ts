@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parsePlaces, searchUrl, waitBeforeRequest } from '@shared/search'
 
-describe('place search (tz.md, п. 5.3)', () => {
+describe('place search (tz.md, § 5.3)', () => {
   it('request address from the configured service', () => {
     expect(searchUrl('https://nominatim.openstreetmap.org/', 'Львів, площа Ринок')).toBe(
       'https://nominatim.openstreetmap.org/search?q=%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%2C+%D0%BF%D0%BB%D0%BE%D1%89%D0%B0+%D0%A0%D0%B8%D0%BD%D0%BE%D0%BA&format=jsonv2&limit=10'
@@ -34,7 +34,7 @@ describe('place search (tz.md, п. 5.3)', () => {
   })
 })
 
-describe('search history (tz.md, п. 5.3)', () => {
+describe('search history (tz.md, § 5.3)', () => {
   it('the place gone to goes on top; again — moves up, not twice; at most 6 (one more than shown: the current place is not)', async () => {
     const { addRecentPlace, removeRecentPlace, validPlace } = await import('@shared/search')
     const a = { name: 'A', lat: 1, lon: 2 }
@@ -51,7 +51,7 @@ describe('search history (tz.md, п. 5.3)', () => {
   })
 })
 
-describe('favourite places (tz.md, п. 5.3)', () => {
+describe('favourite places (tz.md, § 5.3)', () => {
   it('in the order added; added once; moved or renamed — keeps its place', async () => {
     const { addFavorite, removeFavorite, replaceFavorite, validFavorites } = await import('@shared/search')
     const w = { name: 'Paris', lat: 48.86, lon: 2.35 }

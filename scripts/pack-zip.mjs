@@ -1,4 +1,4 @@
-// The release zip (tz.md, п. 9.3): dist/GeoPhotos-<version>-win-x64.zip with one folder `GeoPhotos`
+// The release zip (tz.md, § 9.3): dist/GeoPhotos-<version>-win-x64.zip with one folder `GeoPhotos`
 // inside — the contents of dist/win-unpacked. Run after `npm run build`; Windows only (tar.exe of
 // Windows makes the zip). Prints the path and the SHA-256 of the zip.
 import { execFileSync } from 'node:child_process'

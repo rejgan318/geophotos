@@ -2,14 +2,14 @@ import type { Translate } from '@shared/i18n'
 import { formatInstant, formatWallTime } from '@shared/date-format'
 import { addressText, altitudeText, durationText, fileSizeParts, formatCoords, type Photo } from '@shared/photo'
 
-/** Regional format of the system for dates (tz.md, п. 4.13); set once at start. */
+/** Regional format of the system for dates (tz.md, § 4.13); set once at start. */
 let dateLocale = 'en-US'
 
 export function setDateLocale(locale: string): void {
   dateLocale = locale
 }
 
-/** An instant of a track as local time of its place (tz.md, п. 3.9.5). */
+/** An instant of a track as local time of its place (tz.md, § 3.9.5). */
 export function trackTime(ms: number, zone: string | null, part: 'dateTime' | 'time' = 'dateTime'): string {
   return formatInstant(ms, zone, dateLocale, part)
 }
@@ -19,7 +19,7 @@ export function numberText(n: number, t: Translate, digits = 0): string {
   return n.toLocaleString(t('locale'), { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
-/** "12,4 км", "850 м" (tracks, tz.md, п. 3.9.3). */
+/** "12,4 км", "850 м" (tracks, tz.md, § 3.9.3). */
 export function distanceText(m: number, t: Translate): string {
   return m >= 1000 ? t('unit.km', { n: numberText(m / 1000, t, m < 10000 ? 2 : 1) }) : t('unit.m', { n: numberText(m, t) })
 }
@@ -31,14 +31,14 @@ export function speedText(ms: number, t: Translate): string {
 
 /**
  * Date as shown to the user, in the regional format of the system; where it was taken from is
- * not marked (tz.md, п. 4.13). A date from the file name without a time is shown without one.
+ * not marked (tz.md, § 4.13). A date from the file name without a time is shown without one.
  */
 export function photoDate(p: Photo, t: Translate): string {
   if (!p.date) return t('photo.noDate')
   return formatWallTime(p.date, dateLocale, p.dateSource === 'name' && p.date.endsWith(' 00:00:00'))
 }
 
-/** "6,4 МБ" in the interface language (status bar, п. 4.13). */
+/** "6,4 МБ" in the interface language (status bar, § 4.13). */
 export function fileSize(bytes: number, t: Translate): string {
   const { value, digits, unit } = fileSizeParts(bytes)
   const n = value.toLocaleString(t('locale'), { minimumFractionDigits: digits, maximumFractionDigits: digits })
@@ -46,11 +46,11 @@ export function fileSize(bytes: number, t: Translate): string {
 }
 
 /**
- * The current photo in the status bar (п. 4.13): the name, then dim parts — date, size, length
+ * The current photo in the status bar (§ 4.13): the name, then dim parts — date, size, length
  * of a video.
  */
 export function statusParts(p: Photo, t: Translate): { name: string; rest: string[] } {
-  // A track (tz.md, п. 3.9.3): start, length of time, distance, points.
+  // A track (tz.md, § 3.9.3): start, length of time, distance, points.
   if (p.track) {
     const rest = [photoDate(p, t)]
     if (p.track.duration !== null) rest.push(durationText(p.track.duration))
@@ -94,7 +94,7 @@ export function photoTooltip(p: Photo, t: Translate): string {
 }
 
 /**
- * Tooltips of the badges of a thumbnail (tz.md, п. 4.3): the value itself, not "has coordinates" —
+ * Tooltips of the badges of a thumbnail (tz.md, § 4.3): the value itself, not "has coordinates" —
  * the badge already says the value is there. Only the badges the photo has.
  */
 export function badgeTitles(p: Photo, t: Translate): { coords?: string; address?: string; altitude?: string; video?: string } {

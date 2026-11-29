@@ -18,7 +18,7 @@ const shift = { ctrl: false, shift: true }
 const all = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
 const ORDER = all(12)
 
-describe('selection in the strip (tz.md, п. 4.4)', () => {
+describe('selection in the strip (tz.md, § 4.4)', () => {
   it('click selects one photo', () => {
     const s = clickSelect(clickSelect(EMPTY_SELECTION, 3, plain, ORDER), 5, plain, ORDER)
     expect(ids(s)).toEqual([5])
@@ -75,7 +75,7 @@ function photo(id: number, coords: LatLon | null, modified = false): Photo {
   return { id, name: `${id}`, path: `${id}`, date: null, dateSource: 'file', coords, coordSource: null, address: null, altitude: null, modified }
 }
 
-describe('strip filter by the status bar counter (tz.md, п. 4.13)', () => {
+describe('strip filter by the status bar counter (tz.md, § 4.13)', () => {
   const C = { lat: 1, lon: 2 }
   const photos = [photo(0, null), photo(1, C), photo(2, null), photo(3, C, true), photo(4, C), photo(5, null)]
 
@@ -94,7 +94,7 @@ describe('strip filter by the status bar counter (tz.md, п. 4.13)', () => {
     expect(toggleFilter('all', 'all')).toBe('all')
   })
 
-  it('F and View → Filter go to the next filter in turn, skipping the empty ones (п. 4.9)', () => {
+  it('F and View → Filter go to the next filter in turn, skipping the empty ones (§ 4.9)', () => {
     expect(nextFilter(photos, 'all')).toBe('coords')
     expect(nextFilter(photos, 'coords')).toBe('noCoords')
     expect(nextFilter(photos, 'noCoords')).toBe('modified')
@@ -119,7 +119,7 @@ describe('strip filter by the status bar counter (tz.md, п. 4.13)', () => {
     expect(restrictSelection(sel, all(6))).toBe(sel)
   })
 
-  it('a photo is always selected (п. 4.4): the first shown one when nothing selected is shown', () => {
+  it('a photo is always selected (§ 4.4): the first shown one when nothing selected is shown', () => {
     expect(restrictSelection(EMPTY_SELECTION, [2, 5])).toEqual(single(2))
     expect(restrictSelection(single(0), [2, 5])).toEqual(single(2))
     expect(restrictSelection(single(0), [])).toBe(EMPTY_SELECTION)
@@ -147,7 +147,7 @@ describe('strip filter by the status bar counter (tz.md, п. 4.13)', () => {
     expect(selectAll(EMPTY_SELECTION, order).current).toBe(1)
   })
 
-  it('arrows move over shown photos only (п. 4.4.1)', () => {
+  it('arrows move over shown photos only (§ 4.4.1)', () => {
     const order = [1, 3, 4]
     expect(navigateShown('ArrowRight', 1, order)).toBe(3)
     expect(navigateShown('ArrowRight', 4, order)).toBe(4)
@@ -160,7 +160,7 @@ describe('strip filter by the status bar counter (tz.md, п. 4.13)', () => {
   })
 })
 
-describe('tracks in the strip (tz.md, п. 3.9)', () => {
+describe('tracks in the strip (tz.md, § 3.9)', () => {
   // 0, 1, 3 — photos; 2 — a track.
   const order = [0, 1, 2, 3]
   const isTrack = (id: number): boolean => id === 2

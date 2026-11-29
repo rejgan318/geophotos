@@ -2,7 +2,7 @@ import { cpus } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import { FILES_PER_WORKER, maxWorkers, workersFor } from '../../src/main/exiftool'
 
-describe('exiftool processes for a folder (tz.md, п. 3.10)', () => {
+describe('exiftool processes for a folder (tz.md, § 3.10)', () => {
   it('one per 30 files, at least one, at most the real cores (half the logical processors)', () => {
     expect(FILES_PER_WORKER).toBe(30)
     expect(maxWorkers()).toBe(Math.max(1, Math.floor(cpus().length / 2)))

@@ -6,7 +6,7 @@ describe('windowTitle', () => {
     expect(windowTitle()).toBe(APP_NAME)
   })
 
-  it('shows the name of the folder (not its whole path) and marks unsaved changes (tz.md, п. 4.13)', () => {
+  it('shows the name of the folder (not its whole path) and marks unsaved changes (tz.md, § 4.13)', () => {
     expect(windowTitle('D:\\Photos\\2024\\Trip')).toBe('Trip — GeoPhotos')
     expect(windowTitle('D:\\Photos\\2024\\Trip\\')).toBe('Trip — GeoPhotos')
     expect(windowTitle('D:\\Trip', true)).toBe('* Trip — GeoPhotos')

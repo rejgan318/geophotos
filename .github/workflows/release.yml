@@ -1,4 +1,4 @@
-# The release (tz.md, п. 9.3): pushing a tag vX.Y.Z builds the program in GitHub's cloud, tests it,
+# The release (tz.md, § 9.3): pushing a tag vX.Y.Z builds the program in GitHub's cloud, tests it,
 # packs the zip, attests its origin (check: gh attestation verify <zip> --repo rejgan318/geophotos)
 # and creates a DRAFT release with release-notes/X.Y.Z.md and the SHA-256. The draft is checked and
 # published by hand.
@@ -45,7 +45,7 @@ jobs:
           subject-path: |
             dist/GeoPhotos-Setup-${{ env.VERSION }}.exe
             dist/GeoPhotos-${{ env.VERSION }}-win-x64.zip
-      # The installer, the zip, and what the updater of installed programs reads (tz.md, п. 2.5):
+      # The installer, the zip, and what the updater of installed programs reads (tz.md, § 2.5):
       # latest.yml (the version and SHA-512 of the installer) and the blockmap (to download only
       # what changed). The zip version reads the version from latest.yml too.
       - name: Draft release

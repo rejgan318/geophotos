@@ -1,7 +1,7 @@
 import { oneLine, type Address, type LatLon, type Photo } from './photo'
 
 /**
- * Reverse geocoding through Nominatim (tz.md, п. 5.5): the address of a point, the names in the
+ * Reverse geocoding through Nominatim (tz.md, § 5.5): the address of a point, the names in the
  * interface language first, then in English.
  */
 export function reverseUrl(base: string, c: LatLon, language: string): string {
@@ -25,7 +25,7 @@ const first = (a: Record<string, unknown>, keys: string[]): string => {
 }
 
 /**
- * The address from a Nominatim answer, in the fields Lightroom shows (п. 5.5): city is the city,
+ * The address from a Nominatim answer, in the fields Lightroom shows (§ 5.5): city is the city,
  * town or village; the place is the street with the house number. Null when the point has no
  * address (the sea) or the answer is an error.
  */
@@ -52,7 +52,7 @@ export function pointKey(c: LatLon): string {
 }
 
 /**
- * Points still to ask the address for (п. 5.5): photos with coordinates and no address, except
+ * Points still to ask the address for (§ 5.5): photos with coordinates and no address, except
  * points that already got no answer in this folder. In strip order.
  */
 export function pointsWithoutAddress(photos: readonly Photo[], failed: ReadonlySet<string>): Map<string, LatLon> {

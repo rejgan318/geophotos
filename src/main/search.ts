@@ -3,8 +3,8 @@ import { parsePlaces, searchUrl, type SearchResult } from '@shared/search'
 import { throttled } from './throttle'
 
 /**
- * Place search through Nominatim (tz.md, п. 5.3): at most one request per second (shared with
- * the addresses when they go to the same server, п. 5.5), the program names itself in User-Agent.
+ * Place search through Nominatim (tz.md, § 5.3): at most one request per second (shared with
+ * the addresses when they go to the same server, § 5.5), the program names itself in User-Agent.
  */
 export class PlaceSearch {
   constructor(

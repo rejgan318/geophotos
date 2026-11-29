@@ -12,7 +12,7 @@ const files = ['IMG_9119.HEIC', 'IMG_9119.MOV', 'MVIMG_20261122_212538.jpg']
 const have = hasMaster && files.every((f) => existsSync(join(MASTER_DIR, f)))
 const log = { info: () => {}, error: () => {} }
 
-// Live photos of the user (tz.md, п. 3.3.7), on copies.
+// Live photos of the user (tz.md, § 3.3.7), on copies.
 describe.skipIf(!have)('live photos: writing', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())

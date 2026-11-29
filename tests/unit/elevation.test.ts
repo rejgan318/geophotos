@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkedAltitude, needsAltitude, pointsWithoutAltitude as pointsToAsk } from '@shared/elevation'
 
-describe('an altitude of 0 is checked against the terrain (tz.md, п. 5.6)', () => {
+describe('an altitude of 0 is checked against the terrain (tz.md, § 5.6)', () => {
   it('which altitudes are asked', () => {
     expect(needsAltitude(null)).toBe(true)
     expect(needsAltitude(0)).toBe(true)
@@ -32,7 +32,7 @@ import { elevationUrl, parseElevations, pointsWithoutAltitude } from '@shared/el
 import { pointKey } from '@shared/geocode'
 import type { LatLon, Photo } from '@shared/photo'
 
-describe('altitude by coordinates (tz.md, п. 5.6)', () => {
+describe('altitude by coordinates (tz.md, § 5.6)', () => {
   it('request: all points at once, latitudes and longitudes as lists', () => {
     expect(elevationUrl('https://api.open-meteo.com/v1/elevation/', [{ lat: 49.8419, lon: 24.0315 }, { lat: -33.5, lon: 151 }])).toBe(
       'https://api.open-meteo.com/v1/elevation?latitude=49.841900,-33.500000&longitude=24.031500,151.000000'

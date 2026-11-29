@@ -3,7 +3,7 @@ import { pathsFromArgv } from '@shared/argv'
 import { baseNameOf, formatOf, isSidecar, isSupported, sidecarNameOf, sidecarOwners } from '@shared/formats'
 import { liveUrl, parseThumbUrl, thumbUrl } from '@shared/ipc'
 
-describe('formats (tz.md, п. 3.3)', () => {
+describe('formats (tz.md, § 3.3)', () => {
   it('ordinary formats and DNG are written into the file', () => {
     for (const n of ['a.jpg', 'a.JPEG', 'a.heic', 'a.HIF', 'a.png', 'a.webp', 'a.avif', 'a.tif', 'a.TIFF', 'a.dng']) {
       expect(formatOf(n)?.write, n).toBe('file')
@@ -24,7 +24,7 @@ describe('formats (tz.md, п. 3.3)', () => {
     expect(formatOf('a.cr2')?.preview).toBe('embedded')
   })
 
-  it('videos (п. 3.3.6): the QuickTime family into the file, the rest to the sidecar', () => {
+  it('videos (§ 3.3.6): the QuickTime family into the file, the rest to the sidecar', () => {
     for (const n of ['a.MOV', 'a.mp4', 'a.m4v', 'a.3gp', 'a.qt']) {
       expect(formatOf(n), n).toMatchObject({ write: 'file', video: true, raw: false, preview: 'system', track: true })
     }
@@ -45,7 +45,7 @@ describe('formats (tz.md, п. 3.3)', () => {
     expect(isSidecar('a.XMP')).toBe(true)
   })
 
-  it('who owns the sidecar (п. 3.7): RAW, else a video written to the sidecar, else everyone', () => {
+  it('who owns the sidecar (§ 3.7): RAW, else a video written to the sidecar, else everyone', () => {
     expect(sidecarOwners(['IMG_1.CR2', 'IMG_1.JPG', 'IMG_1.AVI'])).toEqual(new Set(['IMG_1.CR2']))
     expect(sidecarOwners(['IMG_1.dng', 'IMG_1.jpg'])).toEqual(new Set(['IMG_1.dng']))
     expect(sidecarOwners(['MVI_1.AVI', 'MVI_1.JPG'])).toEqual(new Set(['MVI_1.AVI']))
@@ -54,7 +54,7 @@ describe('formats (tz.md, п. 3.3)', () => {
     expect(sidecarOwners(['A.jpg', 'B.avi'])).toEqual(new Set(['A.jpg', 'B.avi']))
   })
 
-  it('sidecar name as in Lightroom (tz.md, п. 6.4)', () => {
+  it('sidecar name as in Lightroom (tz.md, § 6.4)', () => {
     expect(sidecarNameOf('IMG_0001.CR2')).toBe('IMG_0001.xmp')
     expect(baseNameOf('my.photo.jpg')).toBe('my.photo')
   })

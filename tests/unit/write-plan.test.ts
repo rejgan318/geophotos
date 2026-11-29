@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { quickTimeGpsArgs, writePlan as plan } from '@shared/write-plan'
 
-describe('videos (tz.md, пп. 3.3.6, 6.3, 6.4)', () => {
+describe('videos (tz.md, §§ 3.3.6, 6.3, 6.4)', () => {
   const mov = { path: 'D:\\v\\a.mov', write: 'file' as const, video: true, xmpCoords: false, sidecar: { path: 'D:\\v\\a.xmp', exists: false, coords: false } }
   const avi = { path: 'D:\\v\\b.avi', write: 'xmp' as const, video: true, xmpCoords: false, sidecar: { path: 'D:\\v\\b.xmp', exists: false, coords: false } }
   const addr = { country: 'Україна', countryCode: 'UA', state: '', city: 'Харків', location: '' }
@@ -53,7 +53,7 @@ const NO_IPTC = [
   '-IPTC:Sub-location='
 ]
 
-describe('where coordinates are written (tz.md, пп. 6.2–6.4)', () => {
+describe('where coordinates are written (tz.md, §§ 6.2–6.4)', () => {
   it('JPEG: EXIF of the file with N/S/E/W, no backup copies', () => {
     const info: WriteInfo = { path: 'C:\\f\\a.jpg', write: 'file', xmpCoords: false, sidecar: null }
     const steps = writePlan(info, SW)
@@ -66,7 +66,7 @@ describe('where coordinates are written (tz.md, пп. 6.2–6.4)', () => {
       '-EXIF:GPSLatitudeRef=S',
       '-EXIF:GPSLongitude=151.2153',
       '-EXIF:GPSLongitudeRef=W',
-      // No altitude and no address: old ones go with the old coordinates (п. 6.2).
+      // No altitude and no address: old ones go with the old coordinates (§ 6.2).
       '-EXIF:GPSAltitude=',
       '-EXIF:GPSAltitudeRef=',
       ...NO_ADDRESS,
@@ -74,7 +74,7 @@ describe('where coordinates are written (tz.md, пп. 6.2–6.4)', () => {
     ])
   })
 
-  it('the altitude goes with the coordinates: EXIF, and XMP where the coordinates go (п. 5.6)', () => {
+  it('the altitude goes with the coordinates: EXIF, and XMP where the coordinates go (§ 5.6)', () => {
     const jpeg = writePlan({ path: 'a.jpg', write: 'file', xmpCoords: true, sidecar: null }, SW, null, 290.04)
     expect(jpeg[0]!.args).toEqual(
       expect.arrayContaining(['-EXIF:GPSAltitude=290.04', '-EXIF:GPSAltitudeRef=0', '-XMP-exif:GPSAltitude=290.04', '-XMP-exif:GPSAltitudeRef=0'])
@@ -84,7 +84,7 @@ describe('where coordinates are written (tz.md, пп. 6.2–6.4)', () => {
     expect(dead[0]!.args).toEqual(expect.arrayContaining(['-XMP-exif:GPSAltitude=430', '-XMP-exif:GPSAltitudeRef=1']))
   })
 
-  it('the address goes to the XMP of the file; IPTC place names are removed (п. 5.5)', () => {
+  it('the address goes to the XMP of the file; IPTC place names are removed (§ 5.5)', () => {
     const steps = writePlan({ path: 'a.jpg', write: 'file', xmpCoords: false, sidecar: null }, SW, LVIV)
     expect(steps[0]!.args).toEqual(
       expect.arrayContaining([
@@ -105,7 +105,7 @@ describe('where coordinates are written (tz.md, пп. 6.2–6.4)', () => {
     expect(steps[0]!.args).toContain('-XMP-exif:GPSLongitude=-151.2153')
   })
 
-  it('removing coordinates (п. 6.6): GPS, altitude and address go from the file and its sidecar', () => {
+  it('removing coordinates (§ 6.6): GPS, altitude and address go from the file and its sidecar', () => {
     const jpeg = writePlan({ path: 'a.jpg', write: 'file', xmpCoords: false, sidecar: { path: 'a.xmp', exists: true, coords: false } }, null)
     expect(jpeg.map((s) => [s.path, s.kind])).toEqual([
       ['a.jpg', 'file'],
@@ -120,7 +120,7 @@ describe('where coordinates are written (tz.md, пп. 6.2–6.4)', () => {
     expect(writePlan({ path: 'r.cr2', write: 'xmp', xmpCoords: false, sidecar: { path: 'r.xmp', exists: false, coords: false } }, null)).toEqual([])
   })
 
-  it('a sidecar of an ordinary file: coordinates only if it has them, the address always (read first, п. 3.7)', () => {
+  it('a sidecar of an ordinary file: coordinates only if it has them, the address always (read first, § 3.7)', () => {
     const base = { path: 'h.heic', write: 'file' as const, xmpCoords: false }
     const withCoords = writePlan({ ...base, sidecar: { path: 'h.xmp', exists: true, coords: true } }, SW, LVIV)
     expect(withCoords.map((s) => [s.path, s.kind])).toEqual([
@@ -192,7 +192,7 @@ describe('exiftool write result', () => {
   })
 })
 
-describe('the shooting direction and save.xmpOnly (tz.md, пп. 4.21, 6.4)', () => {
+describe('the shooting direction and save.xmpOnly (tz.md, §§ 4.21, 6.4)', () => {
   const jpg: WriteInfo = { path: 'D:\p\IMG_0001.JPG', write: 'file', xmpCoords: false, sidecar: null }
   const mov: WriteInfo = { path: 'D:\p\IMG_0002.MOV', write: 'file', video: true, xmpCoords: false, sidecar: null }
   const cr2: WriteInfo = { path: 'D:\p\IMG_0003.CR2', write: 'xmp', xmpCoords: false, sidecar: { path: 'D:\p\IMG_0003.xmp', exists: false, coords: false } }
@@ -204,6 +204,20 @@ describe('the shooting direction and save.xmpOnly (tz.md, пп. 4.21, 6.4)', () 
     const [gone] = writePlan(jpg, at, null, null, { direction: null })
     expect(gone!.args).toEqual(expect.arrayContaining(['-EXIF:GPSImgDirection=', '-EXIF:GPSImgDirectionRef=']))
     expect(writePlan(jpg, at)[0]!.args.some((a) => a.includes('GPSImgDirection'))).toBe(false)
+  })
+
+  it('the point of what was shot goes with the direction: EXIF unsigned with Ref, the bearing and the distance in km', () => {
+    const t = { lat: at.lat + 0.0072, lon: at.lon }
+    const [set] = writePlan(jpg, at, null, null, { direction: 0, target: t })
+    expect(set!.args).toEqual(expect.arrayContaining(['-EXIF:GPSDestLatitudeRef=N', '-EXIF:GPSDestBearing=0', '-EXIF:GPSDestBearingRef=T', '-EXIF:GPSDestDistanceRef=K']))
+    expect(set!.args.find((a) => a.startsWith('-EXIF:GPSDestDistance='))).toBe('-EXIF:GPSDestDistance=0.801')
+    // A direction without a point removes an old point; none removes both.
+    expect(writePlan(jpg, at, null, null, { direction: 10 })[0]!.args).toContain('-EXIF:GPSDestLatitude=')
+    expect(writePlan(jpg, at, null, null, { direction: null })[0]!.args).toEqual(expect.arrayContaining(['-EXIF:GPSImgDirection=', '-EXIF:GPSDestDistance=']))
+    // XMP has no Ref tags for the point: the sign is in the value.
+    const [raw] = writePlan(cr2, at, null, null, { direction: 180, target: { lat: -1, lon: -2 } })
+    expect(raw!.args).toEqual(expect.arrayContaining(['-XMP-exif:GPSDestLatitude=-1', '-XMP-exif:GPSDestLongitude=-2']))
+    expect(raw!.args.some((a) => a.startsWith('-XMP-exif:GPSDestLatitudeRef'))).toBe(false)
   })
 
   it('a video keeps the direction in its XMP (QuickTime has no place for it); RAW in the sidecar', () => {

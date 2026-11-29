@@ -8,7 +8,7 @@ const near = (text: string, lat: number, lon: number): void => {
   expect(c!.lon, text).toBeCloseTo(lon, 5)
 }
 
-describe('parsing coordinates (tz.md, п. 4.12)', () => {
+describe('parsing coordinates (tz.md, § 4.12)', () => {
   it('decimal degrees', () => {
     near('49.84193, 24.03152', 49.84193, 24.03152)
     near('-33.8568 151.2153', -33.8568, 151.2153)
@@ -79,7 +79,7 @@ describe('parsing coordinates (tz.md, п. 4.12)', () => {
   })
 })
 
-describe('Ctrl+C of a photo (tz.md, п. 4.10)', () => {
+describe('Ctrl+C of a photo (tz.md, § 4.10)', () => {
   it('Ctrl+V reads back what Ctrl+C put into the clipboard', () => {
     for (const c of [
       { lat: 49.841914, lon: 24.031138 },

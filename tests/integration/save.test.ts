@@ -18,7 +18,7 @@ function memoryLog(): SaveLog & { lines: string[] } {
 
 const sha = (file: string): string => createHash('sha256').update(readFileSync(file)).digest('hex')
 
-/** XMP tags other than GPS and the toolkit name: what must survive an update (tz.md, п. 6.4). */
+/** XMP tags other than GPS and the toolkit name: what must survive an update (tz.md, § 6.4). */
 async function otherXmpTags(file: string): Promise<Record<string, unknown>> {
   const [rec] = await et.json(['-n', '-G1', '-a', '-XMP:all', file])
   const out: Record<string, unknown> = {}
@@ -53,7 +53,7 @@ const near = (c: LatLon | null | undefined, expected: LatLon): void => {
   expect(c?.lon).toBeCloseTo(expected.lon, 6)
 }
 
-describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, п. 9.2)', () => {
+describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, § 9.2)', () => {
   const tmp = tempDir()
   const dir = tmp.dir
   const log = memoryLog()
@@ -93,7 +93,7 @@ describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, п. 9.2)
 
   const byName = (f: ScannedFolder, n: string): Photo => f.photos.find((p) => p.name === n)!
 
-  it('the read-only file is in the error list, all others are written (п. 6.8)', () => {
+  it('the read-only file is in the error list, all others are written (§ 6.8)', () => {
     expect(outcome.failed.map((f) => f.name)).toEqual(['readonly.jpg'])
     expect(outcome.failed[0]!.error).toMatch(/read-only/)
     expect(outcome.saved).toHaveLength(Object.keys(targets).length - 1)
@@ -104,7 +104,7 @@ describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, п. 9.2)
     for (const [name, c] of Object.entries(targets)) {
       if (name === 'readonly.jpg') continue
       near(byName(after, name).coords, c)
-      // The photos read back right after saving show the same (п. 6.8).
+      // The photos read back right after saving show the same (§ 6.8).
       near(outcome.saved.find((s) => s.photo.name === name)?.photo.coords, c)
     }
     expect(byName(after, 'readonly.jpg').coords).toBeNull()
@@ -119,7 +119,7 @@ describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, п. 9.2)
     expect(existsSync(join(dir, 'dng.xmp'))).toBe(false)
   })
 
-  it('HEIC: its sidecar with coordinates is updated too, so п. 3.7 reads the new ones', () => {
+  it('HEIC: its sidecar with coordinates is updated too, so § 3.7 reads the new ones', () => {
     expect(byName(after, 'HEIC-xmp-coord.HEIC').coordSource).toBe('sidecar')
   })
 
@@ -134,7 +134,7 @@ describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, п. 9.2)
     expect(await otherXmpTags(join(dir, 'cr2-xmp-coord.xmp'))).toEqual(xmpBefore)
   })
 
-  it('RAW+JPEG pair: writing the JPEG does not create or change the RAW sidecar (п. 3.7)', () => {
+  it('RAW+JPEG pair: writing the JPEG does not create or change the RAW sidecar (§ 3.7)', () => {
     expect(existsSync(join(dir, 'IMG_2743.xmp'))).toBe(false)
     expect(byName(after, 'IMG_2743.CR2').coords).toBeNull()
   })
@@ -144,7 +144,7 @@ describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, п. 9.2)
     expect(junk).toEqual([])
   })
 
-  it('the log has old and new coordinates of every written file (п. 6.9)', () => {
+  it('the log has old and new coordinates of every written file (§ 6.9)', () => {
     const lines = log.lines.filter((l) => l.startsWith('info Coordinates written'))
     expect(lines).toHaveLength(outcome.saved.length)
     const withCoord = lines.find((l) => l.includes('with-coord.jpg'))!
@@ -158,7 +158,7 @@ describe('saving generated cases', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
-  it('embedded XMP with coordinates is updated together with EXIF (п. 6.3)', async () => {
+  it('embedded XMP with coordinates is updated together with EXIF (§ 6.3)', async () => {
     const file = join(tmp.dir, 'xmp-inside.jpg')
     await makeJpeg(file)
     await writeTags(et, file, ['-n', '-XMP-exif:GPSLatitude=1', '-XMP-exif:GPSLongitude=2'])
@@ -174,7 +174,7 @@ describe('saving generated cases', () => {
     expect(rec!['EXIF:GPSLatitudeRef']).toBe('S')
   })
 
-  it('subfolders: photos with the same name in different folders keep their own coordinates (п. 3.2)', async () => {
+  it('subfolders: photos with the same name in different folders keep their own coordinates (§ 3.2)', async () => {
     const root = join(tmp.dir, 'nested')
     const deep = join(root, 'b', 'deeper')
     mkdirSync(join(root, 'a'), { recursive: true })
@@ -201,7 +201,7 @@ describe('saving generated cases', () => {
     near(again.photos.find((p) => p.name === b)?.coords, { lat: -30, lon: -40 })
   })
 
-  it('Del: coordinates, altitude and address are removed from EXIF, XMP, IPTC and the sidecar (п. 6.6)', async () => {
+  it('Del: coordinates, altitude and address are removed from EXIF, XMP, IPTC and the sidecar (§ 6.6)', async () => {
     const dir = join(tmp.dir, 'del')
     mkdirSync(dir)
     const file = join(dir, 'full.jpg')
@@ -243,7 +243,7 @@ describe('saving generated cases', () => {
     expect((await scanFolder(dir, et)).photos.map((p) => p.coords)).toEqual([null, null])
   })
 
-  it('the address (Cyrillic) is written to XMP and read back; old IPTC place names go (п. 5.5)', async () => {
+  it('the address (Cyrillic) is written to XMP and read back; old IPTC place names go (§ 5.5)', async () => {
     const dir = join(tmp.dir, 'address')
     mkdirSync(dir)
     const file = join(dir, 'a.jpg')
@@ -265,7 +265,7 @@ describe('saving generated cases', () => {
     expect((await scanFolder(dir, et)).photos[0]!.address).toEqual(LVIV)
   })
 
-  it('the altitude is written with the coordinates and read back; below sea level too (п. 5.6)', async () => {
+  it('the altitude is written with the coordinates and read back; below sea level too (§ 5.6)', async () => {
     const dir = join(tmp.dir, 'altitude')
     mkdirSync(dir)
     await makeJpeg(join(dir, 'a.jpg'))
