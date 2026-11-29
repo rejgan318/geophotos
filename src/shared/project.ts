@@ -3,23 +3,35 @@ import type { Photo } from './photo'
 import { samePath } from './recent'
 
 /**
- * The project (tz.md, § 3.1): what the strip is made of — the opened folder (whole, with or
- * without its subfolders, § 3.2) and files added to it. Opening a folder starts a new project;
- * adding files keeps it. Files of the folder taken off the strip (Del, § 6.6) are remembered,
- * so Refresh (§ 3.8) and the next run (§ 7.1) do not bring them back.
+ * The project (tz.md, § 3.1): what the strip is made of — files opened from a folder plus files
+ * added later from any folders, minus those taken off the strip. Opening starts a new project;
+ * adding files keeps it. It is named by its folder, kept at exit and for each folder of Open
+ * Recent, and comes back as it was left (§ 7.1). Files that appear in the folder on disk later do
+ * not join it by themselves (since 0.45.0).
  */
 export interface Project {
-  /** The opened folder; null — only added files. */
+  /** The folder it was opened from; null — only added files. */
   folder: string | null
-  /** Photos from the subfolders of the folder are loaded too. */
+  /** Photos from the subfolders of the folder are loaded too (a whole folder opened, § 3.2). */
   subfolders: boolean
+  /**
+   * The files of the folder in the project (Open Photos…, § 3.1; a whole folder becomes the list
+   * of its files once read). Null — the whole folder as it is on disk, minus `removed`: only a
+   * project not read yet, or one kept by a version before 0.45.0.
+   */
+  picked: string[] | null
   /** Files added outside the folder (and its loaded subfolders), in the order they came. */
   added: string[]
-  /** Files of the folder taken off the strip. */
+  /** Files of the folder taken off the strip (a whole folder, `picked` null). */
   removed: string[]
+  /**
+   * Where photos were last added to this project from (Add Photos…, dropped files): its dialog
+   * opens there; null — nothing added yet, it opens in the folder of the project (tz.md, § 3.1).
+   */
+  addFrom: string | null
 }
 
-export const EMPTY_PROJECT: Project = { folder: null, subfolders: false, added: [], removed: [] }
+export const EMPTY_PROJECT: Project = { folder: null, subfolders: false, picked: null, added: [], removed: [], addFrom: null }
 
 const norm = (p: string): string => p.replace(/\//g, '\\').replace(/\\+$/, '')
 
@@ -69,9 +81,9 @@ export function titleFolder(project: Project): string {
   return first ? parentOf(first) : ''
 }
 
-/** Whether the project has nothing in it: no folder, no added files. */
+/** Whether the project has nothing in it: no folder (or none of its files), no added files. */
 export function isEmptyProject(project: Project): boolean {
-  return !project.folder && project.added.length === 0
+  return (!project.folder || project.picked?.length === 0) && project.added.length === 0
 }
 
 const has = (list: readonly string[], path: string): boolean => list.some((p) => samePath(p, path))
@@ -83,6 +95,17 @@ const without = (list: readonly string[], paths: readonly string[]): string[] =>
  * left as they are.
  */
 export function withAdded(project: Project, paths: readonly string[]): Project {
+  // A project of chosen files: files of its folder join that list.
+  if (project.picked) {
+    const picked = [...project.picked]
+    const added = [...project.added]
+    for (const p of paths) {
+      if (has(picked, p) || has(added, p)) continue
+      if (inFolder(project, p)) picked.push(p)
+      else added.push(p)
+    }
+    return { ...project, picked, added }
+  }
   const back = paths.filter((p) => inFolder(project, p))
   const others = paths.filter((p) => !inFolder(project, p) && !has(project.added, p))
   const added = [...project.added]
@@ -92,6 +115,7 @@ export function withAdded(project: Project, paths: readonly string[]): Project {
 
 /** The project after files were taken off the strip (Del, § 6.6). */
 export function withRemoved(project: Project, paths: readonly string[]): Project {
+  if (project.picked) return { ...project, picked: without(project.picked, paths), added: without(project.added, paths) }
   const ofFolder = paths.filter((p) => inFolder(project, p) && !has(project.removed, p))
   return { ...project, added: without(project.added, paths), removed: [...project.removed, ...ofFolder] }
 }

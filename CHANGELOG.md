@@ -6,6 +6,23 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.45.0 — Open chosen photos, a project per recent folder — 2026-11-29
+
+**Changed**
+- "File → Open Photos…" (Ctrl+O; it was "Open Folder…") opens only the photos chosen in its window — several with Shift/Ctrl+click, all of a folder with Ctrl+A (the title of the window says so). Before, it always opened the whole folder, and only one photo could be chosen. Dropping a folder onto the window still opens all of it.
+- "File → Add Photos…" (it was "Add Files…") adds photos to the strip, from the same folder or others. "Photos" means photos, videos and tracks.
+- "File → Open Recent" brings each folder back as you left it: the chosen photos, the added ones from other folders, without those taken off the strip, with the current photo — as when the program starts. Before, a folder from the list always opened whole.
+- Photos that appear in a folder on disk after it was opened do not join the strip by themselves: add them with "Add Photos…".
+- "Add Photos…" opens in the folder of the photos just opened, and then where photos were last added to this strip from; each folder of "Open Recent" remembers its own (before, it was one place for the whole program).
+
+- Dragging a marker on the map moves only its photo — so one photo can be taken out of the fan of a group. Before, all photos at its point moved together. To move several, select them (say, Ctrl + box on the map) and drag any of them, as before.
+
+**Fixed**
+- On start, the status bar showed "Nothing open — File → Open Photos…" for a moment although the last photos were being opened. Now it says so only when there is nothing to open.
+
+**Removed**
+- "File → Refresh" (F5): the strip is the chosen photos now, so there is no folder to read again. To see what another program changed, open the folder again from "Open Recent".
+
 ## 0.44.0 — Back and forward through places — 2026-11-29
 
 **Added**

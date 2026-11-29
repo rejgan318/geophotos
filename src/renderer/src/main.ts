@@ -1,6 +1,6 @@
 import './style.css'
 import { clipboardText, parseCoords } from '@shared/coords-parse'
-import { photoCounts, photosAt } from '@shared/edits'
+import { photoCounts } from '@shared/edits'
 import { formatDuration } from '@shared/duration'
 import { makeTranslate } from '@shared/i18n'
 import type { MapMode, StripPosition, TrackForMap, ViewMode } from '@shared/ipc'
@@ -100,9 +100,16 @@ async function start(): Promise<void> {
   }
   showStripThumb()
 
+  /**
+   * A folder or the last project is being opened (at start, too): the start screen and the
+   * "nothing open" line wait for it (tz.md, § 4.18), so neither flashes for a moment.
+   */
+  let opening = init.opening
   const showStatus = (): void => {
     const p = sel.current === null ? undefined : folder?.photos[sel.current]
-    if (!folder) statusPhoto.textContent = t('status.noFolder')
+    if (!folder) {
+      if (!opening) statusPhoto.textContent = t('status.noFolder')
+    }
     else if (!p) statusPhoto.textContent = t('status.noSelection')
     // Name, then dim: date, size, length of a video (tz.md, § 4.13). The coordinates are copied
     // by Ctrl+C, "modified" is the pencil badge in the strip.
@@ -644,19 +651,16 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     onMarkerClick: (id, mods) =>
       // Shift adds or takes away like Ctrl: no range on the map (tz.md, § 4.5).
       select(mods.ctrl || mods.shift ? clickSelect(sel, id, { ctrl: true, shift: false }, order) : single(id)),
-    // All photos at the marker's point move with it (tz.md, § 4.7); with a filter on, only
-    // the shown ones: hidden photos have no marker (§ 4.13).
+    // Only the marker's photo moves (tz.md, § 4.7, since 0.45.0): so one photo can be taken out
+    // of the fan of a group. The marker of one of several selected photos: all selected photos
+    // with coordinates go to the point; those without coordinates are not touched.
     onMarkerMoved: async (id, to) => {
-      const at = folder?.photos[id]?.coords
-      if (!folder || !at) return
-      // The marker of one of several selected photos: all selected photos with coordinates go
-      // to the point (tz.md, § 4.7); those without coordinates are not touched.
+      if (!folder?.photos[id]?.coords) return
       if (sel.ids.has(id) && sel.ids.size > 1) {
         await setCoords([...sel.ids].filter((i) => folder?.photos[i]?.coords), to)
         return
       }
-      const shown = folder.photos.filter((p) => matchesFilter(p, filter))
-      await setCoords(photosAt(shown, at), to)
+      await setCoords([id], to)
     },
     // A rectangle on the map selects the photos inside it instead of the old selection (§ 4.4.3);
     // the current one is the first of them in the strip. An empty rectangle changes nothing.
@@ -1194,7 +1198,6 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   let recent = init.recent
   // A folder is being opened (at start, from the last session or the launch parameters, or later):
   // the start screen waits — it would only flash before the folder comes.
-  let opening = init.opening
   const showStart = (): void => {
     start.hidden = !!folder || opening
     if (start.hidden) return
@@ -1244,6 +1247,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   window.geophotos.onIdle(() => {
     opening = false
     showStart()
+    showStatus()
   })
   showStart()
 

@@ -43,7 +43,7 @@ describe('File → Refresh keeps the selection by path (tz.md, § 3.8)', () => {
 })
 
 describe('state between runs (tz.md, § 7.5)', () => {
-  const NONE = { lastSession: null, window: null, map: null, tools: { address: false, altitude: false }, addFolder: null, stripPosition: 'bottom' as const, gridThumb: 120, stripThumb: 120, places: [], favorites: [], eggs: [], settingsAdded: [] }
+  const NONE = { lastSession: null, projects: [], window: null, map: null, tools: { address: false, altitude: false }, addFolder: null, stripPosition: 'bottom' as const, gridThumb: 120, stripThumb: 120, places: [], favorites: [], eggs: [], settingsAdded: [] }
 
   it('recent folders survive a restart, including non-Latin paths', () => {
     const file = stateFile()
@@ -69,12 +69,12 @@ describe('state between runs (tz.md, § 7.5)', () => {
 
   it('the folder, photo, strip scroll and subfolders choice of the last session survive a restart (§§ 7.1, 3.2)', () => {
     const file = stateFile()
-    const lastSession = { folder: NIGHT, photo: `${NIGHT}\\IMG_0001.CR2`, scroll: 840, subfolders: true, added: [], removed: [] }
+    const lastSession = { folder: NIGHT, photo: `${NIGHT}\\IMG_0001.CR2`, scroll: 840, subfolders: true, picked: null, added: [], removed: [], addFrom: null }
     writeState(file, { recentFolders: [NIGHT], ...NONE, lastSession })
     expect(readState(file)).toEqual({ recentFolders: [NIGHT], ...NONE, lastSession })
     // Files of earlier versions have no scroll, no subfolders choice, no added or removed files.
     writeFileSync(file, JSON.stringify({ lastSession: { folder: 'D:\\x', photo: 5 } }))
-    expect(readState(file).lastSession).toEqual({ folder: 'D:\\x', photo: null, scroll: 0, subfolders: false, added: [], removed: [] })
+    expect(readState(file).lastSession).toEqual({ folder: 'D:\\x', photo: null, scroll: 0, subfolders: false, picked: null, added: [], removed: [], addFrom: null })
     writeFileSync(file, JSON.stringify({ lastSession: { photo: 'D:\\x\\a.jpg' } }))
     expect(readState(file).lastSession).toBeNull()
   })
@@ -86,8 +86,10 @@ describe('state between runs (tz.md, § 7.5)', () => {
       photo: 'E:\\Phone\\a.jpg',
       scroll: 0,
       subfolders: false,
+      picked: null,
       added: ['E:\\Phone\\a.jpg', 'E:\\Phone\\b.heic'],
-      removed: [`${NIGHT}\\IMG_0002.CR2`]
+      removed: [`${NIGHT}\\IMG_0002.CR2`],
+      addFrom: null
     }
     writeState(file, { recentFolders: [NIGHT], ...NONE, lastSession })
     expect(readState(file).lastSession).toEqual(lastSession)
@@ -99,13 +101,24 @@ describe('state between runs (tz.md, § 7.5)', () => {
     expect(readState(file).lastSession).toBeNull()
   })
 
+  it('the project of each folder of Open Recent survives a restart, with its chosen files (§ 3.1, 0.45.0)', () => {
+    const file = stateFile()
+    const p = { folder: NIGHT, photo: `${NIGHT}\\b.jpg`, scroll: 0, subfolders: false, picked: [`${NIGHT}\\a.jpg`, `${NIGHT}\\b.jpg`], added: ['E:\\Phone\\c.jpg'], removed: [], addFrom: 'E:\\Phone' }
+    const q = { ...p, folder: 'D:\\b', picked: [] }
+    writeState(file, { recentFolders: [NIGHT, 'D:\\b'], ...NONE, projects: [p, q] })
+    expect(readState(file).projects).toEqual([p, q])
+    // A kept project without a folder means nothing in Open Recent.
+    writeFileSync(file, JSON.stringify({ projects: [{ folder: null, added: ['E:\\x.jpg'] }, 5] }))
+    expect(readState(file).projects).toEqual([])
+  })
+
   it('window, map place, tile source and thumbnail mode survive a restart (§ 7.1)', () => {
     const file = stateFile()
     const window = { x: -1200, y: 40, width: 1100, height: 700, maximized: true }
     const map = { lat: -33.85, lon: 151.21, zoom: 13, source: 'topo', thumbnails: true }
     const tools = { address: true, altitude: true }
-    writeState(file, { recentFolders: [], lastSession: null, window, map, tools, addFolder: null, stripPosition: 'left', gridThumb: 160, stripThumb: 120, places: [], favorites: [], eggs: [{ id: 3, date: "2026-11-27T10:00:00.000Z" }], settingsAdded: ["save"] })
-    expect(readState(file)).toEqual({ recentFolders: [], lastSession: null, window, map, tools, addFolder: null, stripPosition: 'left', gridThumb: 160, stripThumb: 120, places: [], favorites: [], eggs: [{ id: 3, date: "2026-11-27T10:00:00.000Z" }], settingsAdded: ["save"] })
+    writeState(file, { recentFolders: [], lastSession: null, projects: [], window, map, tools, addFolder: null, stripPosition: 'left', gridThumb: 160, stripThumb: 120, places: [], favorites: [], eggs: [{ id: 3, date: "2026-11-27T10:00:00.000Z" }], settingsAdded: ["save"] })
+    expect(readState(file)).toEqual({ recentFolders: [], lastSession: null, projects: [], window, map, tools, addFolder: null, stripPosition: 'left', gridThumb: 160, stripThumb: 120, places: [], favorites: [], eggs: [{ id: 3, date: "2026-11-27T10:00:00.000Z" }], settingsAdded: ["save"] })
   })
 
   it('broken window or map parts are dropped, the rest is kept', () => {
@@ -133,7 +146,7 @@ describe('state: the folder of Add Files (tz.md, § 3.1)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'geophotos-state-'))
     try {
       const file = join(dir, 'state.json')
-      writeState(file, { recentFolders: [], lastSession: null, window: null, map: null, tools: { address: false, altitude: false }, addFolder: 'E:\Phone', stripPosition: 'bottom', gridThumb: 120, stripThumb: 120, places: [], favorites: [], eggs: [], settingsAdded: [] })
+      writeState(file, { recentFolders: [], lastSession: null, projects: [], window: null, map: null, tools: { address: false, altitude: false }, addFolder: 'E:\Phone', stripPosition: 'bottom', gridThumb: 120, stripThumb: 120, places: [], favorites: [], eggs: [], settingsAdded: [] })
       expect(readState(file).addFolder).toBe('E:\Phone')
       writeFileSync(file, JSON.stringify({ recentFolders: [] }))
       expect(readState(file).addFolder).toBeNull()

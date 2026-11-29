@@ -96,6 +96,29 @@ describe('project: adding and taking off files (§§ 3.1, 6.6)', () => {
   })
 })
 
+describe('project of chosen files (tz.md, § 3.1, 0.45.0)', () => {
+  const chosen: Project = { ...EMPTY_PROJECT, folder: TRIP, picked: ['D:\\Trip\\IMG_1.jpg', 'D:\\Trip\\IMG_2.jpg'] }
+
+  it('more files of its folder join the chosen ones; files from elsewhere are added', () => {
+    const p = withAdded(chosen, ['D:\\Trip\\IMG_3.jpg', 'E:\\Phone\\a.jpg', 'd:\\trip\\img_1.JPG'])
+    expect(p.picked).toEqual(['D:\\Trip\\IMG_1.jpg', 'D:\\Trip\\IMG_2.jpg', 'D:\\Trip\\IMG_3.jpg'])
+    expect(p.added).toEqual(['E:\\Phone\\a.jpg'])
+    expect(p.removed).toEqual([])
+  })
+
+  it('a file taken off simply leaves the list; nothing is remembered as removed', () => {
+    const p = withRemoved(withAdded(chosen, ['E:\\Phone\\a.jpg']), ['D:\\Trip\\IMG_1.jpg', 'E:\\Phone\\a.jpg'])
+    expect(p.picked).toEqual(['D:\\Trip\\IMG_2.jpg'])
+    expect(p.added).toEqual([])
+    expect(p.removed).toEqual([])
+  })
+
+  it('with none of its files and nothing added it is empty', () => {
+    expect(isEmptyProject(withRemoved(chosen, chosen.picked!))).toBe(true)
+    expect(isEmptyProject(chosen)).toBe(false)
+  })
+})
+
 describe('project: the strip after a change', () => {
   it('photos come in time order with ids from 0, each with what goes with it', () => {
     const items = [

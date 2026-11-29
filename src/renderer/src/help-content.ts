@@ -43,7 +43,6 @@ export const SECTIONS: Section[] = [
       { keys: ['Ctrl+S'], text: 'help.save' },
       { keys: ['Ctrl+O'], text: 'help.open' },
       { keys: ['Ctrl+Shift+O'], text: 'help.addFiles' },
-      { keys: ['F5'], text: 'help.refresh' },
       { keys: ['F1'], text: 'help.help' },
       { keys: ['Ctrl+F'], text: 'help.findPlace' },
       { keys: ['1…5'], text: 'help.recentKey' },

@@ -7,7 +7,6 @@ export interface MenuHandlers {
   openFolder(): void
   addFiles(): void
   openRecent(folder: string): void
-  refresh(): void
   clearRecent(): void
   save(): void
   saveSelected(): void
@@ -37,7 +36,6 @@ export interface MenuHandlers {
 
 /** Ids of menu items that are enabled and disabled while the program runs. */
 export const MENU_ID = {
-  refresh: 'file.refresh',
   save: 'file.save',
   saveSelected: 'file.saveSelected',
   undo: 'edit.undo',
@@ -92,7 +90,6 @@ export function buildMenu(
         { label: t('menu.openFolder'), accelerator: 'CmdOrCtrl+O', click: h.openFolder },
         { label: t('menu.addFiles'), accelerator: 'CmdOrCtrl+Shift+O', click: h.addFiles },
         { label: t('menu.openRecent'), submenu: recentItems },
-        { id: MENU_ID.refresh, label: t('menu.refresh'), accelerator: 'F5', click: h.refresh, enabled: false },
         { type: 'separator' },
         { id: MENU_ID.save, label: t('menu.save'), accelerator: 'CmdOrCtrl+S', click: h.save, enabled: false },
         { id: MENU_ID.saveSelected, label: t('menu.saveSelected'), click: h.saveSelected, enabled: false },

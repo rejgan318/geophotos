@@ -22,7 +22,7 @@ Two ways, both on the page of the [latest release](https://github.com/rejgan318/
 1. Run it. It installs for you only, without administrator rights, into `%LOCALAPPDATA%\Programs\GeoPhotos` (the folder can be changed), adds GeoPhotos to the Start menu and, if you leave the box ticked, a shortcut to the desktop.
    The program is not signed, so Windows may show *"Windows protected your PC"*: click *More info → Run anyway*.
 2. GeoPhotos uses [ExifTool](https://exiftool.org/) to read and write coordinates. If ExifTool is not on the computer, GeoPhotos says so at the first start: click **Install for GeoPhotos** — it downloads the official ExifTool (about 11 MB) from exiftool.org, checks it and puts it into `%LOCALAPPDATA%\GeoPhotos\exiftool`. Other ways are under [Requirements](#requirements).
-3. Open a folder of photos: *File → Open Folder…* (pick any photo in it), or drag the folder onto the window.
+3. Open photos: *File → Open Photos…* and choose them (all of a folder — Ctrl+A), or drag a folder onto the window.
 
 **Updates** come by themselves: at start GeoPhotos asks GitHub for a newer version and downloads it in the background; then the status bar shows *"Version X is ready — restart"*. Click it to install now, or it is installed when you exit. To turn the check off, set `"checkUpdates": false` in the settings (*Tools → Open Settings File*).
 
@@ -46,7 +46,7 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 
 ## Features
 
-- **Folder and separate files:** *File → Open Folder…* (Ctrl+O) or dropping a folder always shows the whole folder: in its window you pick one photo, only to point at the folder, and Shift/Ctrl+click is off on purpose; *File → Add Files…* (Ctrl+Shift+O) or dropping files adds them to what is already in the strip, so photos from several folders (say, the camera's and the phone's) can be placed together; its window takes several files (Shift/Ctrl+click). To work with only some photos of a folder, pick them in *Add Files…*, or open the folder and remove the rest from the strip with Del. Del takes the selected photos or track off the strip (the files stay).
+- **Chosen photos from one or several folders:** *File → Open Photos…* (Ctrl+O) opens only the photos chosen in its window (Shift/Ctrl+click; all of a folder — Ctrl+A); dropping a folder opens all of it. *File → Add Photos…* (Ctrl+Shift+O) or dropping files adds them to what is already in the strip, so photos from several folders (say, the camera's and the phone's) can be placed together. *Photos* here means photos, videos and tracks. Del takes the selected photos or track off the strip (the files stay). What is on the strip is kept for its folder: *File → Open Recent* brings it back as you left it — the chosen photos, the added ones, without those taken off.
 - **Tracks** (GPX, KML, KMZ, FIT, TCX, GeoJSON — from watches, navigators, apps): in the strip by their start time, with their shape as the thumbnail; on the map as lines in distinct colours, with waypoints as flags. Hovering a line shows the time of that point (local time of the place), the altitude and, when the file has them, heart rate, speed, cadence, temperature, power. Space on a track shows its summary (distance, time moving, stops, speeds, ascent and descent, heart rate) and its altitude profile over the dimmed map.
 - **Placing by a track:** for the current photo without coordinates a red ring on the track shows where you were when it was taken (by its time and time zone); a photo dropped next to the ring lands exactly there. Photos dragged onto a track in the strip each get their own place on it by their time; those taken outside the track stay as they are. The same works on the map: photos dropped onto a track line each go to their place by time (dropped beside it, they all go to the drop point); while you drag, dashed rings show where they will go.
 - **Map:** OpenStreetMap, Esri satellite, Google satellite and OpenTopoMap. Nearby markers are grouped. Markers or photo thumbnails on the map (key T); hovering a marker shows its thumbnail.
@@ -70,7 +70,6 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - **Save:** *Save* writes all modified photos, *Save Selected* only the selected ones. Progress is shown, and a list of files that could not be written appears at the end. You are warned about unsaved changes.
 - **Log:** every write is logged with its old and new coordinates, so they can be restored by hand.
 - **Interface:** English, Russian and Ukrainian (*Tools → Language*). New languages are added as files, without code changes.
-- **File → Refresh (F5):** reads the folder and the added files again after they were changed outside; items taken off the strip (Del) come back; the view stays. Del itself is undone with Ctrl+Z.
 - **Batch mode:** addresses and altitudes for whole folders from the command line (see below).
 - **Next start:** the program reopens the last folder with the added files and the current photo, the window, the map and its mode.
 

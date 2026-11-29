@@ -66,7 +66,7 @@ import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID } from './menu'
 import { savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
 import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
-import { readState, writeState, type AppState, type ToolsState } from './state'
+import { readState, writeState, type AppState, type ToolsState, type Session } from './state'
 import { runBatch, type BatchOptions } from './batch'
 import { ElevationService } from './elevation'
 import { Geocoder } from './geocode'
@@ -204,6 +204,8 @@ let addFolder: string | null = null
 let recentFolders: string[] = []
 /** Folder and photo of the previous run (tz.md, § 7.1); replaced at exit. */
 let lastSession: AppState['lastSession'] = null
+/** The project of each folder of Open Recent (tz.md, § 3.1). */
+let projects: AppState['projects'] = []
 /** Window place, map place and mode of the previous run; updated during this one (tz.md, § 7.1). */
 let windowState: AppState['window'] = null
 let mapState: AppState['map'] = null
@@ -555,6 +557,8 @@ function initData(): Omit<InitData, 'opening'> {
  */
 function setRecent(update: (list: string[]) => string[]): void {
   recentFolders = update(recentFolders)
+  // A folder that left the list takes its project with it.
+  projects = projects.filter((p) => !!p.folder && recentFolders.some((f) => samePath(f, p.folder!)))
   updateMenu(recentFolders)
   win?.webContents.send(IPC.recent, recentFolders)
   updateJumpList()
@@ -563,10 +567,38 @@ function setRecent(update: (list: string[]) => string[]): void {
 
 function saveAppState(): void {
   try {
-    writeState(paths.state, { recentFolders, lastSession, window: windowState, map: mapState, tools, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded })
+    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, tools, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded })
   } catch (e) {
     log.warn(`Cannot save state ${paths.state}: ${String(e)}`)
   }
+}
+
+/**
+ * The open project as it is kept (tz.md, §§ 3.1, 7.1), with its current photo (`photo`; by
+ * default the one on screen) and the strip scroll; null — nothing open.
+ */
+function sessionOf(photo?: string | null): Session | null {
+  const project = current?.project
+  if (!project || isEmptyProject(project)) return null
+  const shown = ui.current === null ? undefined : current?.data.photos[ui.current]
+  return {
+    folder: project.folder,
+    photo: photo === undefined ? (shown?.path ?? null) : photo,
+    scroll: viewState?.scroll ?? 0,
+    subfolders: project.subfolders,
+    picked: project.picked,
+    added: project.added,
+    removed: project.removed,
+    addFrom: project.addFrom
+  }
+}
+
+/** The open project becomes the project of its folder in Open Recent (§ 3.1): it comes back from there as left. */
+function storeProject(photo?: string | null): void {
+  const s = sessionOf(photo)
+  const folder = s?.folder
+  if (!s || !folder || !recentFolders.some((f) => samePath(f, folder))) return
+  projects = [s, ...projects.filter((p) => !p.folder || !samePath(p.folder, folder))]
 }
 
 /**
@@ -574,19 +606,8 @@ function saveAppState(): void {
  * scroll; the map place, tile source and mode. The window place is taken when it closes.
  */
 function rememberSession(): void {
-  const photo = ui.current === null ? undefined : current?.data.photos[ui.current]
-  const project = current?.project
-  lastSession =
-    project && !isEmptyProject(project)
-      ? {
-          folder: project.folder,
-          photo: photo?.path ?? null,
-          scroll: viewState?.scroll ?? 0,
-          subfolders: project.subfolders,
-          added: project.added,
-          removed: project.removed
-        }
-      : null
+  lastSession = sessionOf()
+  storeProject()
   const thumbnails = ui.mapMode === 'thumbs'
   if (viewState) {
     const { lat, lon, zoom, source } = viewState
@@ -611,52 +632,45 @@ async function openDemoOnFirstRun(): Promise<void> {
   const demo = demoFolder()
   if (!demo) return
   log.info(`First run: opening the demo photos ${demo}`)
-  await loadProject({ folder: demo, subfolders: false, added: [], removed: [] })
+  await loadProject({ ...EMPTY_PROJECT, folder: demo })
 }
 
 /**
  * Start without a parameter: the project and photo of the previous run (tz.md, §§ 7.1–7.2).
- * A missing folder: the program starts without it (the added files stay); missing added files
- * drop out; a missing photo: the first photo is selected. All only go to the log.
  */
 async function restoreSession(): Promise<void> {
   if (!lastSession) return
-  const { photo } = lastSession
-  let folder = lastSession.folder
-  if (folder && !isDirectory(folder)) {
-    log.info(`Last folder not found, starting without it: ${folder}`)
-    folder = null
-  }
-  const added = lastSession.added.filter((p) => {
-    const ok = kindOf(p) === 'file'
-    if (!ok) log.info(`Added file of the last session not found: ${p}`)
-    return ok
-  })
-  const project: Project = { folder, subfolders: lastSession.subfolders, added, removed: folder ? lastSession.removed : [] }
-  if (isEmptyProject(project)) return
-  const photoOk = !!photo && kindOf(photo) === 'file'
-  if (photo && !photoOk) log.info(`Last selected photo not found: ${photo}`)
-  log.info(`Restoring the last session: ${folder ?? '(no folder)'}; added files: ${added.length}`)
-  await loadProject(project, { selectPath: photoOk && photo ? photo : undefined, restored: { scroll: lastSession.scroll } })
+  log.info(`Restoring the last session: ${lastSession.folder ?? '(no folder)'}`)
+  await restoreProject(lastSession, true)
 }
 
 /**
- * File → Refresh (F5, tz.md, § 3.8): the project is read again — the folder as it is on disk:
- * new files come, those taken off the strip come back, deleted ones go, changes made outside show. The current and
- * selected photos, the filter, the map and the strip scroll stay; unsaved changes are asked about
- * first, as when another folder is opened (§ 6.5).
+ * A kept project comes back as it was left (tz.md, §§ 7.1, 3.1): at start (`atStart`: the map and
+ * the strip scroll stay as at exit) or from Open Recent (the map shows its photos). A missing
+ * folder: it goes without it (the added files stay); missing files drop out; a missing photo:
+ * the first photo is selected. All only go to the log. False if nothing of it is left.
  */
-async function refresh(): Promise<void> {
-  const folder = current
-  if (!folder || saving) return
-  if (!(await confirmDiscard())) return
-  const pathOf = (id: number | null): string | undefined => (id === null ? undefined : folder.data.photos[id]?.path)
-  const paths = ui.ids.map(pathOf).filter((p): p is string => !!p)
-  log.info(`Refresh: ${folder.data.folder}`)
-  await loadProject({ ...folder.project, removed: [] }, {
-    selectPath: pathOf(ui.current),
-    restored: { scroll: viewState?.scroll ?? 0 },
-    keep: { paths, filter: ui.filter }
+async function restoreProject(s: Session, atStart: boolean): Promise<boolean> {
+  const { photo } = s
+  let folder = s.folder
+  if (folder && !isDirectory(folder)) {
+    log.info(`Folder of the project not found, going on without it: ${folder}`)
+    folder = null
+  }
+  const there = (p: string, what: string): boolean => {
+    const ok = kindOf(p) === 'file'
+    if (!ok) log.info(`${what} of the project not found: ${p}`)
+    return ok
+  }
+  const added = s.added.filter((p) => there(p, 'Added file'))
+  const picked = folder && s.picked ? s.picked.filter((p) => there(p, 'File')) : null
+  const project: Project = { folder, subfolders: s.subfolders, picked, added, removed: folder && !picked ? s.removed : [], addFrom: s.addFrom }
+  if (isEmptyProject(project)) return false
+  const photoOk = !!photo && kindOf(photo) === 'file'
+  if (photo && !photoOk) log.info(`Selected photo of the project not found: ${photo}`)
+  return loadProject(project, {
+    selectPath: photoOk && photo ? photo : undefined,
+    ...(atStart ? { restored: { scroll: s.scroll } } : {})
   })
 }
 
@@ -673,9 +687,24 @@ async function openPaths(list: readonly string[]): Promise<void> {
 }
 
 /** Open Recent (§ 3.1): the folder, or a message that it is gone. */
+/**
+ * Open Recent (tz.md, § 3.1): the project of the folder comes back as it was left; a folder
+ * without one (kept before 0.45.0) opens whole.
+ */
 async function openRecent(folder: string): Promise<void> {
-  if (isDirectory(folder)) await openFolder(folder)
-  else await folderMissing(folder)
+  if (!isDirectory(folder)) return folderMissing(folder)
+  // The open project first: it may be this very one, changed since it was opened.
+  storeProject()
+  const saved = projects.find((p) => !!p.folder && samePath(p.folder, folder))
+  if (!saved) {
+    await openFolder(folder)
+    return
+  }
+  if (!win || saving) return
+  if (!(await confirmDiscard())) return
+  log.info(`Open Recent: the project of ${folder}`)
+  // Nothing of it is left: the folder as it is now.
+  if (!(await restoreProject(saved, false))) await loadProject({ ...EMPTY_PROJECT, folder })
 }
 
 async function folderMissing(folder: string): Promise<void> {
@@ -734,14 +763,21 @@ async function openFolder(folder: string, selectPath?: string): Promise<boolean>
   if (!win || saving) return false
   if (!(await confirmDiscard())) return false
   const subfolders = await askSubfolders(folder)
-  return loadProject({ folder, subfolders, added: [], removed: [] }, { selectPath })
+  return loadProject({ ...EMPTY_PROJECT, folder, subfolders }, { selectPath })
 }
 
-/** The photos of a project: its folder without the files taken off, and the added files. */
+/**
+ * The photos of a project: the chosen files of its folder (or the whole folder without the files
+ * taken off), and the added files.
+ */
 async function scanProject(project: Project): Promise<{ entries: Entry[]; unreadable: string[] }> {
   const unreadable: string[] = []
   const entries: Entry[] = []
-  if (project.folder) {
+  if (project.folder && project.picked) {
+    const scanned = await scanFiles(project.folder, project.picked, exiftool)
+    unreadable.push(...scanned.unreadable)
+    entries.push(...entriesOfScan(scanned))
+  } else if (project.folder) {
     const scanned = await scanFolder(project.folder, exiftool, { subfolders: project.subfolders })
     unreadable.push(...scanned.unreadable)
     entries.push(...entriesOfScan(scanned).filter((e) => !project.removed.some((r) => samePath(r, e.photo.path))))
@@ -760,11 +796,14 @@ async function scanProject(project: Project): Promise<{ entries: Entry[]; unread
  * (`restored`, tz.md, § 7.1: the strip scroll comes back, the map stays).
  */
 async function loadProject(
-  project: Project,
+  opened: Project,
   opts: { selectPath?: string; restored?: { scroll: number }; keep?: { paths: string[]; filter: StripFilter } } = {}
 ): Promise<boolean> {
   const { selectPath, restored, keep } = opts
   if (!win) return false
+  // The project on the strip now is kept for its folder in Open Recent (§ 3.1).
+  storeProject()
+  let project = opened
   const folder = titleFolder(project)
   win.webContents.send(IPC.folderLoading, { folder })
   const started = Date.now()
@@ -786,6 +825,11 @@ async function loadProject(
     return false
   }
 
+  // A whole folder becomes the list of its files: files that appear in it later do not join (§ 3.1).
+  if (project.folder && !project.picked) {
+    const extra = new Set(project.added.map((p) => p.toLowerCase()))
+    project = { ...project, picked: scanned.entries.map((e) => e.photo.path).filter((p) => !extra.has(p.toLowerCase())), removed: [] }
+  }
   generation++
   thumbnails.clear()
   liveVideos.clear()
@@ -805,14 +849,15 @@ async function loadProject(
     ...(keep ? { keep: { ids: idsByPath(current.data.photos, keep.paths), filter: keep.filter } } : {})
   })
   // Only folders go to Open Recent (§ 3.1).
-  const opened = project.folder
-  if (opened) setRecent((list) => addRecent(list, opened))
+  const name = project.folder
+  if (name) setRecent((list) => addRecent(list, name))
+  storeProject(chosen?.path ?? null)
   refreshEditState()
   kickQueues()
 
   const withCoords = photos.filter((p) => p.coords).length
   const parts = [
-    opened ? `folder ${opened}${project.subfolders ? ' (with subfolders)' : ''}` : 'no folder',
+    name ? `folder ${name}${project.subfolders ? ' (with subfolders)' : ''}${opened.picked ? `, files chosen: ${opened.picked.length}` : ''}` : 'no folder',
     ...(project.added.length ? [`added files: ${project.added.length}`] : []),
     ...(project.removed.length ? [`taken off the strip: ${project.removed.length}`] : [])
   ]
@@ -911,10 +956,14 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
   // In the order they were given: the title names the folder of the first one (§ 4.13).
   const given = fresh.map((p) => p.toLowerCase())
   const rank = (p: string): number => given.indexOf(p.toLowerCase())
-  const next = withAdded(
-    { ...project, added: project.added.filter((p) => !paired.has(p.toLowerCase())) },
-    added.map((e) => e.photo.path).sort((a, b) => rank(a) - rank(b))
-  )
+  const next = {
+    ...withAdded(
+      { ...project, added: project.added.filter((p) => !paired.has(p.toLowerCase())) },
+      added.map((e) => e.photo.path).sort((a, b) => rank(a) - rank(b))
+    ),
+    // The next Add Photos… of this project opens where these came from (§ 3.1).
+    addFrom: parentOf(fresh[0]!)
+  }
   generation++
   // The added photos become selected; a track is selected alone (tz.md, § 3.9.4): only tracks
   // added — the first of them. The map shows all that was added.
@@ -1054,22 +1103,28 @@ async function chooseFiles(title: string, many: boolean, prefer: string | null =
 }
 
 /**
- * Open Folder… (tz.md, § 3.1): a file dialog filtered to photos, so the photos in folders are
- * visible (the folder dialog of Windows shows no files); the chosen photo opens its whole folder
- * and becomes selected.
+ * Open Photos… (tz.md, § 3.1, since 0.45.0): a new project of the chosen files only (all of the
+ * folder — Ctrl+A, the title of the dialog says so); named by the folder of the first one.
  */
 async function chooseFolder(): Promise<void> {
-  const [file] = await chooseFiles(t('dialog.openFolder'), false)
-  if (file) await openFolder(parentOf(file), file)
+  const files = await chooseFiles(t('dialog.openFolder'), true)
+  if (!files.length || !win || saving) return
+  if (!(await confirmDiscard())) return
+  await loadProject({ ...EMPTY_PROJECT, folder: parentOf(files[0]!), picked: files })
 }
 
 /** Add Files… (§ 3.1): the chosen files join the strip. */
 async function chooseAddFiles(): Promise<void> {
   // The dialog opens where files were added from the last time (§ 3.1), not in the open folder.
-  const files = await chooseFiles(t('dialog.addFiles'), true, addFolder)
+  // Where photos were last added to this project from; in a project just begun — its folder (§ 3.1).
+  const project = current?.project
+  const from = project ? (project.addFrom ?? project.folder) : addFolder
+  const files = await chooseFiles(t('dialog.addFiles'), true, from)
   if (!files.length) return
-  addFolder = parentOf(files[0]!)
-  saveAppState()
+  if (!project) {
+    addFolder = parentOf(files[0]!)
+    saveAppState()
+  }
   await addFiles(files)
 }
 
@@ -1086,7 +1141,6 @@ function updateMenu(recent: string[]): void {
         openFolder: () => void chooseFolder(),
         addFiles: () => void chooseAddFiles(),
         openRecent: (folder) => void openRecent(folder),
-        refresh: () => void refresh(),
         clearRecent: () => setRecent(() => []),
         save: () => void save(),
         saveSelected: () => void save(selection),
@@ -1190,8 +1244,6 @@ function refreshEditState(): void {
   const photos = current?.data.photos ?? []
   win?.setTitle(windowTitle(current?.data.folder, isDirty()))
   const menu = Menu.getApplicationMenu()
-  const refreshItem = menu?.getMenuItemById(MENU_ID.refresh)
-  if (refreshItem) refreshItem.enabled = !!current && !saving
   const saveItem = menu?.getMenuItemById(MENU_ID.save)
   const selItem = menu?.getMenuItemById(MENU_ID.saveSelected)
   if (saveItem) saveItem.enabled = !saving && photosToSave(photos).length > 0
@@ -2251,6 +2303,7 @@ void app.whenReady().then(async () => {
   const saved = readState(paths.state)
   recentFolders = saved.recentFolders
   lastSession = saved.lastSession
+  projects = saved.projects
   windowState = saved.window
   mapState = saved.map
   tools = saved.tools

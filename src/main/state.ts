@@ -20,13 +20,18 @@ export interface AppState {
    * parameter.
    */
   lastSession: Session | null
+  /**
+   * The project of each folder of Open Recent (tz.md, § 3.1, since 0.45.0): it comes back as it
+   * was left. A folder of the list without one opens whole.
+   */
+  projects: Session[]
   /** Position and size of the window (its normal size when maximized). */
   window: WindowState | null
   /** Place and zoom of the map, its tile source, markers or thumbnails. */
   map: MapState | null
   /** Modes of the Tools menu (tz.md, §§ 5.5, 5.6). */
   tools: ToolsState
-  /** The folder files were last added from (Add Files…, tz.md, § 3.1): its dialog opens there. */
+  /** Where photos were last added from with nothing open (Add Photos…, tz.md, § 3.1); a project keeps its own. */
   addFolder: string | null
   /** Where the strip is (View → Strip Position, tz.md, § 4.1). */
   stripPosition: StripPosition
@@ -47,14 +52,19 @@ export interface AppState {
   settingsAdded: string[]
 }
 
+/** A project (tz.md, § 3.1) as kept between runs: with its current photo and the strip scroll. */
 export interface Session {
   /** null — only added files. */
   folder: string | null
   photo: string | null
   scroll: number
   subfolders: boolean
+  /** The files of the folder in the project; null — the whole folder (kept before 0.45.0). */
+  picked: string[] | null
   added: string[]
   removed: string[]
+  /** Where photos were last added to it from (§ 3.1); null — nothing added yet. */
+  addFrom: string | null
 }
 
 export interface ToolsState {
@@ -79,7 +89,7 @@ export interface MapState {
   thumbnails: boolean
 }
 
-const EMPTY: AppState = { recentFolders: [], lastSession: null, window: null, map: null, tools: { address: false, altitude: false }, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [] }
+const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, tools: { address: false, altitude: false }, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [] }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -97,9 +107,12 @@ function readSession(v: unknown): AppState['lastSession'] {
     scroll: isNum(v['scroll']) && v['scroll'] >= 0 ? v['scroll'] : 0,
     // Whether photos from subfolders were loaded (tz.md, § 3.2): restored without asking.
     subfolders: v['subfolders'] === true,
+    // The files of the folder chosen (§ 3.1, since 0.45.0); none kept before — the whole folder.
+    picked: folder && Array.isArray(v['picked']) ? paths(v['picked']) : null,
     // Files added to the folder and files of it taken off the strip (§ 3.1); none before 0.25.0.
     added,
-    removed: folder ? paths(v['removed']) : []
+    removed: folder ? paths(v['removed']) : [],
+    addFrom: typeof v['addFrom'] === 'string' && v['addFrom'] ? v['addFrom'] : null
   }
 }
 
@@ -132,6 +145,10 @@ export function readState(file: string): AppState {
     return {
       recentFolders,
       lastSession: readSession(v['lastSession']),
+      projects: (Array.isArray(v['projects']) ? v['projects'] : [])
+        .map(readSession)
+        .filter((s): s is Session => !!s?.folder)
+        .slice(0, MAX_RECENT),
       window: readWindow(v['window']),
       map: readMap(v['map']),
       tools: {
