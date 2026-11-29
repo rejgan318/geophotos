@@ -8,6 +8,7 @@ import { isBatch, parseBatchArgs } from '@shared/batch-args'
 import { isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
+import { cameraKey, takesClock, withClock, type Clocks } from '@shared/clock'
 import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
@@ -21,6 +22,7 @@ import {
   validRemovePhotos,
   validSetCoords,
   validSetDirection,
+  validSetClock,
   type FolderData,
   type InitData,
   type PhotosChanged,
@@ -134,6 +136,11 @@ function entriesOfScan(scanned: ScannedFolder): Entry[] {
     source: scanned.sources[id]!,
     fileMeta: fileMetaOf(photo)
   }))
+}
+
+/** The photos with the corrections of their cameras' clocks (tz.md, § 3.9.8). */
+function withClocks(entries: readonly Entry[], clocks: Clocks): Entry[] {
+  return entries.map((e) => ({ ...e, photo: withClock(e.photo, clocks) }))
 }
 
 /** Lower-case paths of the files on the strip, with the MOV of live pairs (§ 3.3.7). */
@@ -589,7 +596,8 @@ function sessionOf(photo?: string | null): Session | null {
     picked: project.picked,
     added: project.added,
     removed: project.removed,
-    addFrom: project.addFrom
+    addFrom: project.addFrom,
+    clocks: project.clocks
   }
 }
 
@@ -664,7 +672,7 @@ async function restoreProject(s: Session, atStart: boolean): Promise<boolean> {
   }
   const added = s.added.filter((p) => there(p, 'Added file'))
   const picked = folder && s.picked ? s.picked.filter((p) => there(p, 'File')) : null
-  const project: Project = { folder, subfolders: s.subfolders, picked, added, removed: folder && !picked ? s.removed : [], addFrom: s.addFrom }
+  const project: Project = { folder, subfolders: s.subfolders, picked, added, removed: folder && !picked ? s.removed : [], addFrom: s.addFrom, clocks: s.clocks }
   if (isEmptyProject(project)) return false
   const photoOk = !!photo && kindOf(photo) === 'file'
   if (photo && !photoOk) log.info(`Selected photo of the project not found: ${photo}`)
@@ -721,8 +729,8 @@ async function folderMissing(folder: string): Promise<void> {
 }
 
 /**
- * Whether to load photos from the subfolders too (tz.md, § 3.2): by the setting, or by asking
- * when the folder has any. "Don't ask again" writes the answer into the user settings file.
+ * Whether to load photos from the subfolders too (tz.md, § 3.2): by the setting `folders.subfolders`
+ * (yes / no in the settings file), or by asking when the folder has any.
  */
 async function askSubfolders(folder: string): Promise<boolean> {
   const mode = settings.folders.subfolders
@@ -736,22 +744,9 @@ async function askSubfolders(folder: string): Promise<boolean> {
     buttons: [t('dialog.yes'), t('dialog.no')],
     defaultId: 0,
     cancelId: 1,
-    noLink: true,
-    checkboxLabel: t('subfolders.dontAsk'),
-    checkboxChecked: false
+    noLink: true
   })
-  const yes = res.response === 0
-  if (res.checkboxChecked) {
-    const value = yes ? 'yes' : 'no'
-    settings.folders.subfolders = value
-    try {
-      setUserSetting(paths.user, paths.schema, paths.defaults, ['folders', 'subfolders'], value)
-      log.info(`Subfolders: "${value}" saved in ${paths.user}`)
-    } catch (e) {
-      log.error(`Cannot save the subfolders choice in ${paths.user}: ${String(e)}`)
-    }
-  }
-  return yes
+  return res.response === 0
 }
 
 /**
@@ -788,7 +783,8 @@ async function scanProject(project: Project): Promise<{ entries: Entry[]; unread
     const have = filesOf(entries)
     entries.push(...entriesOfScan(scanned).filter((e) => !have.has(e.photo.path.toLowerCase())))
   }
-  return { entries: renumber(entries), unreadable }
+  // The corrections of the cameras' clocks (tz.md, § 3.9.8): the times on the strip with them.
+  return { entries: renumber(withClocks(entries, project.clocks)), unreadable }
 }
 
 /**
@@ -938,9 +934,12 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
   const kept = entriesOf(current)
   const project = current?.project ?? EMPTY_PROJECT
   const have = filesOf(kept)
-  const added = entriesOfScan(scanned)
-    .filter((e) => !have.has(e.photo.path.toLowerCase()))
-    .map((e) => ({ ...e, photo: { ...e.photo, name: displayName(project.folder, e.photo.path) } }))
+  const added = withClocks(
+    entriesOfScan(scanned)
+      .filter((e) => !have.has(e.photo.path.toLowerCase()))
+      .map((e) => ({ ...e, photo: { ...e.photo, name: displayName(project.folder, e.photo.path) } })),
+    project.clocks
+  )
   for (const dir of scanned.unreadable) log.warn(`Folder skipped, cannot be read: ${dir}`)
   if (!added.length) {
     log.info('Nothing added')
@@ -1196,7 +1195,7 @@ function clearHistory(): void {
 function undoRedo(dir: 'undo' | 'redo'): void {
   if (saving) return
   const photos = current?.data.photos ?? []
-  const step = dir === 'undo' ? history.undo(photos, favorites) : history.redo(photos, favorites)
+  const step = dir === 'undo' ? history.undo(photos, favorites, current?.project.clocks) : history.redo(photos, favorites, current?.project.clocks)
   // Nothing left to undo since the last Del: it is undone itself (tz.md, § 6.6).
   if (!step) {
     if (dir === 'undo') restoreRemoval()
@@ -1223,8 +1222,95 @@ function undoRedo(dir: 'undo' | 'redo'): void {
   const what = undoWhat(step.kind, restored.length)
   log.verbose(`${dir === 'undo' ? 'Undo' : 'Redo'}: ${step.kind}, ${restored.length} photo(s): ${restored.map((p) => p.name).join(', ')}`)
   applyPhotos(restored)
-  win?.webContents.send(IPC.command, { type: 'showPhotos', ids: restored.map((p) => p.id), note: t(dir === 'undo' ? 'undo.done' : 'undo.redone', { what }) })
+  let ids = restored.map((p) => p.id)
+  // A correction of a camera's clock comes back (or goes) with it (tz.md, § 3.9.8).
+  if (step.clocks) {
+    const moved = retime(step.clocks)
+    ids = ids.flatMap((id) => moved.get(id) ?? [])
+  }
+  win?.webContents.send(IPC.command, { type: 'showPhotos', ids, note: t(dir === 'undo' ? 'undo.done' : 'undo.redone', { what }) })
   refreshEditState()
+}
+
+/**
+ * The corrections of the cameras' clocks change (tz.md, § 3.9.8): the times of their photos move,
+ * the strip takes its new order (the selection, the Undo steps follow their photos), the window
+ * shows it as it was otherwise. Returns old id → new id.
+ */
+function retime(clocks: Clocks): Map<number, number> {
+  const folder = current
+  if (!folder) return new Map()
+  const before = entriesOf(folder)
+  const entries = renumber(withClocks(before, clocks))
+  const idOf = new Map(entries.map((e) => [e.photo.path.toLowerCase(), e.photo.id]))
+  const moved = new Map(before.map((e) => [e.photo.id, idOf.get(e.photo.path.toLowerCase())!]))
+  const cur = ui.current === null ? null : (moved.get(ui.current) ?? null)
+  generation++
+  current = projectOf(entries, { ...folder.project, clocks }, cur)
+  selection = new Set([...selection].flatMap((id) => moved.get(id) ?? []))
+  history.remap(moved)
+  lastRemoval = null
+  log.info(`Clocks of the cameras: ${Object.entries(clocks).map(([k, s]) => `${k || '(no model)'} ${s} s`).join(', ') || 'none'}`)
+  win?.webContents.send(IPC.folderLoaded, { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids: [...selection], filter: ui.filter } })
+  refreshEditState()
+  return moved
+}
+
+/**
+ * A photo dropped with Shift onto a track line (tz.md, § 3.9.8): the question whether its camera's
+ * clock is that far from the track; yes — the correction for all its photos, and the photo goes to
+ * the point of the drop, one Undo step. False — no (the window places the photo itself).
+ */
+async function setClock(req: unknown): Promise<boolean> {
+  if (!win || !current || saving || asking || !validSetClock(req) || req.generation !== current.data.generation) return false
+  const asked = current
+  const p = asked.data.photos[req.id]
+  if (!p || !takesClock(p)) return false
+  const key = cameraKey(p)
+  const count = asked.data.photos.filter((q) => takesClock(q) && cameraKey(q) === key).length
+  const had = asked.project.clocks[key] ?? 0
+  if (req.seconds === had) return false
+  asking = true
+  let yes = false
+  try {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      title: t('clock.title'),
+      message: t(req.seconds >= 0 ? 'clock.behind' : 'clock.ahead', { camera: key ? t('clock.camera', { name: key }) : t('clock.noModel'), diff: clockDiff(req.seconds) }),
+      detail: t('clock.apply', { count }),
+      buttons: [t('dialog.yes'), t('dialog.no')],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    })
+    yes = response === 0
+  } finally {
+    asking = false
+  }
+  if (!yes || current !== asked || saving) return false
+  const clocks: Clocks = { ...asked.project.clocks }
+  if (req.seconds) clocks[key] = req.seconds
+  else delete clocks[key]
+  history.recordClock([p], asked.project.clocks)
+  const moved = retime(clocks)
+  const id = moved.get(req.id)
+  if (id !== undefined) {
+    const changed = assignCoords(current.data.photos, current.fileMeta, [id], req.coords)
+    applyPhotos(changed)
+  }
+  log.info(`Clock of ${key || '(no model)'}: ${req.seconds} s for ${count} photo(s), set by ${p.path}`)
+  return true
+}
+
+/** "1 h 03 min", "12 min 30 s", "40 s": how far a clock is (§ 3.9.8). */
+function clockDiff(seconds: number): string {
+  const s = Math.abs(seconds)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  if (h) return t('clock.hm', { h, m: String(m).padStart(2, '0') })
+  if (m) return t('clock.ms', { m, s: sec })
+  return t('clock.s', { s: sec })
 }
 
 /** View → Strip Position (tz.md, § 4.1): the window rearranges at once; kept for the next run. */
@@ -2246,6 +2332,7 @@ void app.whenReady().then(async () => {
   })
   ipcMain.handle(IPC.setCoords, (_e, req: unknown) => setCoords(req))
   ipcMain.handle(IPC.setDirection, (_e, req: unknown) => setDirection(req))
+  ipcMain.handle(IPC.setClock, (_e, req: unknown) => setClock(req))
   ipcMain.on(IPC.uiState, (_e, state: unknown) => {
     ui = validUiState(state) ?? ui
     selection = new Set(ui.ids)

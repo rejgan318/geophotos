@@ -14,6 +14,7 @@ import type {
   SearchResult,
   SetCoordsRequest,
   SetDirectionRequest,
+  SetClockRequest,
   TrackForMap,
   UiState,
   ViewState,
@@ -41,6 +42,8 @@ export interface GeoPhotosApi {
   setCoords(req: SetCoordsRequest): Promise<void>
   /** Alt+drag on the map (tz.md, § 4.21): a direction for the selected photos with coordinates. */
   setDirection(req: SetDirectionRequest): Promise<void>
+  /** A Shift drop onto a track line (tz.md, § 3.9.8): true — the correction was taken and the photo placed. */
+  setClock(req: SetClockRequest): Promise<boolean>
   onPhotosChanged(cb: (data: PhotosChanged) => void): void
   /** Tells main the selection, filter and view mode (Save Selected, View menu, last session). */
   reportState(state: UiState): void

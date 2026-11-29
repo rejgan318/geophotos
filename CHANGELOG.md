@@ -6,6 +6,14 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.46.0 — Camera clock correction — 2026-11-29
+
+**Added**
+- Camera clock correction without numbers: if photos land on a track in the wrong places because the camera's clock was off, drop one of them with Shift onto the track line where you really were. GeoPhotos works out how far the clock is off ("The clock of “Canon EOS 5D Mark II” is 1 h 03 min behind the track") and offers to take it into account for all photos of that camera; photos of other cameras (a phone) are not touched. The ring, the dashed marks, drops onto the track and the order of the strip follow it; the status bar shows the corrected time with the correction, "12:16:40 (+1:03)". The times in the files do not change: the correction is kept with the folder in "Open Recent". Ctrl+Z undoes it together with the place of the photo. Photos already placed stay where they are.
+
+**Changed**
+- The question about subfolders has no "Don't ask again" box any more: no other question has one. Not to be asked, set `folders.subfolders` to `yes` or `no` in the settings file.
+
 ## 0.45.0 — Open chosen photos, a project per recent folder — 2026-11-29
 
 **Changed**

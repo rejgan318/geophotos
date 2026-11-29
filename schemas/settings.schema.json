@@ -221,7 +221,7 @@
         "subfolders": {
           "enum": ["ask", "yes", "no"],
           "default": "ask",
-          "description": "Photos from folders inside the opened one (all levels): ask each time, always load them, or never. Set by the program when \"Don't ask again\" is ticked."
+          "description": "Photos from folders inside the opened one (all levels): ask each time, always load them, or never."
         }
       }
     },

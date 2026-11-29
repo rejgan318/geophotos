@@ -32,6 +32,7 @@ import type L from './leaflet-global'
 import { TrackLayer } from './track-layer'
 import { TrackSummaryView } from './track-view'
 import { placeAt, photoInstant, placeOnTracks } from '@shared/track-match'
+import { instantAt } from '@shared/clock'
 
 const byId = (id: string): HTMLElement => document.getElementById(id)!
 
@@ -73,6 +74,10 @@ async function start(): Promise<void> {
   let sel: Selection = EMPTY_SELECTION
   /** Photos being dragged from the strip (drag data cannot be read before the drop). */
   let dragged: number[] | null = null
+  /** The photo the drag was started by (a Shift drop sets its camera's clock, tz.md, § 3.9.8). */
+  let dragGrab: number | null = null
+  /** The tracks of the folder last shown have their data. */
+  let tracksReady: Promise<void> = Promise.resolve()
   /** The selection before a drag from the strip began: a drag that was a shaken click goes back to it (§ 4.5). */
   let beforeDrag: Selection | null = null
   let saving = false
@@ -389,6 +394,49 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     const data = tracks.onlyId === track ? tracks.data(track) : null
     if (data) showTrackPhotos(data)
   }
+  /**
+   * A drop with Shift onto a track line (tz.md, § 3.9.8): the photo the drag was started by belongs
+   * where it was dropped; the difference between the track's time there and the photo's time is
+   * how far its camera's clock is. Main asks whether to take it for all photos of that camera; the
+   * photo goes onto the line in any case, the others dropped with it — by their (new) times.
+   */
+  const shiftDrop = async (ids: readonly number[], px: L.Point): Promise<void> => {
+    const track = tracks.trackAt(px)
+    const tr = track === null ? null : tracks.data(track)
+    if (!folder || track === null || !tr) return
+    const grab = dragGrab !== null && ids.includes(dragGrab) ? dragGrab : ids[0]!
+    const p = folder.photos[grab]
+    const ll = map.leaflet.containerPointToLatLng(px)
+    const tTrack = instantAt(tr.data, { lat: ll.lat, lon: ll.lng })
+    const tPhoto = p && !p.track ? photoInstant(p, tr.zone) : null
+    const onLine = (tTrack === null ? null : placeAt(tr.data, tTrack)) ?? { lat: ll.lat, lon: ll.lng }
+    const others = ids.filter((id) => id !== grab)
+    if (!p || p.track || tTrack === null || tPhoto === null) {
+      // No time to compare: an ordinary drop onto the line.
+      if (dropTrack([...ids], px) !== null) await dropOnTrack(ids, track)
+      else await setCoords([...ids], onLine)
+      return
+    }
+    const seconds = (p.clock ?? 0) + Math.round((tTrack - tPhoto) / 1000)
+    const before = folder
+    const paths = others.map((id) => folder!.photos[id]!.path)
+    const trackPath = folder.photos[track]!.path
+    const taken = await window.geophotos.setClock({ generation: folder.generation, id: grab, coords: onLine, seconds })
+    if (!taken) {
+      await setCoords([grab], onLine)
+      if (others.length) await dropOnTrack(others, track)
+      return
+    }
+    // The strip came anew with the new times; the others by their paths, once its tracks are read.
+    if (folder === before) return
+    await tracksReady
+    const now = folder as FolderData | null
+    if (!now) return
+    const byPath = new Map(now.photos.map((q) => [q.path, q.id] as const))
+    const rest = paths.flatMap((x) => byPath.get(x) ?? [])
+    const newTrack = byPath.get(trackPath)
+    if (rest.length && newTrack !== undefined) await dropOnTrack(rest, newTrack)
+  }
   /** The track under this point of the map that some of these photos have a place on; null — none. */
   const dropTrack = (ids: readonly number[], px: L.Point): number | null => {
     const track = tracks.trackAt(px)
@@ -671,7 +719,12 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     },
     // Onto a track line: each photo to its place by its time, if some have one there (tz.md,
     // § 3.9.7); elsewhere all go to the point of the drop (§ 4.5).
-    onDropPhotos: (ids, at, px) => {
+    onDropPhotos: (ids, at, px, shift) => {
+      // With Shift onto a track line: where one really was — the clock of the camera (§ 3.9.8).
+      if (shift && tracks.trackAt(px) !== null) {
+        void shiftDrop(ids, px)
+        return
+      }
       const track = dropTrack(ids, px)
       if (track !== null) void dropOnTrack(ids, track)
       else void setCoords(ids, at)
@@ -730,6 +783,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     onContextMenu: (id, x, y) => openContextMenu(id, x, y),
     onZoom: (dir) => zoomGrid(dir),
     onDragStart: (id) => {
+      dragGrab = id
       beforeDrag = sel
       const next = dragSelection(sel, id)
       if (next.ids !== sel.ids || next.current !== sel.current) select(next, false)
@@ -1098,7 +1152,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     applyFilter()
     const fitAll = !data.restored && !data.show
     const show = data.show
-    void tracks.setTracks(data.photos, data.generation).then(() => {
+    tracksReady = tracks.setTracks(data.photos, data.generation)
+    void tracksReady.then(() => {
       if (folder !== data) return
       loadingFolder = true
       if (fitAll) map.fitMarkers(tracks.bounds())

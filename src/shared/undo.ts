@@ -1,3 +1,4 @@
+import type { Clocks } from './clock'
 import type { Address, CoordSource, LatLon, Photo } from './photo'
 import type { Place } from './search'
 
@@ -7,7 +8,7 @@ import type { Place } from './search'
  * track; and (§ 5.3) a change of the favourite places. Only until Save: the history starts again on Save, Refresh and when the strip is read
  * anew. Taking photos off the strip (Del) is not undone.
  */
-export type UndoKind = 'place' | 'paste' | 'clear' | 'track' | 'direction' | 'favorites'
+export type UndoKind = 'place' | 'paste' | 'clear' | 'track' | 'direction' | 'favorites' | 'clock'
 
 /** What a step puts back: the coordinates of a photo with what goes with them. */
 export interface PhotoState {
@@ -29,6 +30,8 @@ export interface UndoStep {
   states: PhotoState[]
   /** A step of the favourite places (kind 'favorites'): the whole list before it. */
   favorites?: Place[]
+  /** A correction of a camera's clock (kind 'clock', tz.md, § 3.9.8): all the corrections before it. */
+  clocks?: Clocks
 }
 
 export const stateOf = (p: Photo): PhotoState => ({
@@ -58,6 +61,28 @@ export class UndoHistory {
     this.undoSteps.push({ kind, ...(group !== undefined ? { group } : {}), states: before.map(stateOf) })
   }
 
+  /**
+   * A correction of a camera's clock with the photo dropped to set it (§ 3.9.8): one step — the
+   * corrections before it and how the photo was. Redo is gone.
+   */
+  recordClock(before: readonly Photo[], clocks: Clocks): void {
+    this.redoSteps = []
+    this.undoSteps.push({ kind: 'clock', states: before.map(stateOf), clocks: { ...clocks } })
+  }
+
+  /**
+   * The strip was put in a new order (a correction of a clock moves photos in time): the steps
+   * follow their photos to their new ids; a photo no longer there drops out of its step.
+   */
+  remap(ids: ReadonlyMap<number, number>): void {
+    for (const step of [...this.undoSteps, ...this.redoSteps]) {
+      step.states = step.states.flatMap((s) => {
+        const id = ids.get(s.id)
+        return id === undefined ? [] : [{ ...s, id }]
+      })
+    }
+  }
+
   /** The favourite places changed (§ 5.3): the list before the change. Redo is gone. */
   recordFavorites(before: readonly Place[]): void {
     this.redoSteps = []
@@ -68,16 +93,16 @@ export class UndoHistory {
    * The step to undo, moving it to Redo with the photos (or the favourites) as they are now;
    * null — nothing to undo.
    */
-  undo(photos: readonly Photo[], favorites: readonly Place[] = []): UndoStep | null {
-    return this.move(this.undoSteps, this.redoSteps, photos, favorites)
+  undo(photos: readonly Photo[], favorites: readonly Place[] = [], clocks: Clocks = {}): UndoStep | null {
+    return this.move(this.undoSteps, this.redoSteps, photos, favorites, clocks)
   }
 
   /** The step to redo, moving it back to Undo; null — nothing to redo. */
-  redo(photos: readonly Photo[], favorites: readonly Place[] = []): UndoStep | null {
-    return this.move(this.redoSteps, this.undoSteps, photos, favorites)
+  redo(photos: readonly Photo[], favorites: readonly Place[] = [], clocks: Clocks = {}): UndoStep | null {
+    return this.move(this.redoSteps, this.undoSteps, photos, favorites, clocks)
   }
 
-  private move(from: UndoStep[], to: UndoStep[], photos: readonly Photo[], favorites: readonly Place[]): UndoStep | null {
+  private move(from: UndoStep[], to: UndoStep[], photos: readonly Photo[], favorites: readonly Place[], clocks: Clocks): UndoStep | null {
     const step = from.pop()
     if (!step) return null
     if (step.favorites) {
@@ -85,7 +110,7 @@ export class UndoHistory {
       return step
     }
     const now = step.states.map((s) => photos[s.id]).filter((p): p is Photo => !!p)
-    to.push({ kind: step.kind, states: now.map(stateOf) })
+    to.push({ kind: step.kind, states: now.map(stateOf), ...(step.clocks ? { clocks: { ...clocks } } : {}) })
     return step
   }
 

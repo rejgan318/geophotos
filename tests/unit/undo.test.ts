@@ -89,3 +89,25 @@ describe('Undo of the shooting direction (tz.md, §§ 4.21, 6.6)', () => {
     expect(step.states[1]!.direction).toBe(30)
   })
 })
+
+describe('Undo of a correction of a camera clock (tz.md, § 3.9.8)', () => {
+  it('one step: the corrections before it and how the dropped photo was; Redo gets the corrections after', () => {
+    const h = new UndoHistory()
+    h.recordClock([photo(2, null)], {})
+    const undo = h.undo([photo(0, 1), photo(1, 1), photo(2, 5)], [], { Canon: 3780 })!
+    expect(undo.kind).toBe('clock')
+    expect(undo.clocks).toEqual({})
+    expect(undo.states[0]!.coords).toBeNull()
+    const redo = h.redo([photo(0, 1), photo(1, 1), photo(2, null)], [], {})!
+    expect(redo.clocks).toEqual({ Canon: 3780 })
+    expect(redo.states[0]!.coords).toEqual({ lat: 5, lon: 10 })
+  })
+
+  it('the steps follow their photos when the strip takes a new order', () => {
+    const h = new UndoHistory()
+    h.record('place', [photo(0, null), photo(3, null)])
+    h.remap(new Map([[0, 2], [3, 0]]))
+    const step = h.undo([photo(0, 7), photo(1, 7), photo(2, 7)])!
+    expect(step.states.map((s) => s.id)).toEqual([2, 0])
+  })
+})

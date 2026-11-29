@@ -112,7 +112,8 @@ export interface MapHandlers {
   /** A marker was dragged to a new point: all photos at its old point move there (§ 4.7). */
   onMarkerMoved(photoId: number, to: LatLon): Promise<void>
   /** Photos dragged from the strip were dropped onto the map (§ 4.5); `px` — the drop point on the map. */
-  onDropPhotos(ids: number[], at: LatLon, px: L.Point): void
+  /** `shift` — dropped with Shift: onto a track line it sets the camera's clock (tz.md, § 3.9.8). */
+  onDropPhotos(ids: number[], at: LatLon, px: L.Point, shift: boolean): void
   /**
    * Double click on the map (not on a photo marker or group, § 4.4.2). True if it was used
    * (the current photo got the point); otherwise the map zooms in as usual.
@@ -754,7 +755,7 @@ export class MapView {
       e.stopPropagation()
       this.h.onDragOverMap(null)
       const at = this.dropPoint(e, ids)
-      this.h.onDropPhotos(ids, at, this.map.mouseEventToContainerPoint(e))
+      this.h.onDropPhotos(ids, at, this.map.mouseEventToContainerPoint(e), e.shiftKey)
       this.placedOnMark(at)
     })
   }

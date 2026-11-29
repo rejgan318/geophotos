@@ -65,6 +65,8 @@ export interface Session {
   removed: string[]
   /** Where photos were last added to it from (§ 3.1); null — nothing added yet. */
   addFrom: string | null
+  /** Corrections of the cameras' clocks, seconds by camera model (§ 3.9.8). */
+  clocks: Record<string, number>
 }
 
 export interface ToolsState {
@@ -112,8 +114,17 @@ function readSession(v: unknown): AppState['lastSession'] {
     // Files added to the folder and files of it taken off the strip (§ 3.1); none before 0.25.0.
     added,
     removed: folder ? paths(v['removed']) : [],
-    addFrom: typeof v['addFrom'] === 'string' && v['addFrom'] ? v['addFrom'] : null
+    addFrom: typeof v['addFrom'] === 'string' && v['addFrom'] ? v['addFrom'] : null,
+    clocks: readClocks(v['clocks'])
   }
+}
+
+/** Corrections of the cameras' clocks: whole seconds, within a few days; others are dropped. */
+function readClocks(v: unknown): Record<string, number> {
+  if (!isObj(v)) return {}
+  const out: Record<string, number> = {}
+  for (const [k, n] of Object.entries(v)) if (isNum(n) && Number.isInteger(n) && n !== 0 && Math.abs(n) < 864000) out[k] = n
+  return out
 }
 
 function readWindow(v: unknown): WindowState | null {

@@ -62,6 +62,7 @@ export const SECTIONS: Section[] = [
       { action: 'help.action.dragToMap', text: 'help.dragToMap' },
       { action: 'help.action.dragToPhoto', text: 'help.dragToPhoto' },
       { action: 'help.action.dropOnTrack', text: 'help.dropOnTrack' },
+      { action: 'help.action.shiftDropOnTrack', text: 'help.shiftDropOnTrack' },
       { action: 'help.action.dragMarker', text: 'help.dragMarker' },
       { keys: ['Ctrl+help.key.drag'], text: 'help.boxSelect' },
       { keys: ['Alt+help.key.drag'], text: 'help.direction' },

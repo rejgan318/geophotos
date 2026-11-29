@@ -69,12 +69,12 @@ describe('state between runs (tz.md, § 7.5)', () => {
 
   it('the folder, photo, strip scroll and subfolders choice of the last session survive a restart (§§ 7.1, 3.2)', () => {
     const file = stateFile()
-    const lastSession = { folder: NIGHT, photo: `${NIGHT}\\IMG_0001.CR2`, scroll: 840, subfolders: true, picked: null, added: [], removed: [], addFrom: null }
+    const lastSession = { folder: NIGHT, photo: `${NIGHT}\\IMG_0001.CR2`, scroll: 840, subfolders: true, picked: null, added: [], removed: [], addFrom: null, clocks: {} }
     writeState(file, { recentFolders: [NIGHT], ...NONE, lastSession })
     expect(readState(file)).toEqual({ recentFolders: [NIGHT], ...NONE, lastSession })
     // Files of earlier versions have no scroll, no subfolders choice, no added or removed files.
     writeFileSync(file, JSON.stringify({ lastSession: { folder: 'D:\\x', photo: 5 } }))
-    expect(readState(file).lastSession).toEqual({ folder: 'D:\\x', photo: null, scroll: 0, subfolders: false, picked: null, added: [], removed: [], addFrom: null })
+    expect(readState(file).lastSession).toEqual({ folder: 'D:\\x', photo: null, scroll: 0, subfolders: false, picked: null, added: [], removed: [], addFrom: null, clocks: {} })
     writeFileSync(file, JSON.stringify({ lastSession: { photo: 'D:\\x\\a.jpg' } }))
     expect(readState(file).lastSession).toBeNull()
   })
@@ -89,7 +89,8 @@ describe('state between runs (tz.md, § 7.5)', () => {
       picked: null,
       added: ['E:\\Phone\\a.jpg', 'E:\\Phone\\b.heic'],
       removed: [`${NIGHT}\\IMG_0002.CR2`],
-      addFrom: null
+      addFrom: null,
+      clocks: {}
     }
     writeState(file, { recentFolders: [NIGHT], ...NONE, lastSession })
     expect(readState(file).lastSession).toEqual(lastSession)
@@ -103,7 +104,7 @@ describe('state between runs (tz.md, § 7.5)', () => {
 
   it('the project of each folder of Open Recent survives a restart, with its chosen files (§ 3.1, 0.45.0)', () => {
     const file = stateFile()
-    const p = { folder: NIGHT, photo: `${NIGHT}\\b.jpg`, scroll: 0, subfolders: false, picked: [`${NIGHT}\\a.jpg`, `${NIGHT}\\b.jpg`], added: ['E:\\Phone\\c.jpg'], removed: [], addFrom: 'E:\\Phone' }
+    const p = { folder: NIGHT, photo: `${NIGHT}\\b.jpg`, scroll: 0, subfolders: false, picked: [`${NIGHT}\\a.jpg`, `${NIGHT}\\b.jpg`], added: ['E:\\Phone\\c.jpg'], removed: [], addFrom: 'E:\\Phone', clocks: { 'Canon EOS 5D Mark II': 3780 } }
     const q = { ...p, folder: 'D:\\b', picked: [] }
     writeState(file, { recentFolders: [NIGHT, 'D:\\b'], ...NONE, projects: [p, q] })
     expect(readState(file).projects).toEqual([p, q])

@@ -23,6 +23,7 @@ export const IPC = {
   /** invoke, window → main: give photos new coordinates (not saved yet). */
   setCoords: 'photos:setCoords',
   setDirection: 'photos:setDirection',
+  setClock: 'photos:setClock',
   /** event, main → window: some photos changed (coordinates, unsaved mark). */
   photosChanged: 'photos:changed',
   /** send, window → main: selection, filter and view mode (Save Selected, View menu, last session). */
@@ -205,6 +206,38 @@ export function validSetDirection(v: unknown): v is SetDirectionRequest {
     Math.abs(lat) <= 90 &&
     typeof lon === 'number' &&
     Number.isFinite(lon)
+  )
+}
+
+/**
+ * A photo dropped with Shift onto a track line (tz.md, § 3.9.8): where it goes (on the line) and
+ * the correction of its camera's clock that puts it there, seconds.
+ */
+export interface SetClockRequest {
+  generation: number
+  id: number
+  coords: LatLon
+  seconds: number
+}
+
+export function validSetClock(v: unknown): v is SetClockRequest {
+  if (!v || typeof v !== 'object') return false
+  const r = v as Record<string, unknown>
+  const c = r['coords'] as Record<string, unknown> | null | undefined
+  const int = (n: unknown): boolean => typeof n === 'number' && Number.isInteger(n)
+  return (
+    int(r['generation']) &&
+    int(r['id']) &&
+    (r['id'] as number) >= 0 &&
+    int(r['seconds']) &&
+    Math.abs(r['seconds'] as number) < 864000 &&
+    !!c &&
+    typeof c === 'object' &&
+    typeof c['lat'] === 'number' &&
+    Number.isFinite(c['lat']) &&
+    Math.abs(c['lat']) <= 90 &&
+    typeof c['lon'] === 'number' &&
+    Number.isFinite(c['lon'])
   )
 }
 

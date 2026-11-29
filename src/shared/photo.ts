@@ -124,6 +124,11 @@ export interface Photo {
   target?: LatLon
   /** The horizontal field of view by the focal length, degrees (tz.md, § 4.20); absent — unknown. */
   fov?: number
+  /**
+   * The correction of the camera's clock applied to `date`, seconds (tz.md, § 3.9.8): `date` is the
+   * time in the file moved by it. Absent — none.
+   */
+  clock?: number
   /** Model of the camera or phone, as written in the file (photo view, tz.md, 0.36.0). Absent if not written. */
   camera?: string
   /** A video (tz.md, § 3.3.6): its length in seconds, null if unknown. Absent for photos. */

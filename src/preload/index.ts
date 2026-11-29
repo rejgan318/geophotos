@@ -33,6 +33,7 @@ const api: GeoPhotosApi = {
   pathForFile: (file) => webUtils.getPathForFile(file),
   setCoords: (req) => ipcRenderer.invoke(IPC.setCoords, req) as Promise<void>,
   setDirection: (req) => ipcRenderer.invoke(IPC.setDirection, req) as Promise<void>,
+  setClock: (req) => ipcRenderer.invoke(IPC.setClock, req) as Promise<boolean>,
   onPhotosChanged: (cb) => {
     ipcRenderer.on(IPC.photosChanged, (_e, data: PhotosChanged) => cb(data))
   },

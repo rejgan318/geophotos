@@ -1,3 +1,4 @@
+import type { Clocks } from './clock'
 import { comparePhotos } from './metadata'
 import type { Photo } from './photo'
 import { samePath } from './recent'
@@ -29,9 +30,11 @@ export interface Project {
    * opens there; null — nothing added yet, it opens in the folder of the project (tz.md, § 3.1).
    */
   addFrom: string | null
+  /** Corrections of the cameras' clocks (tz.md, § 3.9.8), by camera model; the files keep their times. */
+  clocks: Clocks
 }
 
-export const EMPTY_PROJECT: Project = { folder: null, subfolders: false, picked: null, added: [], removed: [], addFrom: null }
+export const EMPTY_PROJECT: Project = { folder: null, subfolders: false, picked: null, added: [], removed: [], addFrom: null, clocks: {} }
 
 const norm = (p: string): string => p.replace(/\//g, '\\').replace(/\\+$/, '')
 

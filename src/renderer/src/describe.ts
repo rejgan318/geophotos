@@ -1,3 +1,4 @@
+import { clockText } from '@shared/clock'
 import type { Translate } from '@shared/i18n'
 import { formatInstant, formatWallTime } from '@shared/date-format'
 import { addressText, altitudeText, durationText, fileSizeParts, formatCoords, type Photo } from '@shared/photo'
@@ -57,7 +58,8 @@ export function statusParts(p: Photo, t: Translate): { name: string; rest: strin
     rest.push(distanceText(p.track.distance, t), t('track.points', { n: numberText(p.track.points, t) }))
     return { name: p.name, rest }
   }
-  const rest = [photoDate(p, t)]
+  // The time with the correction of the camera's clock, marked (tz.md, § 3.9.8).
+  const rest = [p.clock ? `${photoDate(p, t)} (${clockText(p.clock)})` : photoDate(p, t)]
   if (p.size !== undefined) rest.push(fileSize(p.size, t))
   if (p.video?.duration != null) rest.push(durationText(p.video.duration))
   return { name: p.name, rest }
