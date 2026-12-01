@@ -7,6 +7,7 @@ import type {
   FolderData,
   FolderLoading,
   InitData,
+  PasteData,
   PhotosChanged,
   QueueState,
   RemovePhotosRequest,
@@ -80,7 +81,8 @@ export interface GeoPhotosApi {
   batchCancel(): void
   /** The batch window asks to be as tall as its content, px. */
   batchFit(height: number): void
-  readClipboard(): Promise<string>
+  /** Ctrl+V: files copied in Explorer are added by main; otherwise the text and its coordinates. */
+  readClipboard(): Promise<PasteData>
   writeClipboard(text: string): Promise<void>
 }
 

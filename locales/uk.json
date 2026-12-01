@@ -202,7 +202,7 @@
   "egg.caption": "Пасхалка {n} з {total} · {place}",
   "egg.all": "Усі {total} знайдено!",
   "egg.close": "Закрити — клацання, Esc або Enter",
-  "clipboard.nothing": "У буфері немає відповідних даних",
+  "clipboard.nothing": "Координати не розпізнано",
   "clipboard.noCoords": "У фото немає координат",
   "help.title": "Поєднання клавіш",
   "start.open": "Відкрити фото…",
@@ -284,7 +284,7 @@
   "help.key.plus": "+",
   "help.select": "Вибір фото",
   "help.selectMany": "Виділити поспіль (Shift + клавіші вибору) / усі фото",
-  "help.copyPaste": "Координати: скопіювати з поточного фото / вставити у вибрані — і з Google Карт та інших карт",
+  "help.copyPaste": "Координати: скопіювати з поточного фото / вставити у вибрані — з посилань карт, Вікіпедії, Plus Code",
   "help.action.doubleClick": "Подвійне клацання у стрічці",
   "help.action.boxSelect": "Ctrl + виділити прямокутник на карті",
   "help.action.direction": "Alt + потягнути маркер до того, що знято"

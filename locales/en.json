@@ -202,7 +202,7 @@
   "egg.caption": "Easter egg {n} of {total} · {place}",
   "egg.all": "All {total} found!",
   "egg.close": "Click, Esc or Enter to close",
-  "clipboard.nothing": "No suitable data in the clipboard",
+  "clipboard.nothing": "Coordinates not recognized",
   "clipboard.noCoords": "The photo has no coordinates",
   "help.title": "Keyboard Shortcuts",
   "start.open": "Open Photos…",
@@ -284,7 +284,7 @@
   "help.key.plus": "+",
   "help.select": "Choose a photo",
   "help.selectMany": "Select a run (Shift + the keys above) / all photos",
-  "help.copyPaste": "Coordinates: copy from the current photo / paste into the selected ones — also from Google Maps and other maps",
+  "help.copyPaste": "Coordinates: copy from the current photo / paste into the selected ones — from map links, Wikipedia, Plus Code",
   "help.action.doubleClick": "Double click in the strip",
   "help.action.boxSelect": "Ctrl + drag a rectangle on the map",
   "help.action.direction": "Alt + drag a marker to what was shot"

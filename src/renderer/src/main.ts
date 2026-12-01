@@ -1,5 +1,5 @@
 import './style.css'
-import { clipboardText, parseCoords } from '@shared/coords-parse'
+import { clipboardText } from '@shared/coords-parse'
 import { photoCounts } from '@shared/edits'
 import { formatDuration } from '@shared/duration'
 import { makeTranslate } from '@shared/i18n'
@@ -232,13 +232,15 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * Ctrl+V: coordinates from the clipboard (copied from a photo or from elsewhere, § 4.12) for
-   * all selected photos; the map pans to them if they are off screen.
+   * Ctrl+V: files copied in Explorer are added to the project (main does it, § 9.3); otherwise
+   * coordinates from the clipboard (copied from a photo, a map link, Wikipedia…, §§ 4.12, 9.3)
+   * for all selected photos; the map pans to them if they are off screen.
    */
   const pasteCoords = async (): Promise<void> => {
-    if (!folder || saving || !sel.ids.size) return
-    const text = await window.geophotos.readClipboard()
-    const coords = parseCoords(text)
+    if (saving) return
+    const pasted = await window.geophotos.readClipboard()
+    if (pasted.kind === 'files' || !folder || !sel.ids.size) return
+    const { text, coords } = pasted
     if (!coords) return shortNote(t('clipboard.nothing'))
     // Copied from a photo here (the clipboard was not changed since): its address and altitude
     // too; from elsewhere: only the coordinates.

@@ -8,6 +8,7 @@ import {
   type FolderData,
   type FolderLoading,
   type InitData,
+  type PasteData,
   type PhotosChanged,
   type QueueState,
   type SaveState,
@@ -74,7 +75,7 @@ const api: GeoPhotosApi = {
   },
   batchCancel: () => ipcRenderer.send(IPC.batchCancel),
   batchFit: (height) => ipcRenderer.send(IPC.batchFit, height),
-  readClipboard: () => ipcRenderer.invoke(IPC.clipboardRead) as Promise<string>,
+  readClipboard: () => ipcRenderer.invoke(IPC.clipboardRead) as Promise<PasteData>,
   writeClipboard: (text) => ipcRenderer.invoke(IPC.clipboardWrite, text) as Promise<void>
 }
 

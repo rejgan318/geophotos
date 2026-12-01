@@ -6,6 +6,16 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.48.0 — Smart paste of coordinates, files by Ctrl+V — 2026-12-01
+
+**Added**
+- Ctrl+V reads coordinates from map links (Google, OpenStreetMap, Yandex, Apple, Bing, `geo:`), a Wikipedia coordinate line (English, Russian, Ukrainian; several records of the same point in one line; the addresses of the map links next to it, GeoHack too; a link to a Wikipedia article or its map — the coordinates are asked from Wikipedia), a line of a GPX file (`lat="…" lon="…"`) and a full Plus Code. When the text cannot be read one way only, the status bar says “Coordinates not recognized”.
+- Ctrl+V with files copied in Explorer adds them to the project, like a drop into the window.
+
+**Decisions**
+- Smart paste patterns are in the program, not in the settings: a changed link format is fixed by a new version; KML, GeoJSON and short Plus Codes are not read (author's decision 2026-12-01).
+- Ctrl+V with files copied in Explorer will add them to the project, like a drop from Explorer into the window; coordinates are not taken from files in the clipboard (author's decision 2026-12-01).
+
 ## 0.47.0 — Concise help, clearer map gestures — 2026-12-01
 
 **Changed**

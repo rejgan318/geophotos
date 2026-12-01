@@ -68,11 +68,17 @@ export const IPC = {
   batchCancel: 'batch:cancel',
   /** send, batch window → main: the height its content needs — the window fits it (no empty space). */
   batchFit: 'batch:fit',
-  /** invoke, window → main: text of the clipboard (Ctrl+V). */
+  /**
+   * invoke, window → main: what Ctrl+V pastes (tz.md, § 9.3, 0.48.0) — files copied in Explorer
+   * (main adds them to the project), or the text and the coordinates read from it.
+   */
   clipboardRead: 'clipboard:read',
   /** invoke, window → main: put text into the clipboard (Ctrl+C). */
   clipboardWrite: 'clipboard:write'
 } as const
+
+/** The clipboard at Ctrl+V: files (already added by main) or text with the coordinates found in it. */
+export type PasteData = { kind: 'files' } | { kind: 'text'; text: string; coords: LatLon | null }
 
 export interface InitData {
   strings: Strings

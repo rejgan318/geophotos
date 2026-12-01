@@ -1,7 +1,8 @@
 import { statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, protocol, screen, session, shell } from 'electron'
+import { fileURLToPath } from 'node:url'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, protocol, screen, session, shell } from 'electron'
 import { windowTitle } from '@shared/app-info'
 import { pathsFromArgv } from '@shared/argv'
 import { isBatch, parseBatchArgs } from '@shared/batch-args'
@@ -25,6 +26,7 @@ import {
   validSetClock,
   type FolderData,
   type InitData,
+  type PasteData,
   type PhotosChanged,
   type SaveState,
   type StripFilter,
@@ -40,6 +42,7 @@ import {
   type TrackForMap,
   type PlaceMenuKind
 } from '@shared/ipc'
+import { parsePaste, wikipediaCoords, wikipediaRequest } from '@shared/smart-paste'
 import { addressText, formatCoords, type FileMeta, type LatLon, type Photo } from '@shared/photo'
 import { contextItems, GRID_THUMB, validGridThumb, validStripThumb } from '@shared/context-menu'
 import { UndoHistory, type UndoKind } from '@shared/undo'
@@ -692,6 +695,41 @@ async function openPaths(list: readonly string[]): Promise<void> {
   if (dirs.length > 1) log.info(`Several folders given, only the first opens: ${dirs.join('; ')}`)
   if (dirs[0] && !(await openFolder(dirs[0]))) return
   if (files.length) await addFiles(files)
+}
+
+/** A link to a Wikipedia article: its coordinates from Wikipedia (tz.md, § 9.3); null offline or without them. */
+async function articleCoords(text: string): Promise<LatLon | null> {
+  const url = wikipediaRequest(text)
+  if (!url) return null
+  try {
+    const res = await net.fetch(url, { headers: { 'User-Agent': userAgent() }, signal: AbortSignal.timeout(10_000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const c = wikipediaCoords(await res.json())
+    log.info(`Ctrl+V: a Wikipedia article link → ${c ? formatCoords(c) : 'no coordinates'}`)
+    return c
+  } catch (e) {
+    log.warn(`Ctrl+V: coordinates of a Wikipedia article: ${String(e)}`)
+    return null
+  }
+}
+
+/** Files copied in Explorer: Electron gives them as `text/uri-list` (one file:// URL per line). */
+async function clipboardFiles(): Promise<string[]> {
+  try {
+    for (const item of await clipboard.read()) {
+      if (!item.types.includes('text/uri-list')) continue
+      const v = await item.getType('text/uri-list')
+      const list = typeof v === 'string' ? v : v instanceof Blob ? await v.text() : ''
+      return list
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.toLowerCase().startsWith('file:'))
+        .map((l) => fileURLToPath(l))
+    }
+  } catch (e) {
+    log.warn(`Files in the clipboard: ${String(e)}`)
+  }
+  return []
 }
 
 /** Open Recent (§ 3.1): the folder, or a message that it is gone. */
@@ -2367,8 +2405,18 @@ void app.whenReady().then(async () => {
   ipcMain.handle(IPC.aboutOpen, async (_e, target: unknown) => {
     if (target === 'license' || target === 'notices') await openLicenseFile(target)
   })
-  // Ctrl+C / Ctrl+V of coordinates (tz.md, § 4.10): plain text only.
-  ipcMain.handle(IPC.clipboardRead, () => clipboard.readText())
+  // Ctrl+V (tz.md, §§ 4.10, 9.3): files copied in Explorer are added like a drop into the window;
+  // otherwise the text, read in the language of the program (Wikipedia hemisphere words).
+  ipcMain.handle(IPC.clipboardRead, async (): Promise<PasteData> => {
+    const files = await clipboardFiles()
+    if (files.length) {
+      log.info(`Ctrl+V: ${files.length} file(s) from the clipboard`)
+      if (!saving) void openPaths(files)
+      return { kind: 'files' }
+    }
+    const text = await clipboard.readText()
+    return { kind: 'text', text, coords: parsePaste(text, settings.language) ?? (await articleCoords(text)) }
+  })
   ipcMain.handle(IPC.clipboardWrite, (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
   })
