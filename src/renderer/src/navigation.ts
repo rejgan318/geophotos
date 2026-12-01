@@ -7,9 +7,10 @@ export function isNavKey(key: string): key is NavKey {
 
 /**
  * Index to select after a key press; null when there are no photos or the key does nothing here.
- * `row` is how far ↑ ↓ go: 0 — they do nothing (the strip at the bottom), 1 — the strip on the
- * left, the number of columns — the grid. Nothing selected: → ↓ select the first photo, ← ↑ the
- * last. No wrap-around at the ends; ↓ from a row with nothing below goes to the last photo.
+ * `row` is how far ↑ ↓ go: 1 — one photo, as ← → (the strip, the photo view; tz.md, § 4.4.1),
+ * the number of columns — the grid; 0 — they do nothing. Nothing selected: → ↓ select the first photo, ← ↑ the
+ * last. No wrap-around: ↓ with no photo a row below goes to the last photo, ↑ with none a row
+ * above — to the first (the same both ways, also in one row; author's decision 2026-12-01).
  * `page` is how far PageUp / PageDown go: the photos one screen of the strip holds (in the grid,
  * the visible rows times the columns); beyond the ends — the first or the last photo.
  */
@@ -23,7 +24,7 @@ export function navigate(key: NavKey, current: number | null, count: number, row
       return current === null ? 0 : Math.min(current + 1, last)
     case 'ArrowUp':
       if (row <= 0) return null
-      return current === null ? last : current - row >= 0 ? current - row : current
+      return current === null ? last : Math.max(current - row, 0)
     case 'ArrowDown':
       if (row <= 0) return null
       return current === null ? 0 : Math.min(current + row, last)

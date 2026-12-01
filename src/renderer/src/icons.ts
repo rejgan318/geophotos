@@ -60,3 +60,31 @@ export const STAR_SVG =
 
 export const RING_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>'
+
+/** Pin with a white dot; the tip is at the bottom centre (viewBox 24×34). */
+/** A colour made darker (0–1 of its brightness kept): the outline and the dot of a pin. */
+export function darker(hex: string, keep = 0.62): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return hex
+  const n = parseInt(m[1]!, 16)
+  const c = (shift: number): string => Math.round(((n >> shift) & 255) * keep).toString(16).padStart(2, '0')
+  return `#${c(16)}${c(8)}${c(0)}`
+}
+
+/**
+ * A pin as in Google Maps (tz.md, § 4.8.1): the colour with a thin darker outline and a darker
+ * dot in its head.
+ */
+export function pinSvg(fill: string): string {
+  const dark = darker(fill)
+  return (
+    '<svg viewBox="0 0 24 34" width="100%" height="100%" aria-hidden="true">' +
+    `<path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.5c0 7.6 10.2 20.8 10.2 20.8s10.2-13.2 10.2-20.8C22.2 5.9 17.8 1.5 12 1.5z" fill="${fill}" stroke="${dark}" stroke-width="1.3"/>` +
+    `<circle cx="12" cy="11.5" r="3.9" fill="${dark}"/></svg>`
+  )
+}
+
+/** A favourite place on the map (tz.md, § 5.3): a yellow disc with a white star. */
+export const FAVORITE_SVG =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F9AB00" stroke="#fff" stroke-width="1.6"/>' +
+  '<path d="M12 5.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="#fff"/></svg>'

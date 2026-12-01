@@ -6,6 +6,23 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.47.0 — Concise help, clearer map gestures — 2026-12-01
+
+**Changed**
+- ↑ and ↓ now go to the previous and next photo also with the strip at the bottom and in the photo view, as ← and →; in the grid they still move by rows; with no row that way ↑ goes to the first photo and ↓ to the last (author's decision 2026-12-01).
+- Help (F1) is shorter: one line for the keys that choose a photo (arrows, Home, End, PgUp, PgDn), one for Ctrl+Z / Ctrl+Y and one for Ctrl+C / Ctrl+V; what is plain from Windows or seen on screen is gone (a click, a right click, F1, digits in the list of places). Corrected: dragging a marker moves only its photo, also out of an opened group; dropping onto a track works on the map and in the strip; a double click on the mark or a favorite place; Space on a track; F2 in the list of places.
+- A double click on the map only zooms in (Shift — out), also on a photo marker, the mark, a favorite place and a track line; it no longer gives the current photo coordinates — one gesture behaved in two ways (author's decision 2026-12-01). A double click on a group is one click: it zooms to its photos or fans them out.
+- Help groups the keys in the order of work, with a thin line between the groups; of the marks only the map ones are left, drawn as they look there and at their sizes to one another — the thumbnail badges and the status bar counters explain themselves in their tooltips.
+
+**Added**
+- Assign Selected Photos — the first item of the menu of the mark and of a favorite place: the selected photos get exactly its point, the mark goes. A right click on the empty map puts the mark and opens this menu, so photos are assigned without dragging (author's decision 2026-12-01).
+- Set Direction… in the photo's context menu: the sector follows the mouse, the point of what was shot is set where the button is released; Esc or a right click cancels. The same as Alt + drag, which is hard to find without Help (author's decision 2026-12-01).
+
+**Fixed**
+- Alt+F4 closes the program also while Help or About GeoPhotos is open.
+- The direction sector and Alt + drag work in the thumbnail mode too: the sector comes out from under the thumbnail's tail (author's decision 2026-12-01).
+- Help scrolls with ↑ ↓, PgUp, PgDn, Home, End and Space.
+
 ## 0.46.0 — Camera clock correction — 2026-11-29
 
 **Added**

@@ -237,6 +237,7 @@ export function buildMenu(
 const CONTEXT: Record<ContextItem, { label: string; accelerator?: string }> = {
   showOnMap: { label: 'menu.showOnMap', accelerator: 'C' },
   openGoogleMaps: { label: 'menu.openGoogleMaps' },
+  setDirection: { label: 'menu.setDirection' },
   copyCoords: { label: 'menu.copyCoords', accelerator: 'CmdOrCtrl+C' },
   pasteCoords: { label: 'menu.pasteCoords', accelerator: 'CmdOrCtrl+V' },
   clearCoords: { label: 'menu.clearCoords', accelerator: 'CmdOrCtrl+Delete' },
@@ -251,7 +252,7 @@ export function buildContextMenu(t: Translate, items: ContextItemState[], run: (
   items.forEach(({ item, enabled }, i) => {
     // Groups: the map items, the editing items, the file items.
     const prev = items[i - 1]?.item
-    const mapItem = (x: ContextItem | undefined): boolean => x === 'showOnMap' || x === 'openGoogleMaps'
+    const mapItem = (x: ContextItem | undefined): boolean => x === 'showOnMap' || x === 'openGoogleMaps' || x === 'setDirection'
     if (prev && (item === 'showInExplorer' || (mapItem(prev) && !mapItem(item)))) template.push({ type: 'separator' })
     const c = CONTEXT[item]
     template.push({
@@ -265,6 +266,7 @@ export function buildContextMenu(t: Translate, items: ContextItemState[], run: (
 }
 
 const PLACE_LABEL: Record<PlaceMenuItem, string> = {
+  assignSelected: 'menu.assignSelected',
   copyCoords: 'menu.copyCoords',
   openGoogleMaps: 'menu.openGoogleMaps',
   addFavorite: 'menu.addFavorite',
@@ -273,12 +275,16 @@ const PLACE_LABEL: Record<PlaceMenuItem, string> = {
   removeFavorite: 'menu.removeFavorite'
 }
 
-/** The menu of the mark or of a favourite place (tz.md, § 5.3): the map items, then the place ones. */
-export function buildPlaceMenu(t: Translate, kind: PlaceMenuKind, run: (item: PlaceMenuItem) => void): Menu {
+/**
+ * The menu of the mark or of a favourite place (tz.md, § 5.3): assigning the selected photos, the map
+ * items, then the place ones. `canAssign` — there are selected photos.
+ */
+export function buildPlaceMenu(t: Translate, kind: PlaceMenuKind, canAssign: boolean, run: (item: PlaceMenuItem) => void): Menu {
   const template: MenuItemConstructorOptions[] = []
   for (const item of placeMenuItems(kind)) {
-    if (item === 'addFavorite' || item === 'rename') template.push({ type: 'separator' })
-    template.push({ label: t(PLACE_LABEL[item]), click: () => run(item) })
+    if (item === 'copyCoords' || item === 'addFavorite' || item === 'rename') template.push({ type: 'separator' })
+    const enabled = item !== 'assignSelected' || canAssign
+    template.push({ label: t(PLACE_LABEL[item]), enabled, click: () => run(item) })
   }
   return Menu.buildFromTemplate(template)
 }

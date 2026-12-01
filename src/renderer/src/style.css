@@ -1071,9 +1071,21 @@ body.grid.grid-photo #strip {
   white-space: nowrap;
 }
 
+/* «Set Direction…» (tz.md, § 4.21): the map waits for the point of what was shot. */
+.leaflet-container.aiming,
+.leaflet-container.aiming .leaflet-interactive,
+.leaflet-container.aiming .leaflet-marker-icon {
+  cursor: crosshair;
+}
+
+/* A thin line between groups of keys. */
+.help-box tr.help-gap td {
+  border-top: 1px solid #3a3a3a;
+  padding-top: 5px;
+}
+
 .help-box td.help-action {
   white-space: normal;
-  color: var(--fg-dim);
 }
 
 .help-box kbd {
@@ -1088,21 +1100,34 @@ body.grid.grid-photo #strip {
   text-align: center;
 }
 
-.help-icon {
+/* A thing of the map as it looks there (help.ts), in a box of one size, so the texts stand in a column. */
+.help-sample {
   display: inline-flex;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
+  width: 30px;
+  height: 24px;
   align-items: center;
   justify-content: center;
+  vertical-align: middle;
 }
 
-.help-icon svg {
-  width: 11px;
-  height: 11px;
-  fill: var(--icon-color);
-  color: var(--icon-color);
+.help-pin,
+.help-favorite {
+  display: inline-block;
+}
+
+.help-favorite svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.help-track {
+  display: block;
+}
+
+/* The rings keep their own size and are scaled as the other samples. */
+.help-ring div {
+  transform: scale(var(--help-scale, 0.75));
 }
 
 .about-box {

@@ -1928,7 +1928,7 @@ async function windowAction(a: WindowAction): Promise<void> {
     }
     return
   }
-  if (a.type === 'placeMenu') return showPlaceMenu(a.kind, a.x, a.y, { lat: a.lat, lon: a.lon })
+  if (a.type === 'placeMenu') return showPlaceMenu(a.kind, a.x, a.y, { lat: a.lat, lon: a.lon }, a.canAssign)
   if (a.type === 'stripThumb') {
     stripThumb = validStripThumb(a.size)
     saveAppState()
@@ -1964,9 +1964,9 @@ function showContextMenu(x: number, y: number): void {
  * The menu of the mark or of a favourite place (tz.md, § 5.3): Google Maps is opened here, the
  * other items the window does.
  */
-function showPlaceMenu(kind: PlaceMenuKind, x: number, y: number, at: LatLon): void {
+function showPlaceMenu(kind: PlaceMenuKind, x: number, y: number, at: LatLon, canAssign: boolean): void {
   if (!win) return
-  const menu = buildPlaceMenu(t, kind, (item) => {
+  const menu = buildPlaceMenu(t, kind, canAssign, (item) => {
     if (item === 'openGoogleMaps') void openGoogleMaps(at)
     else win?.webContents.send(IPC.command, { type: 'placeCommand', item })
   })

@@ -730,19 +730,11 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       else void setCoords(ids, at)
     },
     onDragOverMap: (px) => tracks.markDropTarget(px && dragged ? dropTrack(dragged, px) : null),
-    // Double click on the map places the current photo if it has no coordinates yet (tz.md,
-    // § 4.4.2); the other selected photos do not change.
-    onMapDoubleClick: (at) => {
-      const p = sel.current === null ? undefined : folder?.photos[sel.current]
-      if (!p || p.coords || saving) return false
-      void setCoords([p.id], at)
-      return true
-    },
     dragged: () => dragged,
     onViewChanged: () => reportView(),
     // Only the current photo, alone, snaps to its place on a track (tz.md, § 3.9.7).
     snapPoint: (ids) => {
-      const alone = ids === null || (ids.length === 1 && ids[0] === sel.current)
+      const alone = ids.length === 1 && ids[0] === sel.current
       return alone ? tracks.hint : null
     },
     // The mark and the favourite places (tz.md, § 5.3): the search box keeps them.
@@ -831,9 +823,19 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     }
   })
   const summary = new TrackSummaryView(byId('map'), t, (p, color) => tracks.showProbe(p, color))
-  const places = addSearchBox(map, t, init.places, init.favorites)
+  // «Assign Selected Photos» in the place menu (tz.md, §§ 4.4.2, 5.3): tracks are not assigned.
+  const places = addSearchBox(map, t, init.places, init.favorites, {
+    can: () => !!folder && !saving && [...sel.ids].some((id) => !isTrackId(id)),
+    to: (at) => void setCoords([...sel.ids].filter((id) => !isTrackId(id)), at)
+  })
   const viewer = new PhotoView(byId('viewer'), t, (id) => void window.geophotos.openInPlayer(id))
-  const help = new HelpView(t)
+  // The samples of the map in the help have its colours (the first track colour for a track).
+  const help = new HelpView(t, {
+    marker: init.map.markers.color,
+    selected: init.map.markers.selectedColor,
+    track: init.tracks.colors[0] ?? '#2979FF',
+    pinSize: init.map.markers.size
+  })
   // The easter eggs (tz.md, § 9.3): found only on the working map, never while a photo is dragged.
   const eggs = new EggView(map.leaflet, init.eggs, t, init.map.thumbSize, mapMode === 'thumbs', {
     busy: () => dragged !== null,
@@ -890,6 +892,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       }
       // Help and About are on top: Esc closes them, other keys do nothing behind them.
       if (help.visible || about.visible) {
+        // Alt+F4 still closes the program.
+        if (e.altKey && e.key === 'F4') return
         if (e.key === 'Escape') {
           help.hide()
           about.hide()
@@ -899,6 +903,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
           about.hide()
           help.toggle()
         }
+        // The keys of a page scroll the help: the program behind does not get them.
+        if (help.visible) help.scrollByKey(e.key)
         e.preventDefault()
         e.stopPropagation()
         return
@@ -1053,9 +1059,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       // on PageUp / PageDown by itself.
       e.preventDefault()
       e.stopPropagation()
-      // How far ↑ ↓ go (tz.md, § 4.17): a row in the grid, one photo in the strip on the left;
-      // at the bottom and in the photo view of the grid (no strip on screen) they do nothing.
-      const row = grid ? (view === 'photo' ? 0 : strip.columns()) : stripPosition === 'left' ? 1 : 0
+      // How far ↑ ↓ go (tz.md, §§ 4.4.1, 4.17): a row in the grid, elsewhere one photo, as ← →.
+      const row = grid && view !== 'photo' ? strip.columns() : 1
       const next = navigateShown(e.key, sel.current, order, row, strip.pageSize())
       if (next === null) return
       // Shift: from the anchor to the new current one, as Shift+click (tz.md, § 4.4.1).
@@ -1089,6 +1094,14 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       if (folder) toggleView()
     } else if (cmd.type === 'showOnMap') {
       showOnMap()
+    } else if (cmd.type === 'setDirection') {
+      // From the grid or the photo view: the map first (tz.md, § 4.21).
+      const id = sel.current
+      if (id === null || saving || !folder?.photos[id]?.coords) return
+      if (grid) leaveGrid()
+      if (view === 'photo') toggleView()
+      note(t('aim.hint'))
+      map.startAim(id, () => note(''))
     } else if (cmd.type === 'toggleThumbnails') {
       toggleThumbnails()
     } else if (cmd.type === 'showPhotos') {

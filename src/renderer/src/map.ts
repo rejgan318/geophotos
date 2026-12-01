@@ -8,30 +8,7 @@ import { type LatLon, type Photo } from '@shared/photo'
 import { distance } from '@shared/track'
 import type { Place } from '@shared/search'
 import type { MarkerStyle } from '@shared/settings'
-import { FILE_SVG } from './icons'
-
-/** Pin with a white dot; the tip is at the bottom centre (viewBox 24×34). */
-/** A colour made darker (0–1 of its brightness kept): the outline and the dot of a pin. */
-function darker(hex: string, keep = 0.62): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!m) return hex
-  const n = parseInt(m[1]!, 16)
-  const c = (shift: number): string => Math.round(((n >> shift) & 255) * keep).toString(16).padStart(2, '0')
-  return `#${c(16)}${c(8)}${c(0)}`
-}
-
-/**
- * A pin as in Google Maps (tz.md, § 4.8.1): the colour with a thin darker outline and a darker
- * dot in its head.
- */
-function pinSvg(fill: string): string {
-  const dark = darker(fill)
-  return (
-    '<svg viewBox="0 0 24 34" width="100%" height="100%" aria-hidden="true">' +
-    `<path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.5c0 7.6 10.2 20.8 10.2 20.8s10.2-13.2 10.2-20.8C22.2 5.9 17.8 1.5 12 1.5z" fill="${fill}" stroke="${dark}" stroke-width="1.3"/>` +
-    `<circle cx="12" cy="11.5" r="3.9" fill="${dark}"/></svg>`
-  )
-}
+import { FAVORITE_SVG, FILE_SVG, pinSvg } from './icons'
 
 /** The selected pin differs only by color, not by size (tz.md, § 4.8.1). */
 function pinIcon(style: MarkerStyle, selected: boolean, scale = 1): L.DivIcon {
@@ -72,9 +49,7 @@ function placeIcon(color: string): L.DivIcon {
 /** A favourite place (tz.md, § 5.3): a yellow disc with a white star, unlike the photo pins. */
 const FAVORITE_ICON = L.divIcon({
   className: 'favorite-mark',
-  html:
-    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F9AB00" stroke="#fff" stroke-width="1.6"/>' +
-    '<path d="M12 5.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="#fff"/></svg>',
+  html: FAVORITE_SVG,
   iconSize: [22, 22],
   iconAnchor: [11, 11]
 })
@@ -97,6 +72,9 @@ const SNAP_PX = 24
 const MARK_Z = 60000
 const FAVORITE_Z = 50000
 
+/** Two clicks within this time (ms) are a double click. */
+const DOUBLE_CLICK_MS = 500
+
 /** Internal parts of Leaflet.markercluster used to find the group a marker is hidden in. */
 interface ClusterNode {
   _zoom: number
@@ -114,11 +92,6 @@ export interface MapHandlers {
   /** Photos dragged from the strip were dropped onto the map (§ 4.5); `px` — the drop point on the map. */
   /** `shift` — dropped with Shift: onto a track line it sets the camera's clock (tz.md, § 3.9.8). */
   onDropPhotos(ids: number[], at: LatLon, px: L.Point, shift: boolean): void
-  /**
-   * Double click on the map (not on a photo marker or group, § 4.4.2). True if it was used
-   * (the current photo got the point); otherwise the map zooms in as usual.
-   */
-  onMapDoubleClick(at: LatLon): boolean
   /** The photos being dragged from the strip right now, or null. */
   dragged(): number[] | null
   /** The map moved or zoomed, or another tile source was chosen (kept for the next run). */
@@ -127,9 +100,9 @@ export interface MapHandlers {
   onBoxSelect(ids: number[]): void
   /**
    * The point a drop snaps to (the place of the current photo on a track, § 3.9.7) for these
-   * dropped photos (null — a double click for the current photo); null — none.
+   * dropped photos; null — none.
    */
-  snapPoint(ids: number[] | null): LatLon | null
+  snapPoint(ids: number[]): LatLon | null
   /** Photos dragged over the map: the point under the mouse (container px); null — they left it. */
   onDragOverMap(px: L.Point | null): void
   /**
@@ -191,6 +164,10 @@ export class MapView {
   private shown: ReadonlySet<number> | null = null
   /** The track view (tz.md, § 3.9.6): the map is dimmed and still, without photo markers. */
   private still = false
+  /** When a group was last clicked (ms): the second click of a double click is not taken (§ 4.4.2). */
+  private groupClickAt = 0
+  /** The last click on a photo marker: its photo and when (ms), for a double click (§ 4.4.2). */
+  private markerClick = { id: -1, at: 0 }
   /** Where the camera of the current photo looked (tz.md, § 4.20): a sector from its point. */
   private beam: L.Polygon | null = null
   /** The beam's own drawing layer, with its gradient. */
@@ -220,20 +197,13 @@ export class MapView {
     this.selectedIcon = pinIcon(this.style, true)
     this.currentIcon = pinIcon(this.style, true, 1.25)
 
-    // Arrow keys belong to the strip (§ 4.4.1); +/- still zoom. Double click is handled below:
-    // it can give the current photo its coordinates instead of zooming (§ 4.4.2).
+    // Arrow keys belong to the strip (§ 4.4.1); +/- still zoom. A double click only zooms, also on
+    // the mark, a favourite place and a photo marker; it never changes coordinates (§ 4.4.2).
     this.map = L.map(el, { zoomControl: true, worldCopyJump: true, keyboardPanDelta: 0, doubleClickZoom: false })
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
-      if (this.still) return
-      const at = this.dropPoint(e.originalEvent)
-      if (this.h.onMapDoubleClick(at)) {
-        this.placedOnMark(at)
-        return
-      }
-      // The same as Leaflet's own double click zoom; Shift zooms out.
-      const z = this.map.getZoom()
-      const delta = this.map.options.zoomDelta ?? 1
-      this.map.setZoomAround(e.containerPoint, e.originalEvent.shiftKey ? z - delta : z + delta)
+      // The second click of a double click on a group: the first one has already zoomed to it.
+      if (Date.now() - this.groupClickAt < DOUBLE_CLICK_MS) return
+      this.zoomAround(e.latlng, e.originalEvent.shiftKey)
     })
 
     const layers: Record<string, L.TileLayer> = {}
@@ -289,6 +259,18 @@ export class MapView {
         })
       }
     })
+    // A double click on a group is one click (§ 4.4.2): its second click is not taken, otherwise it
+    // would zoom again or hit whatever came under the cursor. The library binds this on adding.
+    const group = this.cluster as unknown as { _zoomOrSpiderfy(e: { type: string }): void }
+    const zoomOrSpiderfy = group._zoomOrSpiderfy.bind(group)
+    group._zoomOrSpiderfy = (e) => {
+      if (e.type === 'clusterclick') {
+        const now = Date.now()
+        if (now - this.groupClickAt < DOUBLE_CLICK_MS) return
+        this.groupClickAt = now
+      }
+      zoomOrSpiderfy(e)
+    }
     this.map.addLayer(this.cluster)
 
     // Groups are re-created when the map moves or zooms: mark the selected ones again. The group
@@ -548,9 +530,16 @@ export class MapView {
       m.bindTooltip(() => (thumb ??= this.hoverThumb(p.id, m)), { direction: 'top', className: 'hover-thumb', opacity: 1 })
       m.on('dragstart', () => m.closeTooltip())
     }
-    m.on('click', (e: L.LeafletMouseEvent) =>
-      this.h.onMarkerClick(p.id, { ctrl: e.originalEvent.ctrlKey, shift: e.originalEvent.shiftKey })
-    )
+    // A double click zooms to the marker (§ 4.4.2). Counted by clicks on the same photo, not by the
+    // browser's dblclick: the first click selects the photo and its icon is replaced, so the second
+    // click lands on another element and the browser sees no double click.
+    m.on('click', (e: L.LeafletMouseEvent) => {
+      const now = Date.now()
+      const second = this.markerClick.id === p.id && now - this.markerClick.at < DOUBLE_CLICK_MS
+      this.markerClick = second ? { id: -1, at: 0 } : { id: p.id, at: now }
+      if (second) this.zoomAround(m.getLatLng(), e.originalEvent.shiftKey)
+      else this.h.onMarkerClick(p.id, { ctrl: e.originalEvent.ctrlKey, shift: e.originalEvent.shiftKey })
+    })
     m.on('contextmenu', (e: L.LeafletMouseEvent) => {
       e.originalEvent.preventDefault()
       this.h.onMarkerContextMenu(p.id, e.originalEvent.clientX, e.originalEvent.clientY)
@@ -698,9 +687,7 @@ export class MapView {
         e.preventDefault()
         e.stopPropagation()
         this.aimed = true
-        // Only from a photo's own marker, and only in marker mode (§ 4.21): not the empty map,
-        // not a group, not a thumbnail.
-        if (this.thumbs) return
+        // Only from a photo's own marker or thumbnail (§ 4.21): not the empty map, not a group.
         const target = e.target as Node
         let id: number | null = null
         for (const [pid, m] of this.markers) {
@@ -726,6 +713,87 @@ export class MapView {
       },
       true
     )
+  }
+
+  /** Ends «Set Direction…» if it is on (§ 4.21). */
+  private stopAim: (() => void) | null = null
+
+  /**
+   * «Set Direction…» of the photo's menu (tz.md, § 4.21): the sector from the photo follows the
+   * mouse with no button held; the point is set where the button goes up — a click, or a press,
+   * drag and release, as with Alt+drag. Esc or a right click — nothing is set. `done` — it ended.
+   */
+  startAim(id: number, done: () => void): void {
+    this.stopAim?.()
+    const coords = this.photos[id]?.coords
+    if (this.still || !coords) return done()
+    const container = this.map.getContainer()
+    const from = L.latLng(coords.lat, coords.lon)
+    const point = (e: MouseEvent): LatLon | null => {
+      const b = this.map.mouseEventToContainerPoint(e)
+      if (this.map.latLngToContainerPoint(from).distanceTo(b) < 6) return null
+      const ll = this.map.containerPointToLatLng(b)
+      return { lat: ll.lat, lon: ll.lng }
+    }
+    const onControl = (e: Event): boolean => !!(e.target as HTMLElement).closest('.leaflet-control')
+    const onMove = (e: MouseEvent): void => {
+      const d = point(e)
+      if (d === null) return
+      this.aim = d
+      this.showDirection()
+    }
+    // A press neither pans the map nor takes a marker; the click after the release goes nowhere.
+    const onDown = (e: MouseEvent): void => {
+      if (e.button !== 0 || onControl(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const onClick = (e: MouseEvent): void => {
+      if (onControl(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const onUp = (e: MouseEvent): void => {
+      if (e.button !== 0 || onControl(e)) return
+      const d = point(e)
+      if (d === null) return
+      finish()
+      const ll = L.latLng(d.lat, d.lon).wrap()
+      this.h.onTarget(null, { lat: ll.lat, lon: ll.lng })
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      finish()
+    }
+    const onMenu = (e: MouseEvent): void => {
+      e.preventDefault()
+      e.stopPropagation()
+      finish()
+    }
+    const finish = (): void => {
+      document.removeEventListener('mousemove', onMove)
+      container.removeEventListener('mousedown', onDown, true)
+      container.removeEventListener('mouseup', onUp, true)
+      container.removeEventListener('contextmenu', onMenu, true)
+      window.removeEventListener('keydown', onKey, true)
+      // The click of the release comes after it: taken away a moment later.
+      window.setTimeout(() => container.removeEventListener('click', onClick, true))
+      container.classList.remove('aiming')
+      this.aim = null
+      this.showDirection()
+      this.stopAim = null
+      done()
+    }
+    document.addEventListener('mousemove', onMove)
+    container.addEventListener('mousedown', onDown, true)
+    container.addEventListener('mouseup', onUp, true)
+    container.addEventListener('click', onClick, true)
+    container.addEventListener('contextmenu', onMenu, true)
+    window.addEventListener('keydown', onKey, true)
+    container.classList.add('aiming')
+    this.stopAim = finish
   }
 
   /** Alt went up: true if it was used for Alt+drag, so its release must not open the menu bar (§ 4.21). */
@@ -763,9 +831,9 @@ export class MapView {
   /**
    * The point under the mouse; next to the found place mark — the mark itself (§ 5.3); next to the
    * mark of the current photo's place on a track — that place, when it is the photo dropped
-   * (§ 3.9.7). `ids` — the photos dropped; null — a double click for the current photo.
+   * (§ 3.9.7). `ids` — the photos dropped.
    */
-  private dropPoint(e: MouseEvent, ids: number[] | null = null): LatLon {
+  private dropPoint(e: MouseEvent, ids: number[]): LatLon {
     const pt = this.map.mouseEventToContainerPoint(e)
     const near = (at: LatLon | null): boolean => !!at && this.map.latLngToContainerPoint([at.lat, at.lon]).distanceTo(pt) <= SNAP_PX
     const hint = this.h.snapPoint(ids)
@@ -799,6 +867,8 @@ export class MapView {
   setSelection(ids: ReadonlySet<number>, current: number | null, pan = true): void {
     const before = this.selected
     const moved = current !== this.current
+    // Another photo became current: «Set Direction…» was for the one before (§ 4.21).
+    if (moved) this.stopAim?.()
     const previous = this.current
     this.selected = new Set(ids)
     this.current = current
@@ -887,7 +957,8 @@ export class MapView {
       const a = this.map.latLngToContainerPoint([coords!.lat, coords!.lon])
       return a.distanceTo(this.map.latLngToContainerPoint([end!.lat, end!.lon])) >= MIN_BEAM_PX
     }
-    const show = !this.thumbs && coords !== null && end !== null && (aiming || visible())
+    // With thumbnails too: the sector comes out from under the thumbnail's tail (§ 4.20, since 0.47.0).
+    const show = coords !== null && end !== null && (aiming || visible())
     if (!show) {
       this.beam?.remove()
       this.beam = null
@@ -1006,12 +1077,7 @@ export class MapView {
     const ll = L.latLng(place.lat, place.lon)
     if (!this.place) {
       const mark = L.marker(ll, { icon: placeIcon(this.style.color), keyboard: false, zIndexOffset: MARK_Z, draggable: true })
-      // A double click on the mark itself gives the current photo exactly its point (§ 4.4.2).
-      mark.on('dblclick', () => {
-        if (!this.markPlace) return
-        const at = { lat: this.markPlace.lat, lon: this.markPlace.lon }
-        if (this.h.onMapDoubleClick(at)) this.placedOnMark(at)
-      })
+      mark.on('dblclick', (e: L.LeafletMouseEvent) => this.zoomAround(mark.getLatLng(), e.originalEvent.shiftKey))
       mark.on('dragstart', () => mark.closeTooltip())
       mark.on('dragend', () => {
         const to = mark.getLatLng().wrap()
@@ -1064,6 +1130,14 @@ export class MapView {
     this.map.getContainer().focus({ preventScroll: true })
   }
 
+  /** A double click (§ 4.4.2): one step closer around this point, as Leaflet's own; Shift — farther. */
+  private zoomAround(at: L.LatLng, out: boolean): void {
+    if (this.still) return
+    const z = this.map.getZoom()
+    const delta = this.map.options.zoomDelta ?? 1
+    this.map.setZoomAround(at, out ? z - delta : z + delta)
+  }
+
   /** Ctrl + arrows (tz.md, § 4.4.1): the map moves by a quarter of its size. */
   panStep(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
     const size = this.map.getSize()
@@ -1083,7 +1157,7 @@ export class MapView {
         const to = m.getLatLng().wrap()
         this.h.onFavoriteMoved(i, { lat: to.lat, lon: to.lng })
       })
-      m.on('dblclick', () => this.h.onMapDoubleClick({ lat: p.lat, lon: p.lon }))
+      m.on('dblclick', (e: L.LeafletMouseEvent) => this.zoomAround(m.getLatLng(), e.originalEvent.shiftKey))
       m.on('contextmenu', (e: L.LeafletMouseEvent) => {
         e.originalEvent.preventDefault()
         if (this.still) return

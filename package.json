@@ -1,7 +1,7 @@
 {
   "name": "geophotos",
   "productName": "GeoPhotos",
-  "version": "0.46.0",
+  "version": "0.47.0",
   "private": true,
   "description": "Manual geotagging of photos on a map",
   "license": "MIT",

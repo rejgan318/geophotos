@@ -83,10 +83,10 @@ describe('favourite places (tz.md, § 5.3)', () => {
       favorites: [{ name: 'B', lat: 1, lon: 1 }, { name: 'A', lat: 2, lon: 2 }]
     })
     expect(validWindowAction({ type: 'setFavorites', favorites: 'x' })).toBeNull()
-    expect(validWindowAction({ type: 'placeMenu', kind: 'mark', x: 1, y: 2, lat: 3, lon: 4 })).toEqual({ type: 'placeMenu', kind: 'mark', x: 1, y: 2, lat: 3, lon: 4 })
+    expect(validWindowAction({ type: 'placeMenu', kind: 'mark', x: 1, y: 2, lat: 3, lon: 4, canAssign: true })).toEqual({ type: 'placeMenu', kind: 'mark', x: 1, y: 2, lat: 3, lon: 4, canAssign: true })
     expect(validWindowAction({ type: 'placeMenu', kind: 'photo', x: 1, y: 2, lat: 3, lon: 4 })).toBeNull()
     expect(validWindowAction({ type: 'placeMenu', kind: 'mark', x: 1, y: 2, lat: 95, lon: 4 })).toBeNull()
-    expect(placeMenuItems('mark')).toEqual(['copyCoords', 'openGoogleMaps', 'addFavorite', 'removeMark'])
-    expect(placeMenuItems('favorite')).toEqual(['copyCoords', 'openGoogleMaps', 'rename', 'removeFavorite'])
+    expect(placeMenuItems('mark')).toEqual(['assignSelected', 'copyCoords', 'openGoogleMaps', 'addFavorite', 'removeMark'])
+    expect(placeMenuItems('favorite')).toEqual(['assignSelected', 'copyCoords', 'openGoogleMaps', 'rename', 'removeFavorite'])
   })
 })

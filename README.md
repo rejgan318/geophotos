@@ -59,7 +59,7 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - **Undo:** Ctrl+Z undoes the last change of coordinates, Ctrl+Y redoes it — until you save.
 - **Right click** on a photo (in the strip or on the map) opens its menu: coordinates, *Open in Google Maps* (for Street View and the satellite), *Show in Explorer*, *Open in Another Program*.
 - **Ways to set coordinates:**
-  - drag thumbnails from the strip onto the map, or double-click the map for the current photo;
+  - drag thumbnails from the strip onto the map, or right-click the map and choose Assign Selected Photos;
   - drag a photo onto another one in the strip (both ways: the one without coordinates gets them);
   - drag a marker on the map;
   - Ctrl+V coordinates copied from Google Maps and the like, or Ctrl+C / Ctrl+V between photos (with the address and altitude);

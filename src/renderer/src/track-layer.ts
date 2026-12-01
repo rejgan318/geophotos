@@ -121,7 +121,6 @@ export class TrackLayer {
         L.DomEvent.stopPropagation(e)
         this.h.onClick(id)
       })
-      line.on('dblclick', (e: L.LeafletMouseEvent) => L.DomEvent.stopPropagation(e))
       s.casings.push(casing.addTo(this.map))
       s.lines.push(line.addTo(this.map))
     }

@@ -8,7 +8,7 @@ describe('context menu of a photo (tz.md, 0.34.0)', () => {
   it('a photo with coordinates, selected alone: everything is available', () => {
     const p = { coords }
     expect(on(contextItems(p, [p], false))).toEqual([
-      'showOnMap', 'openGoogleMaps', 'copyCoords', 'pasteCoords', 'clearCoords', 'removeFromStrip', 'showInExplorer', 'openDefault'
+      'showOnMap', 'openGoogleMaps', 'setDirection', 'copyCoords', 'pasteCoords', 'clearCoords', 'removeFromStrip', 'showInExplorer', 'openDefault'
     ])
   })
 

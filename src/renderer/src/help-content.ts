@@ -1,14 +1,15 @@
-import { ADDRESS_SVG, ALTITUDE_SVG, PENCIL_SVG, PHOTO_SVG, PIN_OFF_SVG, PIN_SVG, RING_SVG, STAR_SVG, TRACK_SVG } from './icons'
-
 /**
  * Help → Keyboard Shortcuts (F1): keys, mouse actions and marks of the program.
  * The list is data here and its texts are `help.*` keys of the language files, so adding a
  * key to the program means adding a line here; a missing translation shows English.
  */
 export type Row =
-  | { keys: string[]; text: string }
+  | { keys: string[]; text: string; gap?: boolean }
   | { action: string; text: string }
-  | { icon: string; color: string; text: string }
+  /** A thing on the map drawn as it looks there (help.ts). */
+  | { sample: Sample; text: string }
+
+export type Sample = 'pin' | 'pinSelected' | 'track' | 'hint' | 'mark' | 'favorite'
 
 export interface Section {
   title: string
@@ -20,71 +21,59 @@ export const SECTIONS: Section[] = [
   {
     title: 'help.keyboard',
     rows: [
-      { keys: ['←', '→'], text: 'help.prevNext' },
-      { keys: ['↑', '↓'], text: 'help.upDown' },
-      { keys: ['Home', 'End'], text: 'help.firstLast' },
-      { keys: ['Shift+←', 'Shift+→'], text: 'help.shiftArrows' },
-      { keys: ['Ctrl+←', 'Ctrl+↑'], text: 'help.panMap' },
-      { keys: ['help.key.plus', '−'], text: 'help.zoomMap' },
-      { keys: ['PgUp', 'PgDn'], text: 'help.page' },
-      { keys: ['help.key.space'], text: 'help.photoView' },
-      { keys: ['C'], text: 'help.showOnMap' },
-      { keys: ['T'], text: 'help.thumbnails' },
-      { keys: ['F'], text: 'help.filter' },
-      { keys: ['G'], text: 'help.grid' },
-      { keys: ['Ctrl+help.key.wheel', 'Ctrl+±'], text: 'help.gridZoom' },
-      { keys: ['Ctrl+A'], text: 'help.selectAll' },
-      { keys: ['Ctrl+Z'], text: 'help.undo' },
-      { keys: ['Ctrl+Y'], text: 'help.redo' },
-      { keys: ['Ctrl+C'], text: 'help.copy' },
-      { keys: ['Ctrl+V'], text: 'help.paste' },
-      { keys: ['Del'], text: 'help.delete' },
-      { keys: ['Ctrl+Del'], text: 'help.clearCoords' },
-      { keys: ['Ctrl+S'], text: 'help.save' },
+      // In the order of work, in groups (a gap before each): the strip, choosing, the view,
+      // the map, placing and saving.
       { keys: ['Ctrl+O'], text: 'help.open' },
       { keys: ['Ctrl+Shift+O'], text: 'help.addFiles' },
-      { keys: ['F1'], text: 'help.help' },
+      { keys: ['Del'], text: 'help.delete' },
+      // Alternatives in one frame, by spaces, so that the row is as short as the others.
+      { keys: ['← → ↑ ↓', 'Home End PgUp PgDn'], text: 'help.select', gap: true },
+      { keys: ['Shift+…', 'Ctrl+A'], text: 'help.selectMany' },
+      { keys: ['help.key.space'], text: 'help.photoView', gap: true },
+      { keys: ['G'], text: 'help.grid' },
+      { keys: ['Ctrl+help.key.wheel', 'Ctrl+±', 'Ctrl+0'], text: 'help.gridZoom' },
+      { keys: ['T'], text: 'help.thumbnails' },
+      { keys: ['F'], text: 'help.filter' },
+      { keys: ['C'], text: 'help.showOnMap', gap: true },
+      { keys: ['Ctrl+← → ↑ ↓'], text: 'help.panMap' },
+      { keys: ['help.key.plus', '−'], text: 'help.zoomMap' },
       { keys: ['Ctrl+F'], text: 'help.findPlace' },
-      { keys: ['1…5'], text: 'help.recentKey' },
       { keys: ['Ctrl+1…9'], text: 'help.favoriteKey' },
-      { keys: ['Alt+←', 'Alt+→'], text: 'help.backForward' }
+      { keys: ['Alt+←', 'Alt+→'], text: 'help.backForward' },
+      { keys: ['Ctrl+C', 'Ctrl+V'], text: 'help.copyPaste', gap: true },
+      { keys: ['Ctrl+Del'], text: 'help.clearCoords' },
+      { keys: ['Ctrl+Z', 'Ctrl+Y'], text: 'help.undo' },
+      { keys: ['Ctrl+S'], text: 'help.save' }
     ]
   },
   {
+    // Mouse actions are plain text (no key frames): first the strip, then the map, then Explorer.
     title: 'help.mouse',
     rows: [
-      { keys: ['help.key.click'], text: 'help.click' },
-      { keys: ['Ctrl+help.key.click'], text: 'help.ctrlClick' },
-      { keys: ['Shift+help.key.click'], text: 'help.shiftClick' },
-      { keys: ['help.key.doubleClick'], text: 'help.doubleClick' },
-      { keys: ['help.key.rightClick'], text: 'help.contextMenu' },
-      { action: 'help.action.doubleClickMap', text: 'help.doubleClickMap' },
+      { action: 'help.action.doubleClick', text: 'help.doubleClick' },
       { action: 'help.action.dragToMap', text: 'help.dragToMap' },
       { action: 'help.action.dragToPhoto', text: 'help.dragToPhoto' },
       { action: 'help.action.dropOnTrack', text: 'help.dropOnTrack' },
       { action: 'help.action.shiftDropOnTrack', text: 'help.shiftDropOnTrack' },
       { action: 'help.action.dragMarker', text: 'help.dragMarker' },
-      { keys: ['Ctrl+help.key.drag'], text: 'help.boxSelect' },
-      { keys: ['Alt+help.key.drag'], text: 'help.direction' },
+      { action: 'help.action.boxSelect', text: 'help.boxSelect' },
+      { action: 'help.action.direction', text: 'help.direction' },
       { action: 'help.action.rightClickMap', text: 'help.rightClickMap' },
-      { action: 'help.action.dropOnMark', text: 'help.dropOnMark' },
       { action: 'help.action.dropFromExplorer', text: 'help.dropFromExplorer' }
     ]
   },
   {
-    title: 'help.marks',
+    // Only the map: the badges of a thumbnail and the counters of the status bar explain
+    // themselves in their tooltips (author's decision 2026-12-01).
+    title: 'help.marksMap',
     rows: [
-      { icon: PIN_SVG, color: 'var(--badge)', text: 'help.markCoords' },
-      { icon: PIN_SVG, color: 'var(--marker-selected)', text: 'help.markSelected' },
-      { icon: PENCIL_SVG, color: 'var(--modified)', text: 'help.markModified' },
-      { icon: ADDRESS_SVG, color: 'var(--badge)', text: 'help.markAddress' },
-      { icon: ALTITUDE_SVG, color: 'var(--badge)', text: 'help.markAltitude' },
-      { icon: PHOTO_SVG, color: 'var(--selected)', text: 'help.markFilters' },
-      { icon: PIN_OFF_SVG, color: 'var(--no-coords)', text: 'help.markNoCoords' },
-      { icon: TRACK_SVG, color: 'var(--selected)', text: 'help.markTrack' },
-      { icon: RING_SVG, color: 'var(--marker-selected)', text: 'help.markTrackHint' },
-      { icon: RING_SVG, color: '#ea4335', text: 'help.markPlace' },
-      { icon: STAR_SVG, color: '#f9ab00', text: 'help.markFavorite' }
+      // Each drawn as it looks on the map, all at one scale (help.ts).
+      { sample: 'pin', text: 'help.markPhoto' },
+      { sample: 'pinSelected', text: 'help.markSelected' },
+      { sample: 'track', text: 'help.markTrack' },
+      { sample: 'hint', text: 'help.markTrackHint' },
+      { sample: 'mark', text: 'help.markPlace' },
+      { sample: 'favorite', text: 'help.markFavorite' }
     ]
   }
 ]

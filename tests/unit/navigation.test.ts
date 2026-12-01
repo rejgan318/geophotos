@@ -51,8 +51,11 @@ describe('↑ ↓ in the strip on the left and in the grid (tz.md, § 4.17)', ()
     expect(navigate('ArrowRight', 3, 10, 4)).toBe(4)
   })
 
-  it('the grid: no row above — stays; nothing below — the last photo', () => {
-    expect(navigate('ArrowUp', 2, 10, 4)).toBe(2)
+  it('the grid: nothing above — the first photo; nothing below — the last photo', () => {
+    expect(navigate('ArrowUp', 2, 10, 4)).toBe(0)
+    // One row: ↑ and ↓ go to its ends.
+    expect(navigate('ArrowUp', 1, 3, 4)).toBe(0)
+    expect(navigate('ArrowDown', 1, 3, 4)).toBe(2)
     expect(navigate('ArrowDown', 6, 10, 4)).toBe(9)
     expect(navigate('ArrowDown', 9, 10, 4)).toBe(9)
   })

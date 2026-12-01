@@ -26,13 +26,21 @@ export interface PlacesBox {
 
 type Row = { place: Place; kind: 'result' | 'recent' | 'favorite' }
 
+/** «Assign Selected Photos» of the place menu (tz.md, §§ 4.4.2, 5.3): what the window does. */
+export interface Assign {
+  /** There are selected photos to assign. */
+  can(): boolean
+  /** The selected photos get exactly this point. */
+  to(at: LatLon): void
+}
+
 /**
  * Place search box on the map (tz.md, § 5.3): the query goes on Enter only (Nominatim rules),
  * results are listed; choosing one moves the map there and puts the mark, and the field is empty
  * again. An empty field shows the places gone to lately and, under a line, the favourite places.
  * Photo coordinates are not changed by the search itself.
  */
-export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], favoritesInit: Place[]): PlacesBox {
+export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], favoritesInit: Place[], assign: Assign): PlacesBox {
   let recent = [...recentInit]
   let favorites = [...favoritesInit]
   const box = L.DomUtil.create('div', 'search-box leaflet-bar')
@@ -338,12 +346,16 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
     },
     menu(kind, x, y, at, index): void {
       target = { kind, index, at }
-      window.geophotos.action({ type: 'placeMenu', kind, x, y, lat: at.lat, lon: at.lon })
+      window.geophotos.action({ type: 'placeMenu', kind, x, y, lat: at.lat, lon: at.lon, canAssign: assign.can() })
     },
     command(item): void {
       const tg = target
       if (!tg) return
-      if (item === 'copyCoords') void window.geophotos.writeClipboard(clipboardText(tg.at))
+      // The mark has done its work: it goes, the photos stand there now (§ 5.3).
+      if (item === 'assignSelected') {
+        assign.to(tg.at)
+        if (tg.kind === 'mark') map.clearPlace()
+      } else if (item === 'copyCoords') void window.geophotos.writeClipboard(clipboardText(tg.at))
       else if (item === 'addFavorite') void markToFavorite()
       else if (item === 'removeMark') map.clearPlace()
       else if (item === 'rename') map.editFavoriteName(tg.index, (text) => renameFavorite(tg.index, text))

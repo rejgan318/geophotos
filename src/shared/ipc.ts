@@ -302,8 +302,8 @@ export type WindowAction =
   | { type: 'forgetPlace'; place: Place }
   /** The favourite places changed in the window (§ 5.3): kept, and one Undo step (§ 6.6). */
   | { type: 'setFavorites'; favorites: Place[] }
-  /** The menu of the mark or of a favourite place at this point of the window (§ 5.3). */
-  | { type: 'placeMenu'; kind: PlaceMenuKind; x: number; y: number; lat: number; lon: number }
+  /** The menu of the mark or of a favourite place at this point of the window (§ 5.3); `canAssign` — there are selected photos to assign to it. */
+  | { type: 'placeMenu'; kind: PlaceMenuKind; x: number; y: number; lat: number; lon: number; canAssign: boolean }
   /** Ctrl+Z, Ctrl+Y (tz.md, § 6.6). */
   | { type: 'undo' }
   | { type: 'redo' }
@@ -337,7 +337,7 @@ export function validWindowAction(v: unknown): WindowAction | null {
       return Array.isArray(r['favorites']) ? { type: 'setFavorites', favorites: validFavorites(r['favorites']) } : null
     case 'placeMenu':
       return (r['kind'] === 'mark' || r['kind'] === 'favorite') && num(r['x']) && num(r['y']) && num(r['lat']) && num(r['lon']) && Math.abs(r['lat']) <= 90
-        ? { type: 'placeMenu', kind: r['kind'], x: r['x'], y: r['y'], lat: r['lat'], lon: r['lon'] }
+        ? { type: 'placeMenu', kind: r['kind'], x: r['x'], y: r['y'], lat: r['lat'], lon: r['lon'], canAssign: r['canAssign'] === true }
         : null
     case 'gridThumb':
       return num(r['size']) ? { type: 'gridThumb', size: r['size'] } : null
@@ -359,6 +359,8 @@ export type WindowCommand =
   /** View → Filter: … (tz.md, § 4.9): the next filter, as F does. */
   | { type: 'nextFilter' }
   | { type: 'copyCoords' }
+  /** «Set Direction…» of the photo's menu (tz.md, § 4.21): the window waits for the point. */
+  | { type: 'setDirection' }
   | { type: 'pasteCoords' }
   | { type: 'clearCoords' }
   | { type: 'removeFromStrip' }
@@ -375,11 +377,13 @@ export type WindowCommand =
 /** Whose menu (tz.md, § 5.3): the mark on the map or a favourite place. */
 export type PlaceMenuKind = 'mark' | 'favorite'
 
-export type PlaceMenuItem = 'copyCoords' | 'openGoogleMaps' | 'addFavorite' | 'removeMark' | 'rename' | 'removeFavorite'
+export type PlaceMenuItem = 'assignSelected' | 'copyCoords' | 'openGoogleMaps' | 'addFavorite' | 'removeMark' | 'rename' | 'removeFavorite'
 
-/** The items of the menu (§ 5.3). */
+/** The items of the menu (§ 5.3); the first assigns the selected photos to the place (§ 4.4.2). */
 export function placeMenuItems(kind: PlaceMenuKind): PlaceMenuItem[] {
-  return kind === 'mark' ? ['copyCoords', 'openGoogleMaps', 'addFavorite', 'removeMark'] : ['copyCoords', 'openGoogleMaps', 'rename', 'removeFavorite']
+  return kind === 'mark'
+    ? ['assignSelected', 'copyCoords', 'openGoogleMaps', 'addFavorite', 'removeMark']
+    : ['assignSelected', 'copyCoords', 'openGoogleMaps', 'rename', 'removeFavorite']
 }
 
 /** Help → About (tz.md, § 4.9). */
