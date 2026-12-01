@@ -12,6 +12,8 @@ Lightroom can do this too, and as a photo manager it is excellent. But it is pai
 
 In short: you open a folder of photos from a trip, drag thumbnails onto the map and save. The coordinates are written into the files themselves, or into XMP sidecars next to RAW files.
 
+Questions and answers — how-tos and the things that are not in the menus: [FAQ](FAQ.md).
+
 ## Installation
 
 Two ways, both on the page of the [latest release](https://github.com/rejgan318/geophotos/releases/latest) (Assets at the bottom of the page): the installer, which also keeps GeoPhotos up to date, or a zip to unpack.

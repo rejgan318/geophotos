@@ -406,7 +406,7 @@ export interface AboutInfo {
 }
 
 /** What a link in About opens; main knows the paths, the window only names the target. */
-export type AboutTarget = 'license' | 'notices'
+export type AboutTarget = 'license' | 'notices' | 'faq'
 
 /** Saving (tz.md, § 6.8): n of N while it goes, then the result. */
 export type SaveState =

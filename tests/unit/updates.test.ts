@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNewer, latestVersion, releasePageUrl } from '@shared/updates'
+import { faqUrl, isNewer, latestVersion, releasePageUrl } from '@shared/updates'
 
 describe('checking for updates (tz.md, § 2.5)', () => {
   it('reads the version of latest.yml', () => {
@@ -34,5 +34,14 @@ describe('checking for updates (tz.md, § 2.5)', () => {
 
   it('links the release page of a version', () => {
     expect(releasePageUrl('0.30.0')).toBe('https://github.com/rejgan318/geophotos/releases/tag/v0.30.0')
+  })
+})
+
+describe('the FAQ from the help (tz.md, § 4.15)', () => {
+  it('in the language of the program; another language — English', () => {
+    expect(faqUrl('ru')).toBe('https://github.com/rejgan318/geophotos/blob/main/FAQ.ru.md')
+    expect(faqUrl('uk')).toBe('https://github.com/rejgan318/geophotos/blob/main/FAQ.uk.md')
+    expect(faqUrl('en')).toBe('https://github.com/rejgan318/geophotos/blob/main/FAQ.md')
+    expect(faqUrl('de')).toBe('https://github.com/rejgan318/geophotos/blob/main/FAQ.md')
   })
 })

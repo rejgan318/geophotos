@@ -6,6 +6,11 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.50.0 — FAQ in the repository, a link from the help — 2026-12-02
+
+**Added**
+- FAQ in the repository, in English, Russian and Ukrainian (`FAQ.md`, `FAQ.ru.md`, `FAQ.uk.md`); a link to it from README and from the bottom of the help (F1) — Questions and answers opens it in the browser in the language of the program.
+
 ## 0.49.0 — Address and altitude on command — 2026-12-02
 
 **Added**

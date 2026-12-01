@@ -1139,12 +1139,19 @@ body.grid.grid-photo #strip {
   word-break: break-all;
 }
 
-.about-box a {
+.about-box a,
+.help-box a {
   color: #8ab4f8;
 }
 
-.about-box a:hover {
+.about-box a:hover,
+.help-box a:hover {
   color: #aecbfa;
+}
+
+/* The links at the bottom of the help (tz.md, § 4.15). */
+.help-links {
+  margin: 16px 0 0;
 }
 
 /* Tracks (tz.md, § 3.9). In the strip: the badge in the place of the video one. */

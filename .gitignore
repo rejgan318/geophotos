@@ -11,5 +11,3 @@ logs/
 # Personal Claude Code settings
 .claude/settings.local.json
 
-# FAQ draft: not in the repository until it settles
-FAQ*.md

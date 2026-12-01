@@ -111,6 +111,19 @@ export class HelpView {
       box.append(h, table)
     }
 
+    // The FAQ on GitHub, in the browser (tz.md, § 4.15, 0.50.0).
+    const more = document.createElement('p')
+    more.className = 'help-links'
+    const faq = document.createElement('a')
+    faq.href = '#'
+    faq.textContent = t('help.faq')
+    faq.addEventListener('click', (e) => {
+      e.preventDefault()
+      void window.geophotos.openAboutTarget('faq')
+    })
+    more.append(faq)
+    box.append(more)
+
     this.el.append(box)
     // A click outside the box closes the help.
     this.el.addEventListener('click', (e) => {

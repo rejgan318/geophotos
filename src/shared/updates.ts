@@ -13,6 +13,15 @@ export function releasePageUrl(version: string): string {
   return `https://github.com/${REPO}/releases/tag/v${version}`
 }
 
+/**
+ * The FAQ on GitHub in the language of the program (tz.md, § 4.15, 0.50.0): `main` holds the FAQ of
+ * the released version; another language — the English one.
+ */
+export function faqUrl(language: string): string {
+  const file = language === 'ru' ? 'FAQ.ru.md' : language === 'uk' ? 'FAQ.uk.md' : 'FAQ.md'
+  return `https://github.com/${REPO}/blob/main/${file}`
+}
+
 /** The `version:` line of a `latest.yml`; null if there is none or it is not X.Y.Z. */
 export function latestVersion(yml: string): string | null {
   const m = /^version:\s*['"]?(\d+\.\d+\.\d+)['"]?\s*$/m.exec(yml)
