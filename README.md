@@ -66,7 +66,7 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
   - Ctrl+Del removes coordinates, address and altitude.
 - **Selection:** click, Ctrl+click, Shift+click, Ctrl+A; Ctrl+drag on the map selects the photos in a rectangle. Arrow keys move through the photos. Dragging the marker of one of several selected photos moves them all to that point.
 - **Filters:** all photos, with coordinates, without coordinates, modified — as buttons in the status bar; F (or *View → Filter*) switches to the next one.
-- **Address and altitude** (*Tools → Get Address / Get Altitude*): the address from Nominatim (OpenStreetMap) in the interface language, the altitude from the Open-Meteo Elevation API, for every photo of the folder that has coordinates. Points the service did not answer are asked again in the background.
+- **Address and altitude** (right click on a selected photo → *Get Address* / *Get Altitude*): the address from Nominatim (OpenStreetMap) in the interface language, the altitude from the Open-Meteo Elevation API, for the selected photos with coordinates; when all of them have it, the item becomes *Delete Address* / *Delete Altitude* (to get a fresh one, delete and get it again). A photo that gets new coordinates gets a new address and altitude by itself. Points the service did not answer are asked again in the background.
 - **Photo view (Space):** a large preview in place of the map, with the camera or phone model.
 - **Save:** *Save* writes all modified photos, *Save Selected* only the selected ones. Progress is shown, and a list of files that could not be written appears at the end. You are warned about unsaved changes.
 - **Log:** every write is logged with its old and new coordinates, so they can be restored by hand.

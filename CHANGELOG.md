@@ -6,6 +6,14 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.49.0 — Address and altitude on command — 2026-12-02
+
+**Added**
+- Esc cancels saving while it waits for addresses and altitudes (Wait and Save): nothing is written, the changes stay unsaved, the addresses and altitudes keep coming. Before, the wait could not be stopped.
+
+**Decisions**
+- Addresses and altitudes come on command, not by the switches of the Tools menu: Get Address and Get Altitude in the context menu of a photo, for the selected photos; photos that have them already are skipped; a photo with an address or altitude that gets new coordinates gets new ones by itself. When all the selected photos have it, the item becomes Delete Address / Delete Altitude (undone by Ctrl+Z): to refresh an address, delete it and get it again. The switches acted on every photo of the folder and went on into the next opened folders (author's decision 2026-12-01).
+
 ## 0.48.0 — Smart paste of coordinates, files by Ctrl+V — 2026-12-01
 
 **Added**

@@ -10,7 +10,7 @@ import { isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
 import { cameraKey, takesClock, withClock, type Clocks } from '@shared/clock'
-import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified } from '@shared/edits'
+import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified, refetchAfterMove } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
 import { pointKey, pointsWithoutAddress } from '@shared/geocode'
@@ -44,7 +44,7 @@ import {
 } from '@shared/ipc'
 import { parsePaste, wikipediaCoords, wikipediaRequest } from '@shared/smart-paste'
 import { addressText, formatCoords, type FileMeta, type LatLon, type Photo } from '@shared/photo'
-import { contextItems, GRID_THUMB, validGridThumb, validStripThumb } from '@shared/context-menu'
+import { contextItems, hasData, GRID_THUMB, validGridThumb, validStripThumb } from '@shared/context-menu'
 import { UndoHistory, type UndoKind } from '@shared/undo'
 import { addRecentPlace, addressName, removeRecentPlace, type Place } from '@shared/search'
 import { addRecent, idsByPath, removeRecent, samePath } from '@shared/recent'
@@ -71,7 +71,7 @@ import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID } from './menu'
 import { savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
 import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
-import { readState, writeState, type AppState, type ToolsState, type Session } from './state'
+import { readState, writeState, type AppState, type Session } from './state'
 import { runBatch, type BatchOptions } from './batch'
 import { ElevationService } from './elevation'
 import { Geocoder } from './geocode'
@@ -195,7 +195,17 @@ let placeSearch: PlaceSearch
 let geocoder: Geocoder
 let elevation: ElevationService
 /** Modes of the Tools menu (tz.md, §§ 5.5, 5.6); kept between runs. */
-let tools: ToolsState = { address: false, altitude: false }
+/**
+ * Photos (by path) whose address or altitude was asked for (tz.md, §§ 5.5, 5.6, 0.49.0): by Get
+ * Address / Get Altitude, or because they had one and their coordinates changed. Only these are
+ * looked up; another project starts empty.
+ */
+const wanted = { address: new Set<string>(), altitude: new Set<string>() }
+
+/** The photos of the project that wait for `kind`, as an array for the point helpers. */
+function wantedPhotos(kind: 'address' | 'altitude'): Photo[] {
+  return current ? current.data.photos.filter((p) => wanted[kind].has(p.path)) : []
+}
 /** Version reported by exiftool at start (Help → About). */
 let exiftoolVer = ''
 let win: BrowserWindow | null = null
@@ -577,7 +587,7 @@ function setRecent(update: (list: string[]) => string[]): void {
 
 function saveAppState(): void {
   try {
-    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, tools, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded })
+    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded })
   } catch (e) {
     log.warn(`Cannot save state ${paths.state}: ${String(e)}`)
   }
@@ -872,7 +882,9 @@ async function loadProject(
   const chosen = selectPath ? photos.find((p) => samePath(p.path, selectPath)) : undefined
   current = projectOf(scanned.entries, project, chosen?.id ?? null)
   for (const dir of scanned.unreadable) log.warn(`Folder skipped, cannot be read: ${dir}`)
-  // A new folder: every point may be asked again (tz.md, § 5.5).
+  // A new project: nothing is asked for yet, and every point may be asked again (tz.md, § 5.5).
+  wanted.address.clear()
+  wanted.altitude.clear()
   addressRetry.clear()
   altitudeRetry.clear()
   selection = new Set(chosen ? [chosen.id] : [])
@@ -1191,8 +1203,6 @@ function updateMenu(recent: string[]): void {
         selectAll: () => win?.webContents.send(IPC.command, { type: 'selectAll' }),
         toggleView: () => win?.webContents.send(IPC.command, { type: 'toggleView' }),
         showOnMap: () => win?.webContents.send(IPC.command, { type: 'showOnMap' }),
-        toggleAddress: () => toggleAddress(),
-        toggleAltitude: () => toggleAltitude(),
         setLanguage: (code) => void setLanguage(code),
         toggleThumbnails: () => win?.webContents.send(IPC.command, { type: 'toggleThumbnails' }),
         toggleGrid: () => win?.webContents.send(IPC.command, { type: 'toggleGrid' }),
@@ -1403,10 +1413,6 @@ function refreshEditState(): void {
   const showItem = menu?.getMenuItemById(MENU_ID.showOnMap)
   // A track is shown whole (tz.md, § 3.9.4).
   if (showItem) showItem.enabled = ui.current !== null && (!!photos[ui.current]?.coords || !!photos[ui.current]?.track)
-  const addressItem = menu?.getMenuItemById(MENU_ID.address)
-  if (addressItem) addressItem.checked = tools.address
-  const altitudeItem = menu?.getMenuItemById(MENU_ID.altitude)
-  if (altitudeItem) altitudeItem.checked = tools.altitude
   const thumbsItem = menu?.getMenuItemById(MENU_ID.thumbnails)
   if (thumbsItem) thumbsItem.checked = ui.mapMode === 'thumbs'
   const gridItem = menu?.getMenuItemById(MENU_ID.grid)
@@ -1424,7 +1430,15 @@ function refreshEditState(): void {
 /** Applies changed photos in main and sends them to the window. */
 function applyPhotos(changed: Photo[]): void {
   if (!current || !changed.length) return
-  for (const p of changed) current.data.photos[p.id] = p
+  for (const p of changed) {
+    // New coordinates of a photo that had an address or altitude: new ones are got by themselves
+    // (tz.md, §§ 5.5, 5.6) — the old ones were removed with the old point.
+    const old = current.data.photos[p.id]
+    const again = old ? refetchAfterMove(old, p) : null
+    if (again?.address) wanted.address.add(p.path)
+    if (again?.altitude) wanted.altitude.add(p.path)
+    current.data.photos[p.id] = p
+  }
   const msg: PhotosChanged = { generation: current.data.generation, photos: changed }
   win?.webContents.send(IPC.photosChanged, msg)
   refreshEditState()
@@ -1443,10 +1457,10 @@ let addressRunning = false
 
 /** Points of the open folder that need an address, except those in `blocked`. */
 function addressPoints(blocked: ReadonlySet<string>): number {
-  return tools.address && current ? pointsWithoutAddress(current.data.photos, blocked).size : 0
+  return pointsWithoutAddress(wantedPhotos('address'), blocked).size
 }
 
-/** Points to ask for their address now (§ 5.5); 0 when the mode is off. */
+/** Points to ask for their address now (§ 5.5). */
 function addressLeft(): number {
   return addressPoints(addressRetry.blocked(Date.now()))
 }
@@ -1461,10 +1475,10 @@ const altitudeRetry = new RetryBook()
 let altitudeRunning = false
 
 function altitudePoints(blocked: ReadonlySet<string>): number {
-  return tools.altitude && current ? pointsWithoutAltitude(current.data.photos, blocked).size : 0
+  return pointsWithoutAltitude(wantedPhotos('altitude'), blocked).size
 }
 
-/** Points to ask for their altitude now; 0 when the mode is off. */
+/** Points to ask for their altitude now. */
 function altitudeLeft(): number {
   return altitudePoints(altitudeRetry.blocked(Date.now()))
 }
@@ -1475,8 +1489,8 @@ function altitudeAll(): number {
 }
 
 /**
- * Nothing to ask now, but some points wait for a retry: pause a little (at most a second, so a
- * mode turned off or another folder stops the wait at once). False when nothing waits.
+ * Nothing to ask now, but some points wait for a retry: pause a little (at most a second, so
+ * another folder stops the wait at once). False when nothing waits.
  */
 async function waitForRetry(book: RetryBook, all: () => number): Promise<boolean> {
   if (!all()) return false
@@ -1509,7 +1523,7 @@ function reportQueue(): void {
   })
 }
 
-/** Starts getting addresses and altitudes if their modes are on and some photos need them. */
+/** Starts getting addresses and altitudes if some photos wait for them. */
 function kickQueues(): void {
   reportQueue()
   if (!addressRunning && addressAll() > 0) void runAddresses()
@@ -1518,7 +1532,7 @@ function kickQueues(): void {
 
 /**
  * Get Altitude (§ 5.6): up to 100 points per request, the altitude for every photo at a point
- * that has none. Waits while saving; stops when the mode is turned off or the folder closes.
+ * that waits for one. Waits while saving; stops when nothing is left or the folder closes.
  */
 async function runAltitudes(): Promise<void> {
   altitudeRunning = true
@@ -1526,14 +1540,14 @@ async function runAltitudes(): Promise<void> {
     for (;;) {
       while (saving) await sleep(200)
       const folder = current
-      if (!tools.altitude || !folder) break
-      const batch = [...pointsWithoutAltitude(folder.data.photos, altitudeRetry.blocked(Date.now()))].slice(0, ELEVATION_BATCH)
+      if (!folder) break
+      const batch = [...pointsWithoutAltitude(wantedPhotos('altitude'), altitudeRetry.blocked(Date.now()))].slice(0, ELEVATION_BATCH)
       if (!batch.length) {
         if (await waitForRetry(altitudeRetry, altitudeAll)) continue
         break
       }
       const res = await elevation.get(batch.map(([, c]) => c))
-      if (current !== folder || !tools.altitude) continue
+      if (current !== folder) continue
       if (!res.ok) {
         for (const [key] of batch) altitudeRetry.failed(key, Date.now())
         log.warn(`Altitudes for ${batch.length} point(s) not received (asked again later): ${res.error}`)
@@ -1548,7 +1562,7 @@ async function runAltitudes(): Promise<void> {
           return
         }
         // A 0 that the terrain confirms stays and is not asked again in this folder (§ 5.6).
-        const at = photosAt(folder.data.photos, point).filter((id) => needsAltitude(folder.data.photos[id]!.altitude))
+        const at = photosAt(wantedPhotos('altitude'), point).filter((id) => needsAltitude(folder.data.photos[id]!.altitude))
         const ids = at.filter((id) => checkedAltitude(folder.data.photos[id]!.altitude, alt) !== null)
         if (ids.length < at.length) altitudeRetry.nothing(key)
         else altitudeRetry.done(key)
@@ -1588,19 +1602,43 @@ async function setLanguage(code: string): Promise<void> {
   app.quit()
 }
 
-/** Tools → Get Altitude (§ 5.6): on — altitudes for all photos of the folder that need one. */
-function toggleAltitude(): void {
-  tools = { ...tools, altitude: !tools.altitude }
-  log.info(`Get Altitude: ${tools.altitude ? 'on' : 'off'}`)
-  saveAppState()
-  refreshEditState()
-  if (tools.altitude) altitudeRetry.clear()
+/**
+ * Delete Address / Delete Altitude of the context menu (tz.md, §§ 5.5, 5.6, 0.49.0): the selected
+ * photos lose it until Save (one Undo step); to get a fresh one, Get it again.
+ */
+function deleteData(kind: 'address' | 'altitude', photos: readonly Photo[]): void {
+  if (!current || saving) return
+  const folder = current
+  const changed = photos
+    .filter((p) => !p.track && p.coords && hasData(kind, p))
+    .map((p) => {
+      wanted[kind].delete(p.path)
+      const next = kind === 'address' ? { ...p, address: null } : { ...p, altitude: null }
+      return { ...next, modified: isModified(next, folder.fileMeta[p.id]) }
+    })
+  if (!changed.length) return
+  history.record(kind === 'address' ? 'deleteAddress' : 'deleteAltitude', changed.map((p) => folder.data.photos[p.id]!))
+  log.info(`${kind === 'address' ? 'Address' : 'Altitude'} deleted (not saved): ${changed.length} photo(s): ${changed.map((p) => p.name).join(', ')}`)
+  applyPhotos(changed)
+}
+
+/**
+ * Get Address / Get Altitude of the context menu (tz.md, §§ 5.5, 5.6, 0.49.0): the selected photos
+ * with a point and without it are looked up; points given up on are asked again.
+ */
+function getFor(kind: 'address' | 'altitude', photos: readonly Photo[]): void {
+  const need = photos.filter((p) => !p.track && p.coords && (kind === 'address' ? !p.address : needsAltitude(p.altitude)))
+  if (!need.length) return
+  for (const p of need) wanted[kind].add(p.path)
+  if (kind === 'address') addressRetry.clear()
+  else altitudeRetry.clear()
+  log.info(`Get ${kind === 'address' ? 'Address' : 'Altitude'}: ${need.length} photo(s)`)
   kickQueues()
 }
 
 /**
  * Gets Get Address done (§ 5.5): one point at a time, the found address for every photo at that
- * point that has none. Waits while saving; stops when the mode is turned off or the folder closes.
+ * point that waits for one. Waits while saving; stops when nothing is left or the folder closes.
  */
 async function runAddresses(): Promise<void> {
   addressRunning = true
@@ -1608,15 +1646,15 @@ async function runAddresses(): Promise<void> {
     for (;;) {
       while (saving) await sleep(200)
       const folder = current
-      if (!tools.address || !folder) break
-      const next = pointsWithoutAddress(folder.data.photos, addressRetry.blocked(Date.now())).entries().next()
+      if (!folder) break
+      const next = pointsWithoutAddress(wantedPhotos('address'), addressRetry.blocked(Date.now())).entries().next()
       if (next.done) {
         if (await waitForRetry(addressRetry, addressAll)) continue
         break
       }
       const [key, point] = next.value
       const res = await geocoder.reverse(point)
-      if (current !== folder || !tools.address) continue
+      if (current !== folder) continue
       if (!res.ok || !res.address) {
         if (res.ok) {
           addressRetry.nothing(key)
@@ -1630,7 +1668,7 @@ async function runAddresses(): Promise<void> {
         continue
       }
       addressRetry.done(key)
-      const ids = photosAt(folder.data.photos, point).filter((id) => !folder.data.photos[id]!.address)
+      const ids = photosAt(wantedPhotos('address'), point).filter((id) => !folder.data.photos[id]!.address)
       const changed = assignAddress(folder.data.photos, folder.fileMeta, ids, res.address)
       log.verbose(`Address found (not saved): ${formatCoords(point)} → ${addressText(res.address)}: ${changed.length} photo(s)`)
       if (changed.length) applyPhotos(changed)
@@ -1642,15 +1680,6 @@ async function runAddresses(): Promise<void> {
   }
 }
 
-/** Tools → Get Address (§ 5.5): on — addresses for all photos of the folder that need one. */
-function toggleAddress(): void {
-  tools = { ...tools, address: !tools.address }
-  log.info(`Get Address: ${tools.address ? 'on' : 'off'}`)
-  saveAppState()
-  refreshEditState()
-  if (tools.address) addressRetry.clear()
-  kickQueues()
-}
 
 
 /**
@@ -1658,13 +1687,13 @@ function toggleAddress(): void {
  * those whose point waits for a retry; points given up on are left out.
  */
 function pendingPhotos(): Photo[] {
-  if (!current || (!tools.address && !tools.altitude)) return []
+  if (!current) return []
   return current.data.photos.filter((p) => {
     if (!p.coords) return false
     const key = pointKey(p.coords)
     return (
-      (tools.address && !p.address && !addressRetry.isFinal(key)) ||
-      (tools.altitude && p.altitude === null && !altitudeRetry.isFinal(key))
+      (wanted.address.has(p.path) && !p.address && !addressRetry.isFinal(key)) ||
+      (wanted.altitude.has(p.path) && p.altitude === null && !altitudeRetry.isFinal(key))
     )
   })
 }
@@ -1709,8 +1738,14 @@ async function confirmExit(): Promise<'stay' | 'exit' | 'background'> {
  * progress window of the batch mode, which closes by itself when done (tz.md, § 10).
  */
 async function finishInBackground(w: BrowserWindow): Promise<void> {
-  const paths = pendingPhotos().map((p) => p.path)
-  const opts: BatchOptions = { address: tools.address, altitude: tools.altitude, subfolders: false, overwrite: false }
+  const pending = pendingPhotos()
+  const paths = pending.map((p) => p.path)
+  const opts: BatchOptions = {
+    address: pending.some((p) => wanted.address.has(p.path)),
+    altitude: pending.some((p) => wanted.altitude.has(p.path)),
+    subfolders: false,
+    overwrite: false
+  }
   // The session is remembered now; the background work does not change it.
   rememberSession()
   batchOnly = true
@@ -1719,6 +1754,9 @@ async function finishInBackground(w: BrowserWindow): Promise<void> {
   w.destroy()
   app.exit(await done)
 }
+
+/** Esc while saving waits for addresses and altitudes (tz.md, § 5.5, 0.49.0). */
+let waitCancelled = false
 
 /**
  * Saving while addresses or altitudes are still being found (§§ 5.5, 5.6): wait for them, save
@@ -1744,7 +1782,15 @@ async function askPendingBeforeSave(): Promise<boolean> {
   if (response === 2) return false
   if (response === 0) {
     log.info(`Saving waits for ${addresses} address(es), ${altitudes} altitude(s)`)
+    waitCancelled = false
     for (let n = addressLeft() + altitudeLeft(); n > 0; n = addressLeft() + altitudeLeft()) {
+      // Esc (§ 5.5, 0.49.0): no saving; the addresses and altitudes keep coming in the background.
+      if (waitCancelled) {
+        waitCancelled = false
+        log.info(`Saving cancelled while waiting (${n} left)`)
+        sendSaveState({ phase: 'cancelled' })
+        return false
+      }
       sendSaveState({ phase: 'waiting', left: n })
       await sleep(300)
     }
@@ -1945,6 +1991,10 @@ async function windowAction(a: WindowAction): Promise<void> {
   if (a.type === 'openFolder') return chooseFolder()
   if (a.type === 'openRecent') return openRecent(a.folder)
   if (a.type === 'undo' || a.type === 'redo') return undoRedo(a.type)
+  if (a.type === 'cancelSaveWait') {
+    waitCancelled = true
+    return
+  }
   if (a.type === 'rememberPlace' || a.type === 'forgetPlace') {
     places = a.type === 'rememberPlace' ? addRecentPlace(places, a.place) : removeRecentPlace(places, a.place)
     saveAppState()
@@ -1993,6 +2043,8 @@ function showContextMenu(x: number, y: number): void {
     if (item === 'showInExplorer') shell.showItemInFolder(photo.path)
     else if (item === 'openDefault') void openDefault(photo)
     else if (item === 'openGoogleMaps') void openGoogleMaps(photo.coords)
+    else if (item === 'getAddress' || item === 'getAltitude') getFor(item === 'getAddress' ? 'address' : 'altitude', picked)
+    else if (item === 'deleteAddress' || item === 'deleteAltitude') deleteData(item === 'deleteAddress' ? 'address' : 'altitude', picked)
     else win?.webContents.send(IPC.command, { type: item })
   })
   menu.popup({ window: win, x: Math.round(x), y: Math.round(y) })
@@ -2441,7 +2493,6 @@ void app.whenReady().then(async () => {
   projects = saved.projects
   windowState = saved.window
   mapState = saved.map
-  tools = saved.tools
   addFolder = saved.addFolder
   stripPosition = saved.stripPosition
   gridThumb = saved.gridThumb

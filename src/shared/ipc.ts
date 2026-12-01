@@ -313,6 +313,8 @@ export type WindowAction =
   /** Ctrl+Z, Ctrl+Y (tz.md, § 6.6). */
   | { type: 'undo' }
   | { type: 'redo' }
+  /** Esc while saving waits for addresses and altitudes (tz.md, § 5.5, 0.49.0): saving is cancelled. */
+  | { type: 'cancelSaveWait' }
   /** An easter egg was found (tz.md, § 9.3): kept with the date. */
   | { type: 'eggFound'; id: number }
 
@@ -330,6 +332,8 @@ export function validWindowAction(v: unknown): WindowAction | null {
       return { type: 'undo' }
     case 'redo':
       return { type: 'redo' }
+    case 'cancelSaveWait':
+      return { type: 'cancelSaveWait' }
     case 'eggFound':
       return Number.isInteger(r['id']) ? { type: 'eggFound', id: r['id'] as number } : null
     case 'openRecent':
@@ -409,6 +413,8 @@ export type SaveState =
   | { phase: 'progress'; done: number; total: number }
   /** Saving waits until the addresses and altitudes are found (§§ 5.5, 5.6): how many are left. */
   | { phase: 'waiting'; left: number }
+  /** The wait was cancelled by Esc (§ 5.5, 0.49.0): nothing was saved. */
+  | { phase: 'cancelled' }
   | { phase: 'done'; saved: number; failed: number }
 
 /** Addresses and altitudes still to find: points left and about how long, seconds (§§ 5.5, 5.6). */

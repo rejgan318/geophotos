@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, destination, roundDirection } from '@shared/aim'
-import { assignAddress, assignAltitude, assignCoords, assignTarget, dropOnPhoto, isModified, normalizeCoords, pastePhotoData, photoCounts, photosAt, photosToSave } from '@shared/edits'
+import { assignAddress, assignAltitude, assignCoords, assignTarget, dropOnPhoto, isModified, normalizeCoords, pastePhotoData, photoCounts, photosAt, photosToSave, refetchAfterMove } from '@shared/edits'
 import { validSetCoords, validSetDirection } from '@shared/ipc'
 import type { Address, FileMeta, LatLon, Photo } from '@shared/photo'
 
@@ -218,5 +218,23 @@ describe('the shooting direction and the point of what was shot (tz.md, § 4.21)
     expect(validSetDirection({ ids: [0], target: { lat: 91, lon: 2 } })).toBe(false)
     expect(validSetDirection({ ids: [-1], target: { lat: 1, lon: 2 } })).toBe(false)
     expect(validSetDirection({ ids: [0], direction: 5 })).toBe(false)
+  })
+})
+
+describe('address and altitude after a move (tz.md, §§ 5.5, 5.6, 0.49.0)', () => {
+  const addr: Address = { country: 'C', countryCode: 'CC', state: '', city: 'X', location: '' }
+  const was = { ...photo(0, A), address: addr, altitude: 300 }
+
+  it('moved: what it had is got again', () => {
+    expect(refetchAfterMove(was, { ...was, coords: B, address: null, altitude: null })).toEqual({ address: true, altitude: true })
+  })
+
+  it('not moved, coordinates deleted, or nothing to get again: no', () => {
+    expect(refetchAfterMove(was, { ...was, address: null })).toEqual({ address: false, altitude: false })
+    expect(refetchAfterMove(was, { ...was, coords: null, address: null, altitude: null })).toEqual({ address: false, altitude: false })
+    const bare = { ...photo(0, A), address: null, altitude: null }
+    expect(refetchAfterMove(bare, { ...bare, coords: B })).toEqual({ address: false, altitude: false })
+    // Undo brings the old point with its address back: nothing to get.
+    expect(refetchAfterMove({ ...was, coords: B }, was)).toEqual({ address: false, altitude: false })
   })
 })

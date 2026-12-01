@@ -27,8 +27,6 @@ export interface MenuHandlers {
   toggleGrid(): void
   setStripPosition(position: StripPosition): void
   nextFilter(): void
-  toggleAddress(): void
-  toggleAltitude(): void
   setLanguage(code: string): void
   shortcuts(): void
   about(): void
@@ -50,8 +48,6 @@ export const MENU_ID = {
   thumbnails: 'view.thumbnails',
   grid: 'view.grid',
   strip: { bottom: 'view.strip.bottom', left: 'view.strip.left' },
-  address: 'tools.address',
-  altitude: 'tools.altitude',
   filter: 'view.filter'
 } as const
 
@@ -197,14 +193,11 @@ export function buildMenu(
       ...devItems
     ]
   })
-  // Tools: modes that fill in data for the photos of the folder (tz.md, §§ 5.5, 5.6), the
-  // settings file and the log folder (§§ 8.2, 6.9).
+  // Tools: the language, the settings file and the log folder (tz.md, §§ 2.3, 8.2, 6.9).
+  // Addresses and altitudes are in the context menu of a photo since 0.49.0 (§§ 5.5, 5.6).
   template.push({
     label: t('menu.tools'),
     submenu: [
-      { id: MENU_ID.address, label: t('menu.getAddress'), type: 'checkbox', click: h.toggleAddress },
-      { id: MENU_ID.altitude, label: t('menu.getAltitude'), type: 'checkbox', click: h.toggleAltitude },
-      { type: 'separator' },
       // Each language named in itself (tz.md, § 2.3); applied after a restart (§ 8.5).
       {
         label: t('menu.language'),
@@ -238,6 +231,10 @@ const CONTEXT: Record<ContextItem, { label: string; accelerator?: string }> = {
   showOnMap: { label: 'menu.showOnMap', accelerator: 'C' },
   openGoogleMaps: { label: 'menu.openGoogleMaps' },
   setDirection: { label: 'menu.setDirection' },
+  getAddress: { label: 'menu.getAddress' },
+  deleteAddress: { label: 'menu.deleteAddress' },
+  getAltitude: { label: 'menu.getAltitude' },
+  deleteAltitude: { label: 'menu.deleteAltitude' },
   copyCoords: { label: 'menu.copyCoords', accelerator: 'CmdOrCtrl+C' },
   pasteCoords: { label: 'menu.pasteCoords', accelerator: 'CmdOrCtrl+V' },
   clearCoords: { label: 'menu.clearCoords', accelerator: 'CmdOrCtrl+Delete' },
@@ -252,7 +249,7 @@ export function buildContextMenu(t: Translate, items: ContextItemState[], run: (
   items.forEach(({ item, enabled }, i) => {
     // Groups: the map items, the editing items, the file items.
     const prev = items[i - 1]?.item
-    const mapItem = (x: ContextItem | undefined): boolean => x === 'showOnMap' || x === 'openGoogleMaps' || x === 'setDirection'
+    const mapItem = (x: ContextItem | undefined): boolean => x === 'showOnMap' || x === 'openGoogleMaps' || x === 'setDirection' || x === 'getAddress' || x === 'deleteAddress' || x === 'getAltitude' || x === 'deleteAltitude'
     if (prev && (item === 'showInExplorer' || (mapItem(prev) && !mapItem(item)))) template.push({ type: 'separator' })
     const c = CONTEXT[item]
     template.push({

@@ -8,7 +8,7 @@ import type { Place } from './search'
  * track; and (§ 5.3) a change of the favourite places. Only until Save: the history starts again on Save, Refresh and when the strip is read
  * anew. Taking photos off the strip (Del) is not undone.
  */
-export type UndoKind = 'place' | 'paste' | 'clear' | 'track' | 'direction' | 'favorites' | 'clock'
+export type UndoKind = 'place' | 'paste' | 'clear' | 'track' | 'direction' | 'deleteAddress' | 'deleteAltitude' | 'favorites' | 'clock'
 
 /** What a step puts back: the coordinates of a photo with what goes with them. */
 export interface PhotoState {

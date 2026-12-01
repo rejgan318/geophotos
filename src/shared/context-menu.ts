@@ -3,7 +3,7 @@
  * available. The same conditions as the Edit and View menus (§ 4.9); a track has only the items
  * that make sense for it.
  */
-export type ContextItem = 'showOnMap' | 'openGoogleMaps' | 'setDirection' | 'copyCoords' | 'pasteCoords' | 'clearCoords' | 'removeFromStrip' | 'showInExplorer' | 'openDefault'
+export type ContextItem = 'showOnMap' | 'openGoogleMaps' | 'setDirection' | 'getAddress' | 'deleteAddress' | 'getAltitude' | 'deleteAltitude' | 'copyCoords' | 'pasteCoords' | 'clearCoords' | 'removeFromStrip' | 'showInExplorer' | 'openDefault'
 
 export interface ContextItemState {
   item: ContextItem
@@ -13,6 +13,8 @@ export interface ContextItemState {
 interface Item {
   coords: unknown
   track?: unknown
+  address?: unknown
+  altitude?: number | null
 }
 
 /**
@@ -26,6 +28,10 @@ export function contextItems(current: Item, picked: readonly Item[], saving: boo
     { item: 'openGoogleMaps', enabled: !!current.coords && !current.track },
     // Where the camera looked, from the menu (§ 4.21): the photo needs its point.
     { item: 'setDirection', enabled: !saving && !!current.coords && !current.track },
+    // On command, for the selected photos with a point (§§ 5.5, 5.6, 0.49.0): get it while some
+    // lack it; delete it when all have it.
+    dataItem('address', photos, saving),
+    dataItem('altitude', photos, saving),
     { item: 'copyCoords', enabled: !!current.coords && !current.track },
     { item: 'pasteCoords', enabled: !saving && photos.length > 0 },
     { item: 'clearCoords', enabled: !saving && photos.some((p) => p.coords) },
@@ -35,6 +41,26 @@ export function contextItems(current: Item, picked: readonly Item[], saving: boo
   ]
   const forTrack: ContextItem[] = ['showOnMap', 'removeFromStrip', 'showInExplorer', 'openDefault']
   return current.track ? all.filter((s) => forTrack.includes(s.item)) : all
+}
+
+/**
+ * Whether a photo has its address, or an altitude — 0 too, as its mountain in the strip shows
+ * (author's decision 2026-12-01); Get Altitude still checks a 0 against the terrain (§ 5.6).
+ */
+export function hasData(kind: 'address' | 'altitude', p: Item): boolean {
+  return kind === 'address' ? !!p.address : p.altitude !== null && p.altitude !== undefined
+}
+
+/**
+ * Get Address / Delete Address (and the same for the altitude) of the selected photos with a point
+ * (tz.md, §§ 5.5, 5.6, 0.49.0): Delete when every one of them has it, else Get — for those that
+ * lack it; not available without such photos.
+ */
+export function dataItem(kind: 'address' | 'altitude', photos: readonly Item[], saving: boolean): ContextItemState {
+  const withPoint = photos.filter((p) => p.coords)
+  const all = withPoint.length > 0 && withPoint.every((p) => hasData(kind, p))
+  const name = kind === 'address' ? 'Address' : 'Altitude'
+  return all ? { item: `delete${name}`, enabled: !saving } : { item: `get${name}`, enabled: withPoint.length > 0 }
 }
 
 /** Size of the thumbnails in the grid, px (tz.md, § 4.17): Ctrl+wheel, Ctrl + «+» / «−», Ctrl+0. */

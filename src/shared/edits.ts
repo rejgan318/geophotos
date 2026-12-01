@@ -208,3 +208,12 @@ export function photoCounts(photos: readonly Photo[]): {
     modified: only.filter((p) => p.modified).length
   }
 }
+
+/**
+ * New coordinates of a photo (tz.md, §§ 5.5, 5.6, 0.49.0): whether its address and altitude are
+ * to be got again — it had them, and they went with the old point.
+ */
+export function refetchAfterMove(old: FileMeta, next: FileMeta): { address: boolean; altitude: boolean } {
+  const moved = !!next.coords && !sameCoords(old.coords, next.coords)
+  return { address: moved && !!old.address && !next.address, altitude: moved && old.altitude !== null && next.altitude === null }
+}

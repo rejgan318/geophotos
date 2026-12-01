@@ -875,6 +875,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   window.addEventListener(
     'keydown',
     (e) => {
+      // Saving waits for addresses and altitudes (tz.md, § 5.5, 0.49.0): Esc cancels the saving.
+      if (saveWaiting && e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        window.geophotos.action({ type: 'cancelSaveWait' })
+        return
+      }
       // The card of an easter egg is on top of everything (tz.md, § 9.3): Esc or Enter closes it.
       if (eggs.cardVisible) {
         e.preventDefault()
@@ -1221,13 +1228,24 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
 
   // Saving (tz.md, § 6.8): n of N over the window; the window waits until it ends.
   let progressTimer: number | undefined
+  /** Saving waits for addresses and altitudes: Esc cancels it (§ 5.5, 0.49.0). */
+  let saveWaiting = false
   window.geophotos.onSaveState((s) => {
     // Saving waits for the addresses and altitudes (§§ 5.5, 5.6): the overlay says how many are left.
     if (s.phase === 'waiting') {
       progressText.textContent = t('save.waiting', { count: s.left })
       progress.hidden = s.left === 0
+      saveWaiting = s.left > 0
       return
     }
+    // Esc stopped the wait (§ 5.5, 0.49.0): nothing was saved.
+    if (s.phase === 'cancelled') {
+      saveWaiting = false
+      progress.hidden = true
+      note(t('save.cancelled'))
+      return
+    }
+    saveWaiting = false
     if (s.phase === 'progress') {
       saving = true
       progressText.textContent = t('save.progress', { done: s.done, total: s.total })

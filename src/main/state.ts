@@ -30,7 +30,6 @@ export interface AppState {
   /** Place and zoom of the map, its tile source, markers or thumbnails. */
   map: MapState | null
   /** Modes of the Tools menu (tz.md, §§ 5.5, 5.6). */
-  tools: ToolsState
   /** Where photos were last added from with nothing open (Add Photos…, tz.md, § 3.1); a project keeps its own. */
   addFolder: string | null
   /** Where the strip is (View → Strip Position, tz.md, § 4.1). */
@@ -69,11 +68,6 @@ export interface Session {
   clocks: Record<string, number>
 }
 
-export interface ToolsState {
-  address: boolean
-  altitude: boolean
-}
-
 export interface WindowState {
   x: number
   y: number
@@ -91,7 +85,7 @@ export interface MapState {
   thumbnails: boolean
 }
 
-const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, tools: { address: false, altitude: false }, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [] }
+const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [] }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -162,10 +156,6 @@ export function readState(file: string): AppState {
         .slice(0, MAX_RECENT),
       window: readWindow(v['window']),
       map: readMap(v['map']),
-      tools: {
-        address: isObj(v['tools']) && v['tools']['address'] === true,
-        altitude: isObj(v['tools']) && v['tools']['altitude'] === true
-      },
       addFolder: typeof v['addFolder'] === 'string' && v['addFolder'] ? v['addFolder'] : null,
       stripPosition: isStripPosition(v['stripPosition']) ? v['stripPosition'] : 'bottom',
       gridThumb: validGridThumb(v['gridThumb']),

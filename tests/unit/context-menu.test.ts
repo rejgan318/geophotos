@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contextItems, GRID_THUMB, nextGridThumb, validGridThumb } from '@shared/context-menu'
+import { contextItems, dataItem, GRID_THUMB, nextGridThumb, validGridThumb } from '@shared/context-menu'
 
 const on = (states: ReturnType<typeof contextItems>): string[] => states.filter((s) => s.enabled).map((s) => s.item)
 const coords = { lat: 1, lon: 2 }
@@ -8,7 +8,7 @@ describe('context menu of a photo (tz.md, 0.34.0)', () => {
   it('a photo with coordinates, selected alone: everything is available', () => {
     const p = { coords }
     expect(on(contextItems(p, [p], false))).toEqual([
-      'showOnMap', 'openGoogleMaps', 'setDirection', 'copyCoords', 'pasteCoords', 'clearCoords', 'removeFromStrip', 'showInExplorer', 'openDefault'
+      'showOnMap', 'openGoogleMaps', 'setDirection', 'getAddress', 'getAltitude', 'copyCoords', 'pasteCoords', 'clearCoords', 'removeFromStrip', 'showInExplorer', 'openDefault'
     ])
   })
 
@@ -19,13 +19,45 @@ describe('context menu of a photo (tz.md, 0.34.0)', () => {
 
   it('while saving: no editing', () => {
     const p = { coords }
-    expect(on(contextItems(p, [p], true))).toEqual(['showOnMap', 'openGoogleMaps', 'copyCoords', 'showInExplorer', 'openDefault'])
+    expect(on(contextItems(p, [p], true))).toEqual(['showOnMap', 'openGoogleMaps', 'getAddress', 'getAltitude', 'copyCoords', 'showInExplorer', 'openDefault'])
   })
 
   it('a track: only Show on Map, Take off the Strip, Explorer, default program', () => {
     const tr = { coords: null, track: true }
     expect(contextItems(tr, [tr], false).map((s) => s.item)).toEqual(['showOnMap', 'removeFromStrip', 'showInExplorer', 'openDefault'])
     expect(on(contextItems(tr, [tr], false))).toEqual(['showOnMap', 'removeFromStrip', 'showInExplorer', 'openDefault'])
+  })
+})
+
+describe('address and altitude on command (tz.md, §§ 5.5, 5.6, 0.49.0)', () => {
+  const addr = { country: 'C', countryCode: 'cc', state: '', city: 'X', location: '' }
+  const a = { coords, address: addr, altitude: 120 }
+  const b = { coords, address: null, altitude: null }
+  const zero = { coords, address: null, altitude: 0 }
+  const none = { coords: null, address: null, altitude: null }
+
+  it('all selected with a point have it: Delete; some lack it: Get', () => {
+    expect(dataItem('address', [a], false)).toEqual({ item: 'deleteAddress', enabled: true })
+    expect(dataItem('address', [a, a], false)).toEqual({ item: 'deleteAddress', enabled: true })
+    expect(dataItem('address', [a, b], false)).toEqual({ item: 'getAddress', enabled: true })
+    expect(dataItem('address', [b], false)).toEqual({ item: 'getAddress', enabled: true })
+    expect(dataItem('altitude', [a], false)).toEqual({ item: 'deleteAltitude', enabled: true })
+    expect(dataItem('altitude', [a, b], false)).toEqual({ item: 'getAltitude', enabled: true })
+  })
+
+  it('an altitude of 0 is an altitude, as the mountain in the strip shows', () => {
+    expect(dataItem('altitude', [zero], false)).toEqual({ item: 'deleteAltitude', enabled: true })
+    expect(dataItem('altitude', [zero, b], false)).toEqual({ item: 'getAltitude', enabled: true })
+  })
+
+  it('photos without a point do not count; none with a point — Get, not available', () => {
+    expect(dataItem('address', [a, none], false)).toEqual({ item: 'deleteAddress', enabled: true })
+    expect(dataItem('address', [none], false)).toEqual({ item: 'getAddress', enabled: false })
+  })
+
+  it('while saving: Get stays, Delete waits', () => {
+    expect(dataItem('address', [b], true)).toEqual({ item: 'getAddress', enabled: true })
+    expect(dataItem('address', [a], true)).toEqual({ item: 'deleteAddress', enabled: false })
   })
 })
 
