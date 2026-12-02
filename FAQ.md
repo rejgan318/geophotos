@@ -8,8 +8,6 @@
 
 **How do I try it?** On the first start, demo photos open with the track of a walk: one is already in place, three land on the track with a single drop, and the last one you find and place yourself.
 
-![Ctrl+F finds the landmark; the photo dropped next to the mark lands on it](docs/img/find-place.webp)
-
 **How else can I add photos?** *File → Add Photos…* (Ctrl+Shift+O), drag files from Explorer into the window, or copy them in Explorer (Ctrl+C) and press Ctrl+V in GeoPhotos — they are added to the open ones. A folder dropped or pasted the same way opens whole, in place of the open photos.
 
 **Lightroom puts photos on a map too. Why GeoPhotos?** GeoPhotos takes photos, videos and GPS tracks together and puts a hundred photos on a track with a single drop — each by the time it was taken. No catalog: open the photos and get to work.
@@ -19,6 +17,9 @@
 **How do I give a photo its coordinates?** There are several ways; pick the handy one.
 
 - **The most intuitive.** Take a photo in the strip and drag it onto the map, to where it was taken.
+
+  ![A photo dragged from the strip onto its place on the map](docs/img/photo-on-map.webp)
+
 - **Like another one.** Drag one or several selected photos onto a marker already on the map, or onto a photo in the strip that already has coordinates. They land on the same point and form a group on the map.
 
   ![A photo dropped onto a photo with coordinates in the strip gets them](docs/img/photo-on-photo.webp)
