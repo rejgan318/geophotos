@@ -69,7 +69,9 @@ for line in sys.stdin:
             user32.GetClassNameW(fg, cls, 256)
             print(f'error: not GeoPhotos in front: "{buf.value}" {cls.value}', flush=True)
             continue
-        i = INPUT(type=1); i.u.ki = KEYBDINPUT(VK.get(a[1]) or ord(a[1].upper()), 0, KEYUP if a[2] == 'up' else 0, 0, 0); send(i)
+        vk = VK.get(a[1]) or ord(a[1].upper())
+        # The scan code too: the page tells keys by it (KeyboardEvent.code), not by the virtual key.
+        i = INPUT(type=1); i.u.ki = KEYBDINPUT(vk, user32.MapVirtualKeyW(vk, 0), KEYUP if a[2] == 'up' else 0, 0, 0); send(i)
     elif a[0] == 'wheel':
         n = abs(int(a[1]))
         for k in range(n):

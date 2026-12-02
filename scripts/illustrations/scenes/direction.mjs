@@ -44,7 +44,11 @@ async function panTo(page, place, to) {
   throw new Error('the map did not pan')
 }
 
-export async function record(out = join(WORK, `${name}.raw.mkv`)) {
+/**
+ * `onlyMove` — illustration 4 "fixing the place", from the same start: the marker dragged to the spot,
+ * Ctrl+Z puts it back on the tower, the thumbnail dropped on the spot does the same as the drag.
+ */
+export async function record(out = join(WORK, `${name}.raw.mkv`), { onlyMove = false } = {}) {
   // The photo of the tower is already on the tower: the point it got in illustration 1.
   const s = await openStudio({ width: 1120, height: 700, prepare: (demo) => placePhoto(join(demo, 'IMG_6058.jpg'), TOWER.lat, TOWER.lon) })
   const { page } = s
@@ -73,7 +77,45 @@ export async function record(out = join(WORK, `${name}.raw.mkv`)) {
     await bringToFront(s, robot)
     const rec = startRecording(rect, out)
     // A moment to see the marker standing on the tower.
-    await robot.wait(900)
+    await robot.wait(onlyMove ? 500 : 900)
+    if (onlyMove) {
+      // Illustration 4: the marker dragged, Ctrl+Z puts it back, the thumbnail dropped there instead.
+      // The hand slipped: the marker lands in the pond beside the tower.
+      const pond = { x: tower.x - 181, y: tower.y + 121 }
+      await robot.move(at(pin(tower)), 250)
+      await robot.down()
+      await robot.move(at({ x: tower.x - 4, y: tower.y - 10 }), 50)
+      await robot.move(at(pin(pond)), 400)
+      await robot.up()
+      await robot.wait(150)
+      await robot.move(at({ x: pond.x + 90, y: pond.y + 60 }), 200)
+      await robot.wait(250)
+      // Keys to the map, not to the search field.
+      await page.evaluate(() => document.activeElement?.blur())
+      await showKey(page, 'Ctrl + Z', false)
+      await robot.wait(100)
+      await showKey(page, 'Ctrl + Z', true)
+      await robot.key('ctrl', 'down'); await robot.key('z', 'down'); await robot.key('z', 'up')
+      // The drawn keys stay pressed a little longer than a real press: to be read, not only seen.
+      await robot.wait(350)
+      await robot.key('ctrl', 'up')
+      await showKey(page, 'Ctrl + Z', false)
+      await robot.wait(550)
+      await showKey(page, 'Ctrl + Z', null)
+      const thumb = await page.locator('#work .thumb').last().boundingBox()
+      const th = { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 }
+      await robot.move(at(th), 400)
+      await robot.down()
+      await robot.move(at({ x: th.x + 6, y: th.y - 12 }), 60)
+      await robot.move(at(spot), 600)
+      await robot.wait(100)
+      await robot.up()
+      await robot.wait(150)
+      await robot.move(at({ x: spot.x + 150, y: spot.y + 50 }), 250)
+      await robot.wait(800)
+      await rec.stop()
+      return out
+    }
     // The marker from the tower to where the photo was taken.
     await robot.move(at(pin(tower)), 300)
     await robot.down()
