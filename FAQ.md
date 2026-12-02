@@ -71,6 +71,8 @@
 
 **Can I do that for photos from a camera?** Yes, for any. Hold Alt, press on the marker and pull toward what you shot — release on it. The sector reaches that point, and the map shows where you shot from, where you looked and what was shot. To adjust, pull the circle at the end of the sector. Another way is *Set Direction…* in the *Edit* menu or in the right-click menu of a photo: the sector follows the mouse; click on what you shot.
 
+![The photo is moved to where it was taken from; Alt+drag points the camera at the tower, the end of the sector is adjusted](docs/img/direction.webp)
+
 **"Get Address", "Get Altitude" — what are they for?** Your photos have reserved fields for this data. Using the coordinates, GeoPhotos can save into them addresses and altitudes got from the internet. Select photos, right-click one of them (or open the *Edit* menu) and choose *Get Address* or *Get Altitude* — the data comes in the background for the selected photos with coordinates. When all the selected photos have an address (altitude), the item becomes *Delete Address* (*Delete Altitude*): this is how an address is refreshed — delete it and get it again. If a photo with an address or altitude is moved to another place, it gets the new address and altitude by itself.
 
 ![Get Address and Get Altitude from the photo menu; the hints of the new marks show them](docs/img/address-altitude.webp)
