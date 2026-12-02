@@ -5,6 +5,7 @@ Reads commands from stdin, one per line, answers "ok" after each:
   down / up        — left button
   key NAME down|up — shift, ctrl, alt, space or a letter
   wheel N          — N notches of the wheel, up (zoom in) if positive
+  front            — bring the GeoPhotos window to the front (keys go only to it)
   wait MS
 Real input, not page events: a drag from the strip is a drag of Windows, with its picture and cursor.
 """
@@ -12,6 +13,7 @@ import ctypes, sys, time
 from ctypes import wintypes
 
 ctypes.windll.shcore.SetProcessDpiAwareness(2)
+sys.stdout.reconfigure(encoding="utf-8")
 user32 = ctypes.windll.user32
 W, H = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
 
@@ -59,15 +61,38 @@ for line in sys.stdin:
     elif a[0] == 'up': mouse(LUP, *pos())
     elif a[0] == 'key':
         # Keys go only to GeoPhotos: never typed into another window.
+        fg = user32.GetForegroundWindow()
         buf = ctypes.create_unicode_buffer(256)
-        user32.GetWindowTextW(user32.GetForegroundWindow(), buf, 256)
+        user32.GetWindowTextW(user32.GetAncestor(fg, 3), buf, 256)  # GA_ROOTOWNER
         if 'GeoPhotos' not in buf.value:
-            print('error: not GeoPhotos in front: ' + buf.value, flush=True)
+            cls = ctypes.create_unicode_buffer(256)
+            user32.GetClassNameW(fg, cls, 256)
+            print(f'error: not GeoPhotos in front: "{buf.value}" {cls.value}', flush=True)
             continue
         i = INPUT(type=1); i.u.ki = KEYBDINPUT(VK.get(a[1]) or ord(a[1].upper()), 0, KEYUP if a[2] == 'up' else 0, 0, 0); send(i)
     elif a[0] == 'wheel':
-        for _ in range(abs(int(a[1]))):
+        n = abs(int(a[1]))
+        for k in range(n):
             i = INPUT(type=0); i.u.mi = MOUSEINPUT(0, 0, 120 if int(a[1]) > 0 else -120 & 0xFFFFFFFF, 0x0800, 0, 0); send(i)
-            time.sleep(0.25)
+            if k < n - 1: time.sleep(0.25)
+    elif a[0] == 'fg':
+        fg = user32.GetForegroundWindow(); buf = ctypes.create_unicode_buffer(256); cls = ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(user32.GetAncestor(fg, 3), buf, 256); user32.GetClassNameW(fg, cls, 256)
+        print(f'ok fg "{buf.value}" {cls.value}', flush=True)
+        continue
+    elif a[0] == 'front':
+        found = []
+        def each(h, _):
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(h, buf, 256)
+            if user32.IsWindowVisible(h) and buf.value.endswith('GeoPhotos'):
+                found.append(h)
+            return True
+        user32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)(each), 0)
+        if not found:
+            print('error: no GeoPhotos window', flush=True)
+            continue
+        user32.SetForegroundWindow(found[0])
+        time.sleep(0.05)
     elif a[0] == 'wait': time.sleep(float(a[1]) / 1000)
     print('ok', flush=True)

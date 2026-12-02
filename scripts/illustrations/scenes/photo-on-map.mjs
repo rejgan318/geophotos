@@ -2,7 +2,7 @@
 // The overview of the city, the wheel brings the map closer to the tower, the photo of the tower goes
 // onto it; at the end the mouse over the new marker shows its thumbnail.
 import { join } from 'node:path'
-import { openStudio, tilesLoaded, mapPoint, screenPoint, startRobot, startRecording, closeStudio, WORK } from '../studio.mjs'
+import { openStudio, tilesLoaded, mapPoint, screenPoint, startRobot, startRecording, bringToFront, closeStudio, WORK } from '../studio.mjs'
 
 export const name = 'photo-on-map'
 const TOWER = { lat: 48.85826, lon: 2.2945 }
@@ -66,6 +66,7 @@ export async function record(out = join(WORK, `${name}.raw.mkv`)) {
     }))
     let tower = await mapPoint(page, TOWER.lat, TOWER.lon)
     const rect = { x: Math.round(s.content.x * s.scale), y: Math.round(s.content.y * s.scale), w: Math.round(s.content.width * s.scale), h: Math.round(s.content.height * s.scale) }
+    await bringToFront(s, robot)
     const rec = startRecording(rect, out)
     await robot.wait(400)
     // Closer: the wheel over the tower.
@@ -86,7 +87,7 @@ export async function record(out = join(WORK, `${name}.raw.mkv`)) {
     await robot.move(at({ x: tower.x + 160, y: tower.y + 70 }), 300)
     await robot.wait(900)
     // Space: the photo large for a moment, Space again: back to the map.
-    await s.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].focus())
+    await robot.front()
     await robot.key('space', 'down'); await robot.key('space', 'up')
     await robot.wait(1100)
     await robot.key('space', 'down'); await robot.key('space', 'up')

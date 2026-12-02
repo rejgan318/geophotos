@@ -8,11 +8,15 @@ import { createInterface } from 'node:readline'
 
 export const ROOT = resolve(import.meta.dirname, '../..')
 export const WORK = join(process.env.TEMP ?? ROOT, 'GeoPhotos-illustrations')
+export const EXIFTOOL = process.env.EXIFTOOL ?? join(process.env.LOCALAPPDATA ?? '', 'Programs/ExifTool/ExifTool.exe')
 export const FFMPEG = process.env.FFMPEG ?? 'C:/Programs/Service/ffmpeg/bin/ffmpeg.exe'
 const PYTHON = process.env.PYTHON ?? join(process.env.LOCALAPPDATA ?? '', 'Programs/Python/Python314/python.exe')
 
-/** Starts GeoPhotos on a fresh copy of demo/, English, the window's content of the given size (DIP). */
-export async function openStudio({ width, height, x = 120, y = 60 }) {
+/**
+ * Starts GeoPhotos on a fresh copy of demo/ (`prepare` may change the copy first), English, the
+ * window's content of the given size (DIP).
+ */
+export async function openStudio({ width, height, x = 120, y = 60, prepare }) {
   const demo = join(WORK, 'Demo')
   const profile = join(WORK, 'profile')
   rmSync(demo, { recursive: true, force: true })
@@ -20,6 +24,7 @@ export async function openStudio({ width, height, x = 120, y = 60 }) {
   cpSync(join(ROOT, 'demo'), demo, { recursive: true })
   mkdirSync(profile, { recursive: true })
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ language: 'en' }))
+  prepare?.(demo)
   // No easter eggs in the recordings (tz.md, 9.3).
   const app = await _electron.launch({ args: ['.', `--user-data-dir=${profile}`, demo], cwd: ROOT, env: { ...process.env, GEOPHOTOS_NO_EGGS: '1' } })
   const page = await app.firstWindow()
@@ -37,6 +42,12 @@ export async function openStudio({ width, height, x = 120, y = 60 }) {
 /** Ends the program with all its processes, at once: the demo copy is thrown away, so no "save changes?" question. */
 export function closeStudio(s) {
   spawnSync('taskkill', ['/T', '/F', '/PID', String(s.app.process().pid)], { stdio: 'ignore' })
+}
+
+/** Writes coordinates into a photo of the demo copy by ExifTool, before the program opens it. */
+export function placePhoto(file, lat, lon) {
+  const r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', `-GPSLatitude=${lat}`, '-GPSLatitudeRef=N', `-GPSLongitude=${lon}`, '-GPSLongitudeRef=E', file], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`exiftool: ${r.stderr || r.error}`)
 }
 
 /** Waits until the map has every tile it shows. */
@@ -65,8 +76,22 @@ export async function mapPoint(page, lat, lon) {
   }, { lat, lon })
 }
 
+/**
+ * Makes the window the one Windows sends keys to: a real click on its title bar (not recorded,
+ * harmless). Windows does not let a program take the front by itself.
+ */
+export async function bringToFront(s, robot) {
+  const b = await s.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  await robot.move({ x: Math.round((b.x + b.width / 2) * s.scale), y: Math.round((b.y + 14) * s.scale) }, 50)
+  await robot.down()
+  await robot.up()
+  await robot.wait(150)
+}
+
 /** Physical screen point of a point of the page (CSS pixels). */
 export function screenPoint(s, p) {
+  // The robot's mouse never leaves the window's page: a wrong point would click another program.
+  if (!(p.x >= 0 && p.y >= 0 && p.x <= s.content.width && p.y <= s.content.height)) throw new Error(`point outside the window: ${p.x}, ${p.y}`)
   return { x: Math.round((s.content.x + p.x) * s.scale), y: Math.round((s.content.y + p.y) * s.scale) }
 }
 
@@ -86,6 +111,9 @@ export function startRobot() {
     up: () => cmd('up'),
     key: (k, state) => cmd(`key ${k} ${state}`),
     wheel: (n) => cmd(`wheel ${n}`),
+    front: () => cmd('front'),
+    /** Which window is in front: for checks. */
+    fg: () => new Promise((ok) => { waiting.push(ok); py.stdin.write('fg\n') }),
     wait: (ms) => cmd(`wait ${ms}`),
     close: () => py.stdin.end()
   }

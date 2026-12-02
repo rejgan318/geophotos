@@ -62,6 +62,9 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - **Place search:** by name or address, through Nominatim.
 - **Thumbnail strip:** sorted by shooting date. Marks show photos with coordinates, an address, an altitude, and unsaved changes. Photos of subfolders can be loaded too. The strip is at the bottom or on the left (*View → Strip Position*); G opens it as a grid over the whole window — handy for picking among many photos (G or Esc — back to the map); Ctrl+wheel makes the grid thumbnails larger or smaller.
 - **Shooting direction:** if the phone wrote where the camera looked (iPhone does), the current photo's marker shows a sector that way. Alt+drag from a photo marker sets it for the selected photos: towards the mouse (in marker mode; with thumbnails on the map the sector is not shown). Moving a photo more than 30 m removes its direction; a smaller correction keeps it.
+
+![The photo is moved to where it was taken from; Alt+drag points the camera at the tower, the end of the sector is adjusted](docs/img/direction.webp)
+
 - **One window:** starting GeoPhotos again brings the open window forward; a folder dropped onto its icon opens there. Right-click the taskbar icon for the recent folders.
 - **Places:** Ctrl+F (or a click into the empty search field) lists the places you went to lately (a digit and Enter) and your favorite places (Ctrl+1…9 from anywhere). A right click on the map puts a mark: drag it, copy its coordinates, open it in Google Maps or add it to favorites. Favorite places stay on the map; drag them, rename them with a right click; Ctrl+Z undoes changes.
 - **Undo:** Ctrl+Z undoes the last change of coordinates, Ctrl+Y redoes it — until you save.
