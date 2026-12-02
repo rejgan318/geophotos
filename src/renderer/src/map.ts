@@ -1,4 +1,5 @@
 import L from './leaflet-global'
+import { land, slide } from './badge-anim'
 import 'leaflet.markercluster'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
@@ -476,8 +477,17 @@ export class MapView {
     this.highlightGroups()
   }
 
+  /** Where each photo's marker was put last (event animation: a moved one slides from there). */
+  private readonly placedAt = new Map<number, L.LatLng>()
+  /** Photos whose markers the user has just dragged (they do not slide). */
+  private readonly draggedNow = new Set<number>()
+
   private refreshMarker(id: number): void {
     const old = this.markers.get(id)
+    // Where the photo stood on the map: its marker slides from there — unless the user has just
+    // dragged it there himself.
+    const was = this.placedAt.get(id)
+    const dragged = this.draggedNow.delete(id)
     if (old) this.cluster.removeLayer(old)
     this.markers.delete(id)
     const p = this.photos[id]
@@ -485,6 +495,22 @@ export class MapView {
     if (!m) return
     this.markers.set(id, m)
     this.cluster.addLayer(m)
+    // Event animation (tz.md, § 9.3): a photo that has got coordinates lands; one moved slides.
+    // On the next frame: the selection redraws the icons right after this, and the element with them.
+    const landed = !old
+    const from = old && was && !dragged ? was : null
+    requestAnimationFrame(() => {
+      if (this.markers.get(id) !== m) return
+      const icon = m.getElement()
+      if (!icon) return
+      if (landed) land(icon)
+      else if (from) {
+        const a = this.map.latLngToContainerPoint(from)
+        const b = this.map.latLngToContainerPoint(m.getLatLng())
+        const d = a.distanceTo(b)
+        if (d > 2 && d < 1500) slide(icon, a.x - b.x, a.y - b.y)
+      }
+    })
   }
 
   /**
@@ -515,6 +541,7 @@ export class MapView {
 
   private makeMarker(p: Photo): L.Marker | null {
     if (!p.coords || (this.shown && !this.shown.has(p.id))) return null
+    this.placedAt.set(p.id, L.latLng(p.coords.lat, p.coords.lon))
     const m = L.marker(L.latLng(p.coords.lat, p.coords.lon), {
       icon: this.iconFor(p.id, this.selected.has(p.id)),
       zIndexOffset: this.zFor(p.id),
@@ -545,6 +572,8 @@ export class MapView {
       this.h.onMarkerContextMenu(p.id, e.originalEvent.clientX, e.originalEvent.clientY)
     })
     m.on('dragend', () => {
+      // The user put it there: no slide from where it was.
+      this.draggedNow.add(p.id)
       // Let go next to the mark or a favourite place: exactly onto it (tz.md, § 4.7).
       const snapped = this.snapToPlaces(this.map.latLngToContainerPoint(m.getLatLng()))
       const ll = m.getLatLng().wrap()
