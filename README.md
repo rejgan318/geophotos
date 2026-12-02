@@ -4,6 +4,8 @@
 
 Manual geotagging of photos on a map for Windows, like the Map module of Adobe Lightroom.
 
+![Three photos dropped onto a track land along it, each at its own time](docs/img/photos-on-track.webp)
+
 > _Photos keep memories, and the brightest ones come back from the road: a hike in the mountains, a new country, a city where everything is a first. Later you want to look through them and remember not only **what** happened but **where**, and see it on a map._
 >
 > _A watch or a phone can record your way as a track: where you walked, how high you climbed, how fast you moved, what your heart rate was. Photos from a phone usually know their place on their own, sometimes not exactly — those are easy to fix, just by moving the marker. A camera doesn't know it, but you remember where you took the shot. GeoPhotos brings it all together: the track, the photos that already have a place, and the ones you drag to the right spot on the map. Scattered files add up to the whole picture of the trip. Or, with no track at all, simply see every photo from a folder on disk on the map._
