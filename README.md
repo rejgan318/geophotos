@@ -64,8 +64,6 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 
 - **Camera clock off:** if photos land on the track in the wrong places because the camera's clock was off (minutes, or a time zone), drop one of them with **Shift** onto the track line where you really were. GeoPhotos works out the difference and offers to correct the clock for all photos of that camera; the times in the files stay as they are.
 
-  ![The ring of a photo is far from where it was taken; Shift + drop there corrects the camera clock for all its photos](docs/img/camera-clock.webp)
-
 - **Map:** OpenStreetMap, Esri satellite, Google satellite and OpenTopoMap. Nearby markers are grouped. Markers or photo thumbnails on the map (key T); hovering a marker shows its thumbnail.
 
   ![T switches the map between markers and photo thumbnails](docs/img/map-thumbnails.webp)
@@ -76,8 +74,6 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
   ![G opens the grid over the window; Ctrl + wheel makes the thumbnails larger and smaller](docs/img/grid.webp)
 
 - **Shooting direction:** if the phone wrote where the camera looked (iPhone does), the current photo's marker shows a sector that way. Alt+drag from a photo marker sets it for the selected photos: towards the mouse (in marker mode; with thumbnails on the map the sector is not shown). Moving a photo more than 30 m removes its direction; a smaller correction keeps it.
-
-![The photo is moved to where it was taken from; Alt+drag points the camera at the tower, the end of the sector is adjusted](docs/img/direction.webp)
 
 - **One window:** starting GeoPhotos again brings the open window forward; a folder dropped onto its icon opens there. Right-click the taskbar icon for the recent folders.
 - **Places:** Ctrl+F (or a click into the empty search field) lists the places you went to lately (a digit and Enter) and your favorite places (Ctrl+1…9 from anywhere). A right click on the map puts a mark: drag it, copy its coordinates, open it in Google Maps or add it to favorites. Favorite places stay on the map; drag them, rename them with a right click; Ctrl+Z undoes changes.
@@ -92,8 +88,6 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - **Selection:** click, Ctrl+click, Shift+click, Ctrl+A; Ctrl+drag on the map selects the photos in a rectangle. Arrow keys move through the photos. Dragging the marker of one of several selected photos moves them all to that point.
 - **Filters:** all photos, with coordinates, without coordinates, modified — as buttons in the status bar; F (or *View → Filter*) switches to the next one.
 - **Address and altitude** (right click on a selected photo → *Get Address* / *Get Altitude*): the address from Nominatim (OpenStreetMap) in the interface language, the altitude from the Open-Meteo Elevation API, for the selected photos with coordinates; when all of them have it, the item becomes *Delete Address* / *Delete Altitude* (to get a fresh one, delete and get it again). A photo that gets new coordinates gets a new address and altitude by itself. Points the service did not answer are asked again in the background.
-
-  ![Get Address and Get Altitude from the photo menu; the hints of the new marks show them](docs/img/address-altitude.webp)
 
 - **Photo view (Space):** a large preview in place of the map, with the camera or phone model.
 - **Save:** *Save* writes all modified photos, *Save Selected* only the selected ones. Progress is shown, and a list of files that could not be written appears at the end. You are warned about unsaved changes.
