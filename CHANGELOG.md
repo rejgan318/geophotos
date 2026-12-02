@@ -6,6 +6,9 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Fixed**
+- Ctrl+A in the Russian layout ("Ф") sometimes selected the whole text of the window instead of all the photos: the shortcut was told by the letter, now by the key, as the others.
+
 ## 0.52.0 — exiftool utilities — 2026-12-02
 
 **Added**
