@@ -1,0 +1,316 @@
+// Illustrations 5–17 of docs/illustrations.md (the scenarios of the batch, 2026-12-02). Each scene:
+// `prepare` changes the demo copy before the program opens it, `setup` brings the window to its
+// first frame (page events, not recorded), `act` is what the recording shows (the real mouse).
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import {
+  PLACES, EXIFTOOL, mapPoint, placeWalk, setView, thumbAt, drag, press, type, tilesLoaded, showKey
+} from '../studio.mjs'
+
+/** Thumbnails of the demo strip, by date: 0 track, 1 Louvre (placed), 2 arc, 3 chairs, 4 statue, 5 tower. */
+const T = { track: 0, louvre: 1, arc: 2, chairs: 3, statue: 4, tower: 5 }
+
+/** Native menus open at the cursor: where their items are, from it (DIP; measured on Windows 11). */
+const MENU = { assign: { x: 80, y: 27 }, getAddress: { x: 52, y: -255 }, getAltitude: { x: 52, y: -227 } }
+
+async function select(page, ...items) {
+  await page.locator('#work .thumb').nth(items[0]).click()
+  for (const i of items.slice(1)) await page.locator('#work .thumb').nth(i).click({ modifiers: ['Control'] })
+}
+
+/** Waits (in the recording) until the page meets the condition, at most `ms`. */
+async function until(page, fn, arg, ms = 8000) {
+  await page.waitForFunction(fn, arg, { timeout: ms })
+}
+
+export const SCENES = {
+  // 5. Right click on the map → Assign Selected Photos.
+  'assign-right-click': {
+    setup: async ({ page }) => {
+      await setView(page, PLACES.arc, 17)
+      await select(page, T.arc)
+      await setView(page, PLACES.arc, 17)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(500)
+      const arc = await mapPoint(page, PLACES.arc.lat, PLACES.arc.lon)
+      await robot.move(at(arc), 500)
+      await robot.wait(150)
+      await robot.rclick()
+      await robot.wait(600)
+      await robot.move(at({ x: arc.x + MENU.assign.x, y: arc.y + MENU.assign.y }), 300)
+      await robot.wait(250)
+      await robot.click()
+      await robot.wait(300)
+      await robot.move(at({ x: arc.x + 160, y: arc.y + 90 }), 300)
+      await robot.wait(1000)
+    }
+  },
+
+  // 6. Place search: Ctrl+F, the name, Enter; the photo dropped next to the mark lands on it.
+  'find-place': {
+    setup: async ({ page }) => {
+      // The tiles of the found place first, so that they do not load in the recording.
+      await setView(page, PLACES.tower, 17)
+      await setView(page, PLACES.tower, 13, { x: 470, y: 300 })
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(400)
+      await press(page, robot, 'Ctrl + F', ['ctrl', 'f'], { after: 200 })
+      await type(robot, 'eiffel tower')
+      await robot.wait(200)
+      await robot.key('enter', 'down'); await robot.key('enter', 'up')
+      // One result goes straight to the map; several are listed, the first lit — Enter takes it.
+      await until(page, () => document.querySelectorAll('.search-results li').length > 0 || !!document.querySelector('.place-mark'))
+      if (!(await page.$('.place-mark'))) {
+        await robot.wait(400)
+        await robot.key('enter', 'down'); await robot.key('enter', 'up')
+        await until(page, () => !!document.querySelector('.place-mark'))
+      }
+      await robot.wait(900)
+      await tilesLoaded(page, 0)
+      const mark = await page.evaluate(() => {
+        const r = document.querySelector('.place-mark').getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })
+      await drag(robot, at, await thumbAt(page, T.tower), { x: mark.x + 14, y: mark.y + 10 }, 700)
+      await robot.wait(300)
+      await robot.move(at({ x: mark.x + 170, y: mark.y + 80 }), 300)
+      await robot.wait(1000)
+    }
+  },
+
+  // 7. A photo dropped onto a photo with coordinates in the strip.
+  'photo-on-photo': {
+    setup: async ({ page }) => {
+      await setView(page, PLACES.louvre, 16, { x: 560, y: 250 })
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(500)
+      await drag(robot, at, await thumbAt(page, T.chairs), await thumbAt(page, T.louvre), 600)
+      await robot.wait(300)
+      await robot.move(at({ x: 700, y: 330 }), 300)
+      await robot.wait(1100)
+    }
+  },
+
+  // 9. Address and altitude for the selected photos; Space shows them.
+  'address-altitude': {
+    prepare: (demo) => placeWalk(demo),
+    setup: async ({ page }) => {
+      await setView(page, PLACES.tuileries, 16)
+      await select(page, T.arc, T.chairs, T.statue)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(400)
+      const t = await thumbAt(page, T.chairs)
+      for (const item of ['getAddress', 'getAltitude']) {
+        await robot.move(at(t), 300)
+        await robot.rclick()
+        await robot.wait(450)
+        await robot.move(at({ x: t.x + MENU[item].x, y: t.y + MENU[item].y }), 300)
+        await robot.wait(200)
+        await robot.click()
+        const badge = item === 'getAddress' ? '.badge-address' : '.badge-altitude'
+        await robot.move(at({ x: t.x + 60, y: t.y - 140 }), 250)
+        await until(page, (b) => document.querySelectorAll(`#work .thumb ${b}`).length >= 4, badge, 15000)
+        await robot.wait(500)
+      }
+      await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
+      await robot.wait(1300)
+      await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
+      await robot.wait(500)
+    }
+  },
+
+  // 10. Ctrl + a box on the map selects the photos, those in a group too.
+  'box-select': {
+    prepare: (demo) => placeWalk(demo),
+    setup: async ({ page }) => {
+      await setView(page, PLACES.tuileries, 15)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(500)
+      const c = await mapPoint(page, PLACES.tuileries.lat, PLACES.tuileries.lon)
+      const a = { x: c.x - 90, y: c.y - 80 }, b = { x: c.x + 90, y: c.y + 70 }
+      await robot.move(at(a), 450)
+      await showKey(page, 'Ctrl', false)
+      await robot.wait(100)
+      await showKey(page, 'Ctrl', true)
+      await robot.key('ctrl', 'down')
+      await robot.wait(150)
+      await robot.down()
+      await robot.move(at(b), 700)
+      await robot.up()
+      await robot.key('ctrl', 'up')
+      await showKey(page, 'Ctrl', false)
+      await robot.wait(400)
+      await showKey(page, 'Ctrl', null)
+      await robot.move(at({ x: b.x + 120, y: b.y - 40 }), 300)
+      await robot.wait(1200)
+    }
+  },
+
+  // 11. The red ring on the track; dropped beside it, the photo lands right in it.
+  'track-ring': {
+    setup: async ({ page }) => {
+      await setView(page, PLACES[6451], 17, { x: 600, y: 270 })
+      await page.locator('#work .thumb').nth(T.statue).click()
+      await setView(page, PLACES[6451], 17, { x: 600, y: 270 })
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(900)
+      const ring = await mapPoint(page, PLACES[6451].lat, PLACES[6451].lon)
+      await drag(robot, at, await thumbAt(page, T.statue), { x: ring.x + 20, y: ring.y + 16 }, 700)
+      await robot.wait(300)
+      await robot.move(at({ x: ring.x + 170, y: ring.y + 90 }), 300)
+      await robot.wait(1000)
+    }
+  },
+
+  // 12. The camera clock: the ring of the arc photo is far from where it was taken; Shift + drop there;
+  // the others land right. With the times shifted the strip reads: 0 track, 1 arc, 2 chairs, 3 Louvre, 4 statue.
+  'camera-clock': {
+    prepare: (demo) => {
+      // "The camera clock was 13 minutes behind": the photos of the walk are shifted back — so that
+      // all three still fall within the track (the arc photo near its start, far from where it was taken).
+      const files = [6419, 6423, 6451].map((n) => join(demo, `IMG_${n}.jpg`))
+      const r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-AllDates-=0:0:0 0:13:0', ...files], { encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`exiftool: ${r.stderr}`)
+    },
+    setup: async ({ page }) => {
+      await setView(page, PLACES.tuileries, 17)
+      await page.locator('#work .thumb').nth(1).click()
+      await page.mouse.move(1110, 5)
+      await page.waitForTimeout(800)
+      await tilesLoaded(page, 500)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(1000)
+      const real = await mapPoint(page, PLACES[6419].lat, PLACES[6419].lon)
+      const from = await thumbAt(page, 1)
+      await robot.move(at(from), 400)
+      await showKey(page, 'Shift', false)
+      await robot.wait(100)
+      await showKey(page, 'Shift', true)
+      await robot.key('shift', 'down')
+      await robot.down()
+      await robot.move(at({ x: from.x + 6, y: from.y - 12 }), 60)
+      await robot.move(at(real), 700)
+      await robot.wait(100)
+      await robot.up()
+      await robot.key('shift', 'up')
+      await showKey(page, 'Shift', false)
+      await robot.wait(300)
+      await showKey(page, 'Shift', null)
+      // The question: Enter is its highlighted button (Yes).
+      await robot.wait(1300)
+      await robot.key('enter', 'down'); await robot.key('enter', 'up')
+      await robot.wait(500)
+      // The other two photos of the camera onto the track: each to its own place now.
+      for (const i of [2, 4]) {
+        const line = await page.evaluate(() => {
+          const p = document.querySelector('.leaflet-tracks-pane path.leaflet-interactive')
+          const q = p.getPointAtLength(p.getTotalLength() * 0.4)
+          const pt = new DOMPoint(q.x, q.y).matrixTransform(p.getScreenCTM())
+          return { x: pt.x, y: pt.y }
+        })
+        await drag(robot, at, await thumbAt(page, i), line, 600, { approach: 350 })
+        await robot.wait(400)
+      }
+      await robot.move(at({ x: 900, y: 120 }), 300)
+      await robot.wait(1000)
+    }
+  },
+
+  // 14. Along the track line: the time and altitude; Space on the track: its summary and profile.
+  'track-summary': {
+    setup: async ({ page }) => {
+      await setView(page, PLACES.tuileries, 16)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(400)
+      const pts = await page.evaluate(() => {
+        const p = document.querySelector('.leaflet-tracks-pane path.leaflet-interactive')
+        return [0.35, 0.45, 0.55, 0.62].map((k) => {
+          const q = p.getPointAtLength(p.getTotalLength() * k)
+          const pt = new DOMPoint(q.x, q.y).matrixTransform(p.getScreenCTM())
+          return { x: pt.x, y: pt.y }
+        })
+      })
+      await robot.move(at(pts[0]), 500)
+      for (const p of pts.slice(1)) { await robot.move(at(p), 350); await robot.wait(150) }
+      await robot.wait(300)
+      await robot.move(at(await thumbAt(page, T.track)), 400)
+      await robot.click()
+      await robot.wait(200)
+      await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
+      await robot.wait(1700)
+      await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
+      await robot.wait(400)
+    }
+  },
+
+  // 15. T: photo thumbnails on the map instead of markers, and back.
+  'map-thumbnails': {
+    prepare: (demo) => placeWalk(demo, { tower: true }),
+    setup: async ({ page }) => {
+      await setView(page, PLACES.tuileries, 16)
+    },
+    act: async ({ page, robot }) => {
+      await robot.wait(500)
+      await press(page, robot, 'T', ['t'], { hold: 200, after: 300 })
+      await robot.wait(1400)
+      await press(page, robot, 'T', ['t'], { hold: 200, after: 300 })
+      await robot.wait(500)
+    }
+  },
+
+  // 16. G: the grid over the window; Ctrl + wheel: larger; G: back to the map.
+  'grid': {
+    setup: async ({ page }) => {
+      await setView(page, PLACES.tuileries, 16)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(400)
+      await press(page, robot, 'G', ['g'], { hold: 200, after: 300 })
+      await robot.wait(500)
+      await robot.move(at({ x: 560, y: 300 }), 300)
+      await showKey(page, 'Ctrl', false)
+      await robot.wait(100)
+      await showKey(page, 'Ctrl', true)
+      await robot.key('ctrl', 'down')
+      await robot.wheel(1); await robot.wait(250); await robot.wheel(1)
+      await robot.wait(250)
+      await robot.key('ctrl', 'up')
+      await showKey(page, 'Ctrl', false)
+      await robot.wait(300)
+      await showKey(page, 'Ctrl', null)
+      await robot.wait(700)
+      await press(page, robot, 'G', ['g'], { hold: 200, after: 300 })
+      await robot.wait(500)
+    }
+  },
+
+  // 17. Ctrl+A, then C: the map takes in all the photos.
+  'all-on-map': {
+    prepare: (demo) => placeWalk(demo, { tower: true }),
+    setup: async ({ page }) => {
+      // The same once with page keys, so that the tiles of the whole view are there; then back to the tower.
+      await tilesLoaded(page, 300)
+      await page.keyboard.press('Control+a')
+      await page.keyboard.press('KeyC')
+      await page.waitForTimeout(800)
+      await tilesLoaded(page, 500)
+      await page.locator('#work .thumb').nth(T.tower).click()
+      await setView(page, PLACES.tower, 17)
+    },
+    act: async ({ page, robot }) => {
+      await robot.wait(600)
+      await press(page, robot, 'Ctrl + A', ['ctrl', 'a'], { after: 300 })
+      await robot.wait(200)
+      await press(page, robot, 'C', ['c'], { hold: 200, after: 300 })
+      await robot.wait(1500)
+    }
+  }
+}

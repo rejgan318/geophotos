@@ -19,8 +19,17 @@ const PYTHON = process.env.PYTHON ?? join(process.env.LOCALAPPDATA ?? '', 'Progr
 export async function openStudio({ width, height, x = 120, y = 60, prepare }) {
   const demo = join(WORK, 'Demo')
   const profile = join(WORK, 'profile')
-  rmSync(demo, { recursive: true, force: true })
-  rmSync(profile, { recursive: true, force: true })
+  // The program of the previous scene may still be letting its files go.
+  for (let i = 0; ; i++) {
+    try {
+      rmSync(demo, { recursive: true, force: true })
+      rmSync(profile, { recursive: true, force: true })
+      break
+    } catch (e) {
+      if (i >= 20) throw e
+      await new Promise((ok) => setTimeout(ok, 500))
+    }
+  }
   cpSync(join(ROOT, 'demo'), demo, { recursive: true })
   mkdirSync(profile, { recursive: true })
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ language: 'en' }))
@@ -86,6 +95,7 @@ export async function bringToFront(s, robot) {
   await robot.down()
   await robot.up()
   await robot.wait(150)
+  await robot.english()
 }
 
 /** Physical screen point of a point of the page (CSS pixels). */
@@ -109,9 +119,13 @@ export function startRobot() {
     move: (p, ms = 600) => cmd(`move ${p.x} ${p.y} ${ms}`),
     down: () => cmd('down'),
     up: () => cmd('up'),
+    rclick: async () => { await cmd('rdown'); await cmd('rup') },
+    click: async () => { await cmd('down'); await cmd('up') },
     key: (k, state) => cmd(`key ${k} ${state}`),
     wheel: (n) => cmd(`wheel ${n}`),
     front: () => cmd('front'),
+    english: () => cmd('english'),
+    char: (c) => cmd(`char ${c === ' ' ? 'space' : c}`),
     /** Which window is in front: for checks. */
     fg: () => new Promise((ok) => { waiting.push(ok); py.stdin.write('fg\n') }),
     wait: (ms) => cmd(`wait ${ms}`),
@@ -157,4 +171,124 @@ export async function showKey(page, label, pressed) {
     k.style.transform = pressed ? 'translateY(4px)' : 'none'
     k.style.boxShadow = pressed ? '0 1px 0 #222,0 2px 6px rgba(0,0,0,.5)' : '0 5px 0 #222,0 6px 12px rgba(0,0,0,.5)'
   }, { label, pressed })
+}
+
+// ——— Helpers shared by the scenes ———
+
+/** The rectangle of the window's page on the screen, physical pixels: what is recorded. */
+export function pageRect(s) {
+  return { x: Math.round(s.content.x * s.scale), y: Math.round(s.content.y * s.scale), w: Math.round(s.content.width * s.scale), h: Math.round(s.content.height * s.scale) }
+}
+
+/** Zoom by the buttons of the map (before a recording); `ref` is any place, to read the zoom. */
+export async function zoomTo(page, z, ref = { lat: 48.86, lon: 2.33 }) {
+  for (let i = 0; i < 20; i++) {
+    const { zoom } = await mapPoint(page, ref.lat, ref.lon)
+    if (zoom === z) return
+    await page.click(zoom > z ? '.leaflet-control-zoom-out' : '.leaflet-control-zoom-in')
+    await page.waitForTimeout(500)
+    await tilesLoaded(page, 200)
+  }
+  throw new Error('zoom')
+}
+
+/**
+ * Drags the map with page events so that the place comes to the given page point; the drags start
+ * in the middle of the map and are at most 200 px, so they never begin outside it.
+ */
+export async function panTo(page, place, to = { x: 560, y: 280 }) {
+  const c = { x: 560, y: 280 }
+  for (let i = 0; i < 60; i++) {
+    const p = await mapPoint(page, place.lat, place.lon)
+    const dx = to.x - p.x, dy = to.y - p.y
+    if (Math.hypot(dx, dy) < 2) return
+    const k = Math.min(1, 200 / Math.hypot(dx, dy))
+    await page.mouse.move(c.x, c.y)
+    await page.mouse.down()
+    await page.mouse.move(c.x + dx * k, c.y + dy * k, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(150)
+  }
+  throw new Error('the map did not pan')
+}
+
+/** The view for a scene: the zoom, the place at the page point, the tiles loaded, the mouse off the page. */
+export async function setView(page, place, zoom, to) {
+  await tilesLoaded(page, 300)
+  await zoomTo(page, Math.min(zoom, 13), place)
+  await panTo(page, place, to)
+  await zoomTo(page, zoom, place)
+  await panTo(page, place, to)
+  await page.mouse.move(1110, 5)
+  await tilesLoaded(page, 800)
+}
+
+/** The middle of the strip thumbnail number i (0 is the track of the demo). */
+export async function thumbAt(page, i) {
+  const b = await page.locator('#work .thumb').nth(i).boundingBox()
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
+
+/** A real drag with the left button: from, a little off (the drag starts), to. */
+export async function drag(robot, at, from, to, ms = 600, { approach = 400 } = {}) {
+  await robot.move(at(from), approach)
+  await robot.down()
+  await robot.move(at({ x: from.x + 6, y: from.y - 12 }), 60)
+  await robot.move(at(to), ms)
+  await robot.wait(100)
+  await robot.up()
+}
+
+/**
+ * Keys pressed for real with their drawn keycap: shown, pressed, held a little longer than a real
+ * press so that it can be read, released, gone. `keys` — robot key names, held in order.
+ */
+export async function press(page, robot, label, keys, { hold = 350, after = 500 } = {}) {
+  await page.evaluate(() => {
+    const a = document.activeElement
+    if (a && a !== document.body && !a.closest('.search')) a.blur()
+  })
+  await showKey(page, label, false)
+  await robot.wait(100)
+  await showKey(page, label, true)
+  for (const k of keys) await robot.key(k, 'down')
+  await robot.wait(hold)
+  for (const k of [...keys].reverse()) await robot.key(k, 'up')
+  await showKey(page, label, false)
+  await robot.wait(after)
+  await showKey(page, label, null)
+}
+
+/** Types text for real, letter by letter, whatever the keyboard layout. */
+export async function type(robot, text, ms = 55) {
+  for (const ch of text) {
+    await robot.char(ch)
+    await robot.wait(ms)
+  }
+}
+
+/** The finished clip: WebM for tips and help (1120 px), animated WebP for README and FAQ (960 px). */
+export function exportClip(raw, name, { from = 0.2 } = {}) {
+  const out = join(WORK, 'out')
+  mkdirSync(out, { recursive: true })
+  spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-ss', String(from), '-i', raw, '-vf', 'scale=1120:-2:flags=lanczos', '-c:v', 'libvpx-vp9', '-crf', '42', '-b:v', '0', '-row-mt', '1', '-an', join(out, `${name}.webm`)])
+  spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-ss', String(from), '-i', raw, '-vf', 'fps=12,scale=960:-2:flags=lanczos', '-c:v', 'libwebp_anim', '-quality', '55', '-compression_level', '6', '-loop', '0', join(out, `${name}.webp`)])
+  return join(out, `${name}.webm`)
+}
+
+/** Places of the demo (tz.md: the demo walk). Track points at the times of the photos. */
+export const PLACES = {
+  tower: { lat: 48.858264, lon: 2.29449 },
+  arc: { lat: 48.86175, lon: 2.33276 },
+  louvre: { lat: 48.8658573, lon: 2.3235045 },
+  tuileries: { lat: 48.8652, lon: 2.3245 },
+  6419: { lat: 48.865433, lon: 2.323164 },
+  6423: { lat: 48.865095, lon: 2.323426 },
+  6451: { lat: 48.864423, lon: 2.327107 }
+}
+
+/** Puts the photos of the walk (and, if asked, the tower) on their places in the demo copy. */
+export function placeWalk(demo, { tower = false } = {}) {
+  for (const n of [6419, 6423, 6451]) placePhoto(join(demo, `IMG_${n}.jpg`), PLACES[n].lat, PLACES[n].lon)
+  if (tower) placePhoto(join(demo, 'IMG_6058.jpg'), PLACES.tower.lat, PLACES.tower.lon)
 }

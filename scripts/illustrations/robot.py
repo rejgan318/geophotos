@@ -2,7 +2,7 @@
 
 Reads commands from stdin, one per line, answers "ok" after each:
   move X Y MS      — glide to the physical screen point in MS milliseconds (eased)
-  down / up        — left button
+  down / up        — left button; rdown / rup — right button
   key NAME down|up — shift, ctrl, alt, space or a letter
   wheel N          — N notches of the wheel, up (zoom in) if positive
   front            — bring the GeoPhotos window to the front (keys go only to it)
@@ -28,8 +28,8 @@ class _U(ctypes.Union):
 class INPUT(ctypes.Structure):
     _fields_ = [('type', wintypes.DWORD), ('u', _U)]
 
-MOVE, ABS, LDOWN, LUP, KEYUP = 0x1, 0x8000, 0x2, 0x4, 0x2
-VK = {'shift': 0x10, 'ctrl': 0x11, 'alt': 0x12, 'space': 0x20}
+MOVE, ABS, LDOWN, LUP, RDOWN, RUP, KEYUP = 0x1, 0x8000, 0x2, 0x4, 0x8, 0x10, 0x2
+VK = {'shift': 0x10, 'ctrl': 0x11, 'alt': 0x12, 'space': 0x20, 'enter': 0x0D, 'esc': 0x1B}
 
 def send(inp):
     user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
@@ -59,6 +59,8 @@ for line in sys.stdin:
     if a[0] == 'move': glide(float(a[1]), float(a[2]), float(a[3]))
     elif a[0] == 'down': mouse(LDOWN, *pos())
     elif a[0] == 'up': mouse(LUP, *pos())
+    elif a[0] == 'rdown': mouse(RDOWN, *pos())
+    elif a[0] == 'rup': mouse(RUP, *pos())
     elif a[0] == 'key':
         # Keys go only to GeoPhotos: never typed into another window.
         fg = user32.GetForegroundWindow()
@@ -96,5 +98,16 @@ for line in sys.stdin:
             continue
         user32.SetForegroundWindow(found[0])
         time.sleep(0.05)
+    elif a[0] == 'english':
+        # The English layout in the window in front (GeoPhotos) only: the program reads some
+        # shortcuts by the letter (Ctrl+A), and the recordings show them as in English Windows.
+        hkl = user32.LoadKeyboardLayoutW('00000409', 1)
+        user32.PostMessageW(user32.GetForegroundWindow(), 0x0050, 0, hkl)
+        time.sleep(0.2)
+    elif a[0] == 'char':
+        # A character as itself, whatever the keyboard layout (KEYEVENTF_UNICODE).
+        ch = ' ' if a[1] == 'space' else a[1]
+        for flags in (0x4, 0x4 | KEYUP):
+            i = INPUT(type=1); i.u.ki = KEYBDINPUT(0, ord(ch), flags, 0, 0); send(i)
     elif a[0] == 'wait': time.sleep(float(a[1]) / 1000)
     print('ok', flush=True)
