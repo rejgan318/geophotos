@@ -2789,7 +2789,8 @@ void app.whenReady().then(async () => {
       log.warn(`Cannot add setting ${name} to ${paths.user}: ${String(e)}`)
     }
   }
-  eggs = new Eggs(paths.eggs)
+  // Recordings of illustrations (scripts/illustrations) never show an egg (tz.md, § 9.3); dev only.
+  eggs = dev && process.env['GEOPHOTOS_NO_EGGS'] ? null : new Eggs(paths.eggs)
   updateJumpList()
   ui = { ...ui, mapMode: mapState?.thumbnails ? 'thumbs' : 'pins' }
   updateMenu(recentFolders)

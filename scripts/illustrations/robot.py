@@ -58,6 +58,12 @@ for line in sys.stdin:
     elif a[0] == 'down': mouse(LDOWN, *pos())
     elif a[0] == 'up': mouse(LUP, *pos())
     elif a[0] == 'key':
+        # Keys go only to GeoPhotos: never typed into another window.
+        buf = ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(user32.GetForegroundWindow(), buf, 256)
+        if 'GeoPhotos' not in buf.value:
+            print('error: not GeoPhotos in front: ' + buf.value, flush=True)
+            continue
         i = INPUT(type=1); i.u.ki = KEYBDINPUT(VK.get(a[1]) or ord(a[1].upper()), 0, KEYUP if a[2] == 'up' else 0, 0, 0); send(i)
     elif a[0] == 'wheel':
         for _ in range(abs(int(a[1]))):

@@ -4,7 +4,7 @@
 
 Manual geotagging of photos on a map for Windows, like the Map module of Adobe Lightroom.
 
-![Three photos dropped onto a track land along it, each at its own time](docs/img/photos-on-track.webp)
+![A photo dragged from the strip onto its place on the map](docs/img/photo-on-map.webp)
 
 > _Photos keep memories, and the brightest ones come back from the road: a hike in the mountains, a new country, a city where everything is a first. Later you want to look through them and remember not only **what** happened but **where**, and see it on a map._
 >
@@ -46,6 +46,7 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - three were taken during the walk: select them and drag onto the track line — each lands where you were at that moment;
 - the last one was not: find the landmark it shows (Ctrl+F) and drag the photo onto the mark.
 
+
 **File → Save** writes the coordinates into the files.
 
 ## Features
@@ -53,6 +54,9 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - **Chosen photos from one or several folders:** *File → Open Photos…* (Ctrl+O) opens only the photos chosen in its window (Shift/Ctrl+click; all of a folder — Ctrl+A); dropping a folder opens all of it. *File → Add Photos…* (Ctrl+Shift+O) or dropping files adds them to what is already in the strip, so photos from several folders (say, the camera's and the phone's) can be placed together. *Photos* here means photos, videos and tracks. Del takes the selected photos or track off the strip (the files stay). What is on the strip is kept for its folder: *File → Open Recent* brings it back as you left it — the chosen photos, the added ones, without those taken off.
 - **Tracks** (GPX, KML, KMZ, FIT, TCX, GeoJSON — from watches, navigators, apps): in the strip by their start time, with their shape as the thumbnail; on the map as lines in distinct colours, with waypoints as flags. Hovering a line shows the time of that point (local time of the place), the altitude and, when the file has them, heart rate, speed, cadence, temperature, power. Space on a track shows its summary (distance, time moving, stops, speeds, ascent and descent, heart rate) and its altitude profile over the dimmed map.
 - **Placing by a track:** for the current photo without coordinates a red ring on the track shows where you were when it was taken (by its time and time zone); a photo dropped next to the ring lands exactly there. Photos dragged onto a track in the strip each get their own place on it by their time; those taken outside the track stay as they are. The same works on the map: photos dropped onto a track line each go to their place by time (dropped beside it, they all go to the drop point); while you drag, dashed rings show where they will go.
+
+![Three photos dropped onto a track land along it, each at its own time](docs/img/photos-on-track.webp)
+
 - **Camera clock off:** if photos land on the track in the wrong places because the camera's clock was off (minutes, or a time zone), drop one of them with **Shift** onto the track line where you really were. GeoPhotos works out the difference and offers to correct the clock for all photos of that camera; the times in the files stay as they are.
 - **Map:** OpenStreetMap, Esri satellite, Google satellite and OpenTopoMap. Nearby markers are grouped. Markers or photo thumbnails on the map (key T); hovering a marker shows its thumbnail.
 - **Place search:** by name or address, through Nominatim.

@@ -20,7 +20,8 @@ export async function openStudio({ width, height, x = 120, y = 60 }) {
   cpSync(join(ROOT, 'demo'), demo, { recursive: true })
   mkdirSync(profile, { recursive: true })
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ language: 'en' }))
-  const app = await _electron.launch({ args: ['.', `--user-data-dir=${profile}`, demo], cwd: ROOT })
+  // No easter eggs in the recordings (tz.md, 9.3).
+  const app = await _electron.launch({ args: ['.', `--user-data-dir=${profile}`, demo], cwd: ROOT, env: { ...process.env, GEOPHOTOS_NO_EGGS: '1' } })
   const page = await app.firstWindow()
   const geo = await app.evaluate(({ BrowserWindow, screen }, b) => {
     const w = BrowserWindow.getAllWindows()[0]
@@ -50,7 +51,10 @@ export async function tilesLoaded(page, settle = 800) {
 /** The map's zoom and the page point of a place, read from a loaded tile (the map object is not reachable). */
 export async function mapPoint(page, lat, lon) {
   return page.evaluate(({ lat, lon }) => {
-    const tile = [...document.querySelectorAll('img.leaflet-tile-loaded')].find((i) => /\/\d+\/\d+\/\d+/.test(i.src))
+    // The level on top is the current zoom; the others are kept while the map zooms.
+    const levels = [...document.querySelectorAll('.leaflet-tile-container')]
+    const top = levels.sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex))[0]
+    const tile = [...top.querySelectorAll('img.leaflet-tile-loaded')].find((i) => /\/\d+\/\d+\/\d+/.test(i.src))
     const [z, x, y] = tile.src.match(/\/(\d+)\/(\d+)\/(\d+)/).slice(1).map(Number)
     const r = tile.getBoundingClientRect()
     const n = 2 ** z
@@ -71,8 +75,11 @@ export function startRobot() {
   const py = spawn(PYTHON, ['-I', join(import.meta.dirname, 'robot.py')], { stdio: ['pipe', 'pipe', 'inherit'] })
   const lines = createInterface({ input: py.stdout })
   const waiting = []
-  lines.on('line', () => waiting.shift()?.())
-  const cmd = (c) => new Promise((ok) => { waiting.push(ok); py.stdin.write(c + '\n') })
+  lines.on('line', (l) => waiting.shift()?.(l))
+  const cmd = (c) => new Promise((ok, fail) => {
+    waiting.push((l) => (l.startsWith('error') ? fail(new Error(l)) : ok()))
+    py.stdin.write(c + '\n')
+  })
   return {
     move: (p, ms = 600) => cmd(`move ${p.x} ${p.y} ${ms}`),
     down: () => cmd('down'),
