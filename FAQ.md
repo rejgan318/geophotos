@@ -6,7 +6,7 @@
 
 **What is it?** GeoPhotos is a light, free program for placing photos on a map. It is another way to look at your photo collection — from a bird's-eye view, from the height of a map. It never touches the picture itself: the coordinates go into the file's metadata or next to it, into an XMP file. Lightroom, Immich, Google Photos, phones and other programs see the result — for photos and for videos alike. Photos from a phone already have coordinates? Open them or drag the folder into the window — GeoPhotos shows all of them on one map at once.
 
-**How do I try it?** On the first start, demo photos open with the track of a walk: one is already in place, three land on the track with a single drop, and the last one you find and place yourself.
+**How do I try it?** On the first start, demo photos open with the track of a walk: one is already in place, three land on the track with a single drop, and the last one you find and place yourself. A track is not required: without one, photos are simply dragged onto the map.
 
 ![The demo: three photos onto the track with one drop; the last one found with Ctrl+F and dropped on the mark](docs/img/try-demo.webp)
 
