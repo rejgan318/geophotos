@@ -1054,7 +1054,9 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         }
         return
       }
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') {
+      // Ctrl+A — all the photos shown; by the physical key, as the others, so also in the Russian
+      // layout («Ф»): by the letter it fell through to the page's own select-all of its text.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyA') {
         e.preventDefault()
         selectAllShown()
         return
