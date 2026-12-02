@@ -97,7 +97,8 @@ export const SCENES = {
     }
   },
 
-  // 9. Address and altitude for the selected photos; Space shows them.
+  // 9. Address and altitude for the selected photos; the cursor shows them on a thumbnail (author's
+  // decision: no photo view at the end, it shows them too faintly).
   'address-altitude': {
     prepare: (demo) => placeWalk(demo),
     setup: async ({ page }) => {
@@ -126,12 +127,6 @@ export const SCENES = {
         await robot.move(at({ x: r.x + r.width / 2, y: r.y + r.height / 2 }), 350)
         await robot.wait(1300)
       }
-      // Space: the photo large, its address and altitude in the corner — the cursor goes there.
-      await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
-      await robot.move(at({ x: 150, y: 42 }), 350)
-      await robot.wait(1400)
-      await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
-      await robot.wait(500)
     }
   },
 
