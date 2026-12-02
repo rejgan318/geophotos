@@ -1269,6 +1269,19 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       return
     }
     saveWaiting = false
+    // Tools → Utilities (tz.md, § 9.3): the same overlay; edits wait until the files are written.
+    if (s.phase === 'utility') {
+      saving = true
+      progressText.textContent = s.text
+      progress.hidden = false
+      return
+    }
+    if (s.phase === 'utilityDone') {
+      saving = false
+      progress.hidden = true
+      note(s.text)
+      return
+    }
     if (s.phase === 'progress') {
       saving = true
       progressText.textContent = t('save.progress', { done: s.done, total: s.total })

@@ -1,3 +1,4 @@
+import type { UserUtility } from './utilities'
 /** Settings as described by schemas/settings.schema.json. */
 export interface TileSource {
   name?: string
@@ -34,6 +35,8 @@ export interface Settings {
   save: { xmpOnly: boolean }
   /** Colours of tracks, in their order in the strip; zoom from which waypoint names show (tz.md, § 3.9.5). */
   tracks: { colors: string[]; labelZoom: number }
+  /** Own exiftool commands of Tools → Utilities (tz.md, § 9.3). */
+  utilities: UserUtility[]
 }
 
 /** Look of map markers (tz.md, § 4.8.1). */

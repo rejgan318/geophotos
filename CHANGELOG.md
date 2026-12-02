@@ -6,6 +6,17 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.52.0 — exiftool utilities — 2026-12-02
+
+**Added**
+- Tools → Utilities: exiftool commands for the selected photos (author's decision 2026-12-02).
+  - Show All Metadata: all tags of the files by group, with their names, opened as a text file (one section per photo). Changes nothing.
+  - Remove All Metadata Except Location and Date: keeps the coordinates, altitude, direction, subject and address, the date and time of shooting, the orientation and the colour profile, and the HDR gain map and motion photo video; everything else goes (author's decision 2026-12-02). RAW and video are skipped. An iPhone live photo becomes a plain one: the tie to its MOV goes with Apple's data, the MOV stays on the strip as a video of its own with its metadata; the question warns about it (author's decision 2026-12-02).
+  - Remove Motion Photo Video: the video inside an Android motion photo (Google format: Xiaomi, Pixel and others) goes, the HDR gain map stays. exiftool cannot remove only the video, so the program cuts it off a copy of the file and replaces the file only after exiftool confirms the copy (author's decision 2026-12-02). Samsung's own format is not supported yet.
+  - Your own utilities: the `utilities` list in the settings file — a name, the arguments of exiftool, `readOnly`, `showOutput`. They run exactly as written, RAW included.
+  - A utility that changes files writes at once, past Save and Undo: it asks first, with the number of files and what is skipped; unsaved changes of the selected photos are saved first (Save and Run). The changed photos are read again. The result is in the status bar, the output of exiftool in the log.
+  - A built-in utility is not available when it would skip every selected photo (an iPhone live photo for Remove Motion Photo Video, say) (author's decision 2026-12-02); with `save.xmpOnly` the built-in utilities that change files are not available.
+
 ## 0.51.0 — Context menu items in Edit, Show on Map for several photos, direction for one photo — 2026-12-02
 
 **Added**

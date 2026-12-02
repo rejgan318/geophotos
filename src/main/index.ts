@@ -6,7 +6,8 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nati
 import { windowTitle } from '@shared/app-info'
 import { pathsFromArgv } from '@shared/argv'
 import { isBatch, parseBatchArgs } from '@shared/batch-args'
-import { isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
+import { formatOf, isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
+import { BUILTIN_SPEC, BUILTIN_UTILITIES, countOutcomes, forbiddenArg, REMOVE_ALL_ARGS, SHOW_ALL_ARGS, skipReason, type UtilityRef, type UtilitySpec, type UtilityTarget } from '@shared/utilities'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
 import { cameraKey, takesClock, withClock, type Clocks } from '@shared/clock'
@@ -67,7 +68,8 @@ import { hasSubfolders, scanFiles, scanFolder, type PhotoSource, type ScannedFol
 import { listLanguages, loadStrings } from './locales'
 import { AUTO_LANGUAGE, resolveLanguage } from '@shared/language'
 import { log, setupLog } from './logger'
-import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID, type MenuData } from './menu'
+import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID, utilityItemId, type MenuData } from './menu'
+import { clearOutput, removeMotionVideo, runOnFile, writeOutput, type FileResult } from './utilities'
 import { savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
 import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
@@ -391,6 +393,8 @@ async function startup(): Promise<boolean> {
   if (!found) return false
   settings = { ...settings, exiftoolPath: found.path }
   exiftoolVer = found.version
+  // The output files of the utilities of the last run go (tz.md, § 9.3).
+  void clearOutput()
   exiftool = new ExifTool(settings.exiftoolPath)
   // As many thumbnails at once as there are exiftool processes (previews of RAW come from them), at least 3.
   thumbnails = new ThumbnailService(exiftool, () => Math.max(3, exiftool.size), systemThumbnail)
@@ -1202,6 +1206,235 @@ function editData(kind: 'address' | 'altitude'): void {
   else getFor(kind, pickedItems())
 }
 
+/** A utility of Tools → Utilities runs (tz.md, § 9.3): another one, Save and edits wait. */
+let runningUtility = false
+
+/** The name of a utility in the menu and the status bar. */
+function utilityName(ref: UtilityRef): string {
+  return 'builtin' in ref ? t(`utility.${ref.builtin}`).replace(/&/g, '') : (settings.utilities[ref.user]?.name ?? '')
+}
+
+function utilitySpec(ref: UtilityRef): UtilitySpec | null {
+  if ('builtin' in ref) return BUILTIN_SPEC[ref.builtin]
+  const u = settings.utilities[ref.user]
+  return u ? { readOnly: !!u.readOnly, showOutput: !!u.showOutput } : null
+}
+
+/**
+ * Whether the item of the utility is available: photos are selected (tracks do not count), nothing
+ * is being saved; the built-in ones that change files — not with `save.xmpOnly`, which promises
+ * that no photo file is changed (author's decision 2026-12-02).
+ */
+function utilityEnabled(ref: UtilityRef): boolean {
+  const spec = utilitySpec(ref)
+  if (!spec || saving || runningUtility || asking) return false
+  if ('builtin' in ref && !spec.readOnly && settings.save.xmpOnly) return false
+  // Not when it would skip every selected photo: an iPhone live photo for Remove Motion Photo Video, say.
+  const folder = current
+  return !!folder && pickedItems().some((p) => !p.track && !skipReason(ref, utilityTarget(folder.sources[p.id]!)))
+}
+
+/** What the skip rules of the utilities need to know of a file (tz.md, § 9.3). */
+function utilityTarget(source: PhotoSource): UtilityTarget {
+  const f = formatOf(source.path)
+  return { raw: !!f?.raw, video: !!f?.video, live: source.live?.kind ?? null }
+}
+
+/** Tools → Utilities → …: the selected photos, one exiftool command each (tz.md, § 9.3). */
+async function runUtility(ref: UtilityRef): Promise<void> {
+  if (!win || !current || !utilityEnabled(ref)) return
+  const spec = utilitySpec(ref)!
+  const name = utilityName(ref)
+  const user = 'user' in ref ? settings.utilities[ref.user]! : null
+  if (user) {
+    const bad = forbiddenArg(user.args)
+    if (bad !== null) {
+      log.error(`Utility "${name}": the argument ${bad} is not allowed`)
+      sendSaveState({ phase: 'utilityDone', text: t('utility.forbidden', { name, arg: bad }) })
+      return
+    }
+  }
+  const paths = pickedItems()
+    .filter((p) => !p.track)
+    .map((p) => p.path)
+
+  // A utility that writes goes past Save: unsaved changes of these photos are saved first.
+  if (!spec.readOnly) {
+    const dirty = pickedItems().filter((p) => !p.track && p.modified)
+    if (dirty.length) {
+      if (!(await askBox({ title: name, message: t('utility.unsaved', { count: dirty.length }), yes: t('utility.saveAndRun') }))) return
+      const failed = await save(new Set(dirty.map((p) => p.id)))
+      if (failed === null || failed.length || !current) return
+    }
+  }
+
+  // What it runs on, and what it leaves (by the paths: saving may have read the photos again).
+  const byPath = new Map(entriesOf(current).map((e) => [e.photo.path.toLowerCase(), e]))
+  const targets = paths.flatMap((p) => {
+    const e = byPath.get(p.toLowerCase())
+    if (!e) return []
+    return [{ path: e.source.path, skip: skipReason(ref, utilityTarget(e.source)), pair: e.source.live?.kind === 'pair' }]
+  })
+  const run = targets.filter((x) => !x.skip)
+  const skipped = targets.filter((x) => x.skip)
+  const reasons = [...new Set(skipped.map((x) => t(`utility.skip.${x.skip}`)))].join(', ')
+  if (!run.length) {
+    sendSaveState({ phase: 'utilityDone', text: t('utility.nothing', { name, reasons }) })
+    return
+  }
+  if (!spec.readOnly) {
+    // Remove All breaks an iPhone pair (tz.md, § 9.3): the question says so.
+    const pairs = 'builtin' in ref && ref.builtin === 'removeAllExceptLocation' ? run.filter((x) => x.pair).length : 0
+    const detail = [
+      t('utility.confirmDetail'),
+      ...(pairs ? [t('utility.livePairs', { count: pairs })] : []),
+      ...(skipped.length ? [t('utility.willSkip', { count: skipped.length, reasons })] : [])
+    ].join('\n\n')
+    if (!(await askBox({ title: name, message: t('utility.confirm', { count: run.length }), detail, yes: t('utility.run'), warning: true }))) return
+  }
+  if (!current || !utilityEnabled(ref)) return
+
+  // As while saving: edits, opening and closing wait (§ 6.8); the window shows the overlay.
+  runningUtility = true
+  saving = true
+  refreshEditState()
+  const started = Date.now()
+  log.info(`Utility "${name}" on ${run.length} file(s)${skipped.length ? `, ${skipped.length} skipped` : ''}${user ? `: exiftool ${user.args.join(' ')}` : ''}`)
+  const results: FileResult[] = []
+  try {
+    exiftool.ensureWorkers(workersFor(run.length))
+    let done = 0
+    sendSaveState({ phase: 'utility', text: t('utility.progress', { name, done, total: run.length }) })
+    const builtin = 'builtin' in ref ? ref.builtin : null
+    const args = user ? user.args : builtin === 'showAllMetadata' ? SHOW_ALL_ARGS : REMOVE_ALL_ARGS
+    const one = async (path: string): Promise<FileResult> => {
+      const r = builtin === 'removeMotionVideo' ? await removeMotionVideo(exiftool, path) : await runOnFile(exiftool, args, path, spec.readOnly)
+      done++
+      sendSaveState({ phase: 'utility', text: t('utility.progress', { name, done, total: run.length }) })
+      return r
+    }
+    // A few at a time: the exiftool processes share them.
+    const queue = run.map((x) => x.path)
+    const workers = Array.from({ length: Math.min(exiftool.size, queue.length) }, async () => {
+      for (let p = queue.shift(); p !== undefined; p = queue.shift()) results.push(await one(p))
+    })
+    await Promise.all(workers)
+    // The output always goes to the log (tz.md, §§ 6.9, 9.3).
+    for (const r of results) {
+      const head = `Utility "${name}": ${r.path}: ${r.outcome}${r.message ? ` — ${r.message}` : ''}`
+      if (r.outcome === 'error') log.error(head)
+      else log.info(head)
+      if (r.output && !spec.showOutput) log.verbose(r.output)
+    }
+    for (const x of skipped) log.info(`Utility "${name}": ${x.path}: skipped — ${x.skip}`)
+    if (spec.showOutput) {
+      const order = new Map(run.map((x, i) => [x.path, i]))
+      results.sort((a, b) => order.get(a.path)! - order.get(b.path)!)
+      const file = await writeOutput(name, results)
+      log.info(`Utility "${name}": output in ${file}`)
+      const err = await shell.openPath(file)
+      if (err) log.error(`Cannot open ${file}: ${err}`)
+    }
+    log.info(`Utility "${name}" done in ${((Date.now() - started) / 1000).toFixed(2)} s`)
+  } catch (e) {
+    log.error(`Utility "${name}" failed: ${String(e)}`)
+  } finally {
+    runningUtility = false
+    saving = false
+  }
+  // The changed files are read again: thumbnails, coordinates, live photos (§ 9.3).
+  const changed = results.filter((r) => r.outcome === 'changed').map((r) => r.path)
+  if (!spec.readOnly && changed.length) await rereadFiles(changed)
+  const n = countOutcomes([...results.map((r) => r.outcome), ...skipped.map(() => 'skipped' as const)])
+  const errors = run.length - results.length + n.error
+  const parts = [
+    ...(n.read ? [t('utility.read', { count: n.read })] : []),
+    ...(n.changed ? [t('utility.changed', { count: n.changed })] : []),
+    ...(n.unchanged ? [t('utility.unchanged', { count: n.unchanged })] : []),
+    ...(n.skipped ? [t('utility.skipped', { count: n.skipped })] : []),
+    ...(errors ? [t('utility.errors', { count: errors })] : [])
+  ]
+  sendSaveState({ phase: 'utilityDone', text: t(errors ? 'utility.resultLog' : 'utility.result', { name, list: parts.join(', ') }) })
+  refreshEditState()
+}
+
+/** A question with "yes" and Cancel; true — yes. */
+async function askBox(o: { title: string; message: string; detail?: string; yes: string; warning?: boolean }): Promise<boolean> {
+  if (!win || asking) return false
+  asking = true
+  try {
+    const { response } = await dialog.showMessageBox(win, {
+      type: o.warning ? 'warning' : 'question',
+      title: o.title,
+      message: o.message,
+      ...(o.detail ? { detail: o.detail } : {}),
+      buttons: [o.yes, t('unsaved.cancel')],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    })
+    return response === 0
+  } finally {
+    asking = false
+  }
+}
+
+/**
+ * Files changed outside of Save (Tools → Utilities, tz.md, § 9.3) are read again: their photos
+ * on the strip get what the files hold now; the rest of the strip, the selection, the filter,
+ * the map stay. Undo starts again, as after Save.
+ */
+async function rereadFiles(paths: readonly string[]): Promise<void> {
+  if (!win || !current) return
+  const base = current.project
+  let scanned: ScannedFolder
+  try {
+    scanned = await scanFiles(base.folder, paths, exiftool)
+  } catch (e) {
+    log.error(`Cannot read the changed files again: ${String(e)}`)
+    return
+  }
+  if (!current) return
+  const fresh = new Map(
+    withClocks(entriesOfScan(scanned), current.project.clocks).map((e) => [e.photo.path.toLowerCase(), { ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }])
+  )
+  let before = entriesOf(current)
+  // An iPhone pair the utility broke (Remove All, § 9.3): its MOV, hidden with the photo till now,
+  // joins the strip as a video of its own.
+  const broken = before.flatMap((e) =>
+    e.source.live?.kind === 'pair' && fresh.has(e.photo.path.toLowerCase()) && fresh.get(e.photo.path.toLowerCase())!.source.live?.kind !== 'pair' ? [e.source.live.video.path] : []
+  )
+  let project = current.project
+  if (broken.length) {
+    try {
+      const movs = await scanFiles(base.folder, broken, exiftool)
+      if (!current) return
+      before = [...entriesOf(current), ...withClocks(entriesOfScan(movs), current.project.clocks).map((e) => ({ ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }))]
+      project = withAdded(current.project, broken)
+      log.info(`Live pairs broken by a utility, their videos on the strip: ${broken.join(', ')}`)
+    } catch (e) {
+      log.error(`Cannot read the videos of broken pairs: ${String(e)}`)
+    }
+  }
+  const pickedPaths = new Set(pickedItems().map((p) => p.path.toLowerCase()))
+  const curPath = ui.current === null ? null : (current.data.photos[ui.current]?.path ?? null)
+  const entries = renumber(before.map((e) => fresh.get(e.photo.path.toLowerCase()) ?? e))
+  for (const p of paths) {
+    thumbnails.forget(p)
+    liveVideos.delete(p)
+  }
+  generation++
+  lastRemoval = null
+  const cur = curPath ? (entries.find((e) => samePath(e.photo.path, curPath))?.photo.id ?? null) : null
+  current = projectOf(entries, project, cur)
+  selection = new Set(entries.filter((e) => pickedPaths.has(e.photo.path.toLowerCase())).map((e) => e.photo.id))
+  clearHistory()
+  win.webContents.send(IPC.folderLoaded, { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids: [...selection], filter: ui.filter } })
+  storeProject()
+  log.info(`Read again after a utility: ${paths.length} file(s)`)
+  reportReadErrors(entries.filter((e) => fresh.has(e.photo.path.toLowerCase())).map((e) => e.photo))
+}
+
 function updateMenu(recent: string[]): void {
   Menu.setApplicationMenu(
     buildMenu(
@@ -1226,6 +1459,7 @@ function updateMenu(recent: string[]): void {
         toggleView: () => win?.webContents.send(IPC.command, { type: 'toggleView' }),
         showOnMap: () => win?.webContents.send(IPC.command, { type: 'showOnMap' }),
         setLanguage: (code) => void setLanguage(code),
+        runUtility: (ref) => void runUtility(ref),
         toggleThumbnails: () => win?.webContents.send(IPC.command, { type: 'toggleThumbnails' }),
         toggleGrid: () => win?.webContents.send(IPC.command, { type: 'toggleGrid' }),
         undo: () => undoRedo('undo'),
@@ -1241,7 +1475,8 @@ function updateMenu(recent: string[]): void {
       { list: languages, current: settings.language },
       ui.filter,
       menuLocked,
-      menuData
+      menuData,
+      settings.utilities.map((u) => u.name)
     )
   )
   menuFilter = ui.filter
@@ -1431,6 +1666,9 @@ function refreshEditState(): void {
   enable(MENU_ID.address, address.enabled)
   enable(MENU_ID.altitude, altitude.enabled)
   enable(MENU_ID.setDirection, !saving && picked.length === 1 && !!currentPhoto?.coords && !currentPhoto.track)
+  // Tools → Utilities (§ 9.3).
+  for (const id of BUILTIN_UTILITIES) enable(utilityItemId({ builtin: id }), utilityEnabled({ builtin: id }))
+  settings.utilities.forEach((_, i) => enable(utilityItemId({ user: i }), utilityEnabled({ user: i })))
 
   // The View menu follows the window: mode, active filter; an empty filter is not available.
   const viewItem = menu?.getMenuItemById(MENU_ID.photoView)

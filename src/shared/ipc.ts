@@ -416,6 +416,10 @@ export type SaveState =
   /** The wait was cancelled by Esc (§ 5.5, 0.49.0): nothing was saved. */
   | { phase: 'cancelled' }
   | { phase: 'done'; saved: number; failed: number }
+  /** A utility of Tools → Utilities runs (tz.md, § 9.3): the overlay says what; the window waits. */
+  | { phase: 'utility'; text: string }
+  /** The utility ended: the result in the status bar. */
+  | { phase: 'utilityDone'; text: string }
 
 /** Addresses and altitudes still to find: points left and about how long, seconds (§§ 5.5, 5.6). */
 export interface QueueState {

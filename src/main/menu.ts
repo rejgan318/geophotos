@@ -2,6 +2,7 @@ import { Menu, type MenuItemConstructorOptions } from 'electron'
 import type { Translate } from '@shared/i18n'
 import { placeMenuItems, type PlaceMenuItem, type PlaceMenuKind, type StripFilter, type StripPosition } from '@shared/ipc'
 import type { ContextItem, ContextItemState } from '@shared/context-menu'
+import { BUILTIN_UTILITIES, type UtilityRef } from '@shared/utilities'
 
 export interface MenuHandlers {
   openFolder(): void
@@ -30,6 +31,7 @@ export interface MenuHandlers {
   setStripPosition(position: StripPosition): void
   nextFilter(): void
   setLanguage(code: string): void
+  runUtility(ref: UtilityRef): void
   shortcuts(): void
   about(): void
 }
@@ -55,6 +57,11 @@ export const MENU_ID = {
   strip: { bottom: 'view.strip.bottom', left: 'view.strip.left' },
   filter: 'view.filter'
 } as const
+
+/** Id of an item of Tools → Utilities (tz.md, § 9.3): enabled by the selection. */
+export function utilityItemId(ref: UtilityRef): string {
+  return 'builtin' in ref ? `tools.utility.${ref.builtin}` : `tools.utility.user.${ref.user}`
+}
 
 /** Names of the filters in View → Filter: … (tz.md, § 4.9). */
 const FILTER_NAME: Record<StripFilter, string> = {
@@ -82,7 +89,8 @@ export function buildMenu(
   languages: { list: { code: string; name: string }[]; current: string } = { list: [], current: '' },
   filter: StripFilter = 'all',
   locked = false,
-  data: MenuData = { address: 'get', altitude: 'get' }
+  data: MenuData = { address: 'get', altitude: 'get' },
+  userUtilities: readonly string[] = []
 ): Menu {
   const recentItems: MenuItemConstructorOptions[] = recent.length
     ? [
@@ -213,7 +221,7 @@ export function buildMenu(
       ...devItems
     ]
   })
-  // Tools: the language, the settings file and the log folder (tz.md, §§ 2.3, 8.2, 6.9).
+  // Tools: the language, the utilities, the settings file and the log folder (tz.md, §§ 2.3, 9.3, 8.2, 6.9).
   // Addresses and altitudes are in the context menu of a photo since 0.49.0 (§§ 5.5, 5.6).
   template.push({
     label: t('menu.tools'),
@@ -227,6 +235,16 @@ export function buildMenu(
           checked: code === languages.current,
           click: () => h.setLanguage(code)
         }))
+      },
+      // exiftool utilities for the selected photos (tz.md, § 9.3): the built-in ones, then those of
+      // the settings, named as written there ("&" doubled: not an access key).
+      {
+        label: t('menu.utilities'),
+        submenu: [
+          ...BUILTIN_UTILITIES.map((id) => ({ id: utilityItemId({ builtin: id }), label: t(`utility.${id}`), enabled: false, click: () => h.runUtility({ builtin: id }) })),
+          ...(userUtilities.length ? [{ type: 'separator' as const }] : []),
+          ...userUtilities.map((name, i) => ({ id: utilityItemId({ user: i }), label: name.replace(/&/g, '&&'), enabled: false, click: () => h.runUtility({ user: i }) }))
+        ]
       },
       { type: 'separator' },
       { label: t('menu.openSettings'), click: h.openSettings },

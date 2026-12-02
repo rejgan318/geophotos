@@ -118,6 +118,12 @@ export class ThumbnailService {
     return p
   }
 
+  /** A file changed (Tools → Utilities): its images are made again. */
+  forget(path: string): void {
+    this.cache.delete(path)
+    this.large.delete(path)
+  }
+
   clear(): void {
     this.cache.clear()
     this.large.clear()

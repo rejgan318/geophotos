@@ -236,9 +236,43 @@
           "description": "true: no photo or video file is ever changed — coordinates, address, altitude and direction go to an XMP file next to it, named after the whole file name (IMG_0001.JPG → IMG_0001.JPG.xmp); RAW files keep IMG_0001.xmp, as in Lightroom. Lightroom and Windows Explorer do not read such XMP files of JPEGs. For the paranoid who trust no program with their originals — this one included :)"
         }
       }
+    },
+    "utilities": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/definitions/utility" },
+      "description": "Your own exiftool commands in Tools → Utilities, after the built-in ones. Each runs on the selected photos: the program adds their paths to the arguments and nothing else, so a utility does exactly what is written, RAW files included. Example: [{ \"name\": \"Remove Keywords\", \"args\": [\"-overwrite_original\", \"-XMP-dc:Subject=\", \"-IPTC:Keywords=\"] }]. Without -overwrite_original exiftool keeps a copy of each changed file as *_original. A utility that changes files writes at once, past Save and Undo: the program asks first. The output of exiftool goes to the log."
     }
   },
   "definitions": {
+    "utility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "args"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name in the menu, as written (not translated)."
+        },
+        "args": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Arguments of exiftool, one per item, as on the command line; the paths of the files are added after them."
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "true: the utility changes nothing (it only prints), so it runs without asking and the photos are not read again."
+        },
+        "showOutput": {
+          "type": "boolean",
+          "default": false,
+          "description": "true: the output is also opened as a text file, a section per photo."
+        }
+      }
+    },
     "tileSource": {
       "type": "object",
       "additionalProperties": false,
