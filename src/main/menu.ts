@@ -13,6 +13,8 @@ export interface MenuHandlers {
   copyCoords(): void
   pasteCoords(): void
   clearCoords(): void
+  editData(kind: 'address' | 'altitude'): void
+  setDirection(): void
   removeFromStrip(): void
   selectAll(): void
   openSettings(): void
@@ -41,6 +43,9 @@ export const MENU_ID = {
   copyCoords: 'edit.copyCoords',
   pasteCoords: 'edit.pasteCoords',
   clearCoords: 'edit.clearCoords',
+  address: 'edit.address',
+  altitude: 'edit.altitude',
+  setDirection: 'edit.setDirection',
   removeFromStrip: 'edit.removeFromStrip',
   selectAll: 'edit.selectAll',
   photoView: 'view.photo',
@@ -59,6 +64,15 @@ const FILTER_NAME: Record<StripFilter, string> = {
   modified: 'menu.filterModified'
 }
 
+/**
+ * Get or Delete in the Edit items of the address and the altitude (tz.md, § 4.9, 0.51.0): as in the
+ * photo's context menu. Electron on Windows does not change a label of a built menu: it is built anew.
+ */
+export interface MenuData {
+  address: 'get' | 'delete'
+  altitude: 'get' | 'delete'
+}
+
 /** Traditional window menu (tz.md, § 4.9). Reload and developer tools exist only in development. */
 export function buildMenu(
   t: Translate,
@@ -67,7 +81,8 @@ export function buildMenu(
   dev: boolean,
   languages: { list: { code: string; name: string }[]; current: string } = { list: [], current: '' },
   filter: StripFilter = 'all',
-  locked = false
+  locked = false,
+  data: MenuData = { address: 'get', altitude: 'get' }
 ): Menu {
   const recentItems: MenuItemConstructorOptions[] = recent.length
     ? [
@@ -116,6 +131,11 @@ export function buildMenu(
       editItem(MENU_ID.copyCoords, 'menu.copyCoords', 'CmdOrCtrl+C', h.copyCoords),
       editItem(MENU_ID.pasteCoords, 'menu.pasteCoords', 'CmdOrCtrl+V', h.pasteCoords),
       editItem(MENU_ID.clearCoords, 'menu.clearCoords', 'CmdOrCtrl+Delete', h.clearCoords),
+      { type: 'separator' },
+      // The context menu's items for the selected photos, here to be found (tz.md, § 4.9, 0.51.0).
+      { id: MENU_ID.address, label: t(data.address === 'get' ? 'menu.getAddress' : 'menu.deleteAddress'), enabled: false, click: () => h.editData('address') },
+      { id: MENU_ID.altitude, label: t(data.altitude === 'get' ? 'menu.getAltitude' : 'menu.deleteAltitude'), enabled: false, click: () => h.editData('altitude') },
+      { id: MENU_ID.setDirection, label: t('menu.setDirection'), enabled: false, click: h.setDirection },
       { type: 'separator' },
       editItem(MENU_ID.removeFromStrip, 'menu.removeFromStrip', 'Delete', h.removeFromStrip),
       { type: 'separator' },

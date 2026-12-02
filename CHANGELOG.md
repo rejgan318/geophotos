@@ -6,6 +6,21 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.51.0 — Context menu items in Edit, Show on Map for several photos, direction for one photo — 2026-12-02
+
+**Added**
+- Get Address / Delete Address, Get Altitude / Delete Altitude and Set Direction… are in the Edit menu too, not only in the photo's context menu: for the selected photos, as there (author's decision 2026-12-02: in the context menu alone they are not found).
+- Show on Map (C) with several photos selected fits all of them with coordinates, and the selected tracks whole; the whole strip — Ctrl+A, then C. With one photo selected it works as before.
+
+**Changed**
+- Set Direction…: if the photo's marker is off the edge of the map, the map first pans to it.
+- The direction is set for one photo only: Set Direction… is available when one photo is selected; Alt+drag from a marker selects that photo alone, as a click (author's decision 2026-12-02: with several photos the result was seen only on the current one).
+- Access keys (the underlined letters for Alt) of the Edit menu and of the photo's context menu no longer repeat within a menu, in all three languages.
+
+**Decisions**
+- Planned: exiftool utilities — Tools → Utilities, ready-made exiftool commands for the selected photos (Show All Metadata, Remove All Metadata Except Location, Remove Motion Photo Video) and your own ones in the settings (author's decision 2026-12-02).
+- Possible later: GeoPhotos marking itself in the XMP edit history (`xmpMM:History`) when it writes; EXIF `Software` is not touched (author's decision 2026-12-02).
+
 ## 0.50.0 — FAQ in the repository, a link from the help — 2026-12-02
 
 **Added**

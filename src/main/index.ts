@@ -44,7 +44,7 @@ import {
 } from '@shared/ipc'
 import { parsePaste, wikipediaCoords, wikipediaRequest } from '@shared/smart-paste'
 import { addressText, formatCoords, type FileMeta, type LatLon, type Photo } from '@shared/photo'
-import { contextItems, hasData, GRID_THUMB, validGridThumb, validStripThumb } from '@shared/context-menu'
+import { canShowOnMap, contextItems, dataItem, hasData, GRID_THUMB, validGridThumb, validStripThumb } from '@shared/context-menu'
 import { UndoHistory, type UndoKind } from '@shared/undo'
 import { addRecentPlace, addressName, removeRecentPlace, type Place } from '@shared/search'
 import { addRecent, idsByPath, removeRecent, samePath } from '@shared/recent'
@@ -67,7 +67,7 @@ import { hasSubfolders, scanFiles, scanFolder, type PhotoSource, type ScannedFol
 import { listLanguages, loadStrings } from './locales'
 import { AUTO_LANGUAGE, resolveLanguage } from '@shared/language'
 import { log, setupLog } from './logger'
-import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID } from './menu'
+import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID, type MenuData } from './menu'
 import { savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
 import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
@@ -1181,6 +1181,26 @@ async function chooseAddFiles(): Promise<void> {
 let menuFilter: StripFilter = 'all'
 /** Help or About is open in the window: the menu bar is unavailable (tz.md, § 4.9). */
 let menuLocked = false
+/** Get or Delete in the Edit items of the address and the altitude of the menu now shown (§ 4.9). */
+let menuData: MenuData = { address: 'get', altitude: 'get' }
+
+/** The selected photos and tracks, in the order of their ids. */
+function pickedItems(): Photo[] {
+  const photos = current?.data.photos ?? []
+  return [...selection].map((id) => photos[id]).filter((p): p is Photo => !!p)
+}
+
+/** Edit → Get / Delete Address (or Altitude), as the context menu's item (tz.md, §§ 4.9, 5.5, 5.6). */
+function menuDataState(kind: 'address' | 'altitude'): ReturnType<typeof dataItem> {
+  return dataItem(kind, pickedItems().filter((p) => !p.track), saving)
+}
+
+function editData(kind: 'address' | 'altitude'): void {
+  const state = menuDataState(kind)
+  if (!state.enabled) return
+  if (state.item.startsWith('delete')) deleteData(kind, pickedItems())
+  else getFor(kind, pickedItems())
+}
 
 function updateMenu(recent: string[]): void {
   Menu.setApplicationMenu(
@@ -1199,6 +1219,8 @@ function updateMenu(recent: string[]): void {
         copyCoords: () => win?.webContents.send(IPC.command, { type: 'copyCoords' }),
         pasteCoords: () => win?.webContents.send(IPC.command, { type: 'pasteCoords' }),
         clearCoords: () => win?.webContents.send(IPC.command, { type: 'clearCoords' }),
+        editData: (kind) => editData(kind),
+        setDirection: () => win?.webContents.send(IPC.command, { type: 'setDirection' }),
         removeFromStrip: () => win?.webContents.send(IPC.command, { type: 'removeFromStrip' }),
         selectAll: () => win?.webContents.send(IPC.command, { type: 'selectAll' }),
         toggleView: () => win?.webContents.send(IPC.command, { type: 'toggleView' }),
@@ -1218,7 +1240,8 @@ function updateMenu(recent: string[]): void {
       dev,
       { list: languages, current: settings.language },
       ui.filter,
-      menuLocked
+      menuLocked,
+      menuData
     )
   )
   menuFilter = ui.filter
@@ -1402,6 +1425,12 @@ function refreshEditState(): void {
   enable(MENU_ID.clearCoords, !saving && pickedPhotos.some((p) => p.coords))
   enable(MENU_ID.removeFromStrip, !saving && picked.length > 0)
   enable(MENU_ID.selectAll, photos.some((p) => !p.track))
+  // Address, altitude and direction — as in the photo's context menu (§§ 4.9, 4.19, 0.51.0).
+  const address = menuDataState('address')
+  const altitude = menuDataState('altitude')
+  enable(MENU_ID.address, address.enabled)
+  enable(MENU_ID.altitude, altitude.enabled)
+  enable(MENU_ID.setDirection, !saving && picked.length === 1 && !!currentPhoto?.coords && !currentPhoto.track)
 
   // The View menu follows the window: mode, active filter; an empty filter is not available.
   const viewItem = menu?.getMenuItemById(MENU_ID.photoView)
@@ -1409,10 +1438,10 @@ function refreshEditState(): void {
     viewItem.enabled = photos.length > 0
     viewItem.checked = ui.view === 'photo'
   }
-  // Show on Map: the current photo needs coordinates.
+  // Show on Map: one photo — it needs coordinates, a track is shown whole (tz.md, § 3.9.4); several —
+  // some of them has a point or is a track (§ 4.4.2, 0.51.0).
   const showItem = menu?.getMenuItemById(MENU_ID.showOnMap)
-  // A track is shown whole (tz.md, § 3.9.4).
-  if (showItem) showItem.enabled = ui.current !== null && (!!photos[ui.current]?.coords || !!photos[ui.current]?.track)
+  if (showItem) showItem.enabled = canShowOnMap(currentPhoto, picked)
   const thumbsItem = menu?.getMenuItemById(MENU_ID.thumbnails)
   if (thumbsItem) thumbsItem.checked = ui.mapMode === 'thumbs'
   const gridItem = menu?.getMenuItemById(MENU_ID.grid)
@@ -1425,6 +1454,13 @@ function refreshEditState(): void {
   // Filter: … is available while some filter besides "all" has photos (tz.md, § 4.9).
   const counts = photoCounts(photos)
   enable(MENU_ID.filter, counts.withCoords + counts.withoutCoords + counts.modified > 0)
+
+  // Get turned into Delete or back: the menu is built anew (it calls this again, then nothing differs).
+  const data: MenuData = { address: address.item.startsWith('delete') ? 'delete' : 'get', altitude: altitude.item.startsWith('delete') ? 'delete' : 'get' }
+  if (menu && (data.address !== menuData.address || data.altitude !== menuData.altitude)) {
+    menuData = data
+    updateMenu(recentFolders)
+  }
 }
 
 /** Applies changed photos in main and sends them to the window. */

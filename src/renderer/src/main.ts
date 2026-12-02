@@ -548,6 +548,21 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     // From the grid: back to the map first (tz.md, § 4.17).
     if (grid) leaveGrid()
     if (sel.current === null) return
+    // Several selected: the map fits all of them with a point, the tracks whole (§ 4.4.2, 0.51.0);
+    // Ctrl+A, then C — the whole strip.
+    if (sel.ids.size > 1) {
+      const ids = [...sel.ids]
+      const b = ids.filter(isTrackId).reduce<L.LatLngBounds | null>((acc, id) => {
+        const tb = tracks.bounds(id)
+        return tb ? (acc ? acc.extend(tb) : tb) : acc
+      }, null)
+      const points = ids.filter((id) => !isTrackId(id) && !!folder?.photos[id]?.coords)
+      if (!points.length && !b) return
+      if (view === 'photo') toggleView()
+      jumpFrom()
+      map.fitPhotos(points, b)
+      return
+    }
     const p = folder?.photos[sel.current]
     // A track: the whole of it (tz.md, § 3.9.4).
     if (p?.track) {
@@ -744,9 +759,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     onFavoriteMoved: (index, to) => places.favoriteMoved(index, to),
     // Alt+drag (tz.md, § 4.21): the selected photos with coordinates get the point of what was shot
     // (main picks them); the handle at the end of the sector — the current photo only.
-    onTarget: (ids, target) => void window.geophotos.setDirection({ ids: ids ?? [...sel.ids], target }),
-    // The marker's photo becomes current; a selection it is in stays (as a drag, § 4.21).
-    onAimPhoto: (id) => select(dragSelection(sel, id), false),
+    // One photo gets the direction: the current one — only its sector is seen (§ 4.21, author's decision 2026-12-02).
+    onTarget: (ids, target) => {
+      const one = ids ?? (sel.current === null ? [] : [sel.current])
+      if (one.length) void window.geophotos.setDirection({ ids: one, target })
+    },
+    // The marker's photo becomes current and the only one selected, as a click (§ 4.21).
+    onAimPhoto: (id) => select(single(id), false),
     onJump: () => jumpFrom()
   })
   // A move of the map that starts while a jump is expected is the jump (§ 9.3).
@@ -1106,9 +1125,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     } else if (cmd.type === 'setDirection') {
       // From the grid or the photo view: the map first (tz.md, § 4.21).
       const id = sel.current
-      if (id === null || saving || !folder?.photos[id]?.coords) return
+      // One photo selected (§ 4.21): the menus offer the item only then.
+      if (id === null || sel.ids.size !== 1 || saving || !folder?.photos[id]?.coords) return
       if (grid) leaveGrid()
       if (view === 'photo') toggleView()
+      // The marker off the map's edge: the map pans to it first, the zoom stays (§ 4.21, 0.51.0).
+      const at = folder.photos[id]!.coords!
+      map.reveal(at)
       note(t('aim.hint'))
       map.startAim(id, () => note(''))
     } else if (cmd.type === 'toggleThumbnails') {
