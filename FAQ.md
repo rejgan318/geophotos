@@ -37,6 +37,9 @@
     - a line from a GPX file;
     - a Plus Code.
 
+  ![Coordinates copied in Google Maps (right click, then the coordinates), Ctrl+V on the photo; then the address of the Google Maps page, Ctrl+C, Ctrl+V](docs/img/google-maps.webp)
+
+
 **I dragged it to the wrong place.** Drag the marker to the right spot. If the photo is in a group, click the group — it fans out or the map zooms in — and pull out the marker you need. Or press Ctrl+Z — as many steps back as you like, until you save. Not only placing is undone, but most other actions too. Changed your mind — Ctrl+Y brings back what was undone.
 
 ![The marker slips into a pond, Ctrl+Z brings it back, the thumbnail is dropped where the photo was taken](docs/img/marker-move.webp)
