@@ -33,7 +33,7 @@ export const VIDEO_SVG =
 
 /** A live photo (tz.md, § 3.3.7): a dot in two rings, as phones mark them. */
 export const LIVE_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.6 2"/></svg>'
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.3"/><circle class="live-outer" cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.2 2.6"/></svg>'
 
 /** File placeholder of a photo that cannot be shown. */
 export const FILE_SVG =

@@ -1586,7 +1586,35 @@ body.grid #strip-edge {
 .thumb .badge-altitude { --pop: #d7a86e; --rest: var(--badge); }
 .thumb .badge-modified { --pop: #ffb300; --rest: var(--modified); }
 .thumb .badge-video { --pop: #ffd34d; --rest: #e8e8e8; }
-.thumb .badge-live { --rest: var(--badge); }
+.thumb .badge-live { --rest: var(--badge); --shape: live-pulse; }
+/* The live photo is not a clapperboard (author: it only twitched): it beats like a heart, its dashed
+   ring turning, the rings take the colour too. */
+.thumb .badge-live.pop svg {
+  transform-origin: 50% 50%;
+  animation:
+    live-pulse 0.5s ease-out var(--pop-delay, 0s) both,
+    badge-rest 0.9s linear var(--pop-delay, 0s) both,
+    live-rest 0.9s linear var(--pop-delay, 0s) both;
+}
+.thumb .badge-live.pop .live-outer {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: live-turn 0.9s ease-out var(--pop-delay, 0s) both;
+}
+@keyframes live-pulse {
+  0% { scale: 0.55; }
+  45% { scale: 1.2; }
+  70% { scale: 0.95; }
+  100% { scale: 1; }
+}
+@keyframes live-rest {
+  0%, 45% { color: var(--pop); }
+  100% { color: var(--rest); }
+}
+@keyframes live-turn {
+  0% { rotate: -90deg; }
+  100% { rotate: 0deg; }
+}
 
 .thumb .pop svg {
   animation:
