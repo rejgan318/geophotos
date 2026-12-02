@@ -158,7 +158,7 @@ export const SCENES = {
     }
   },
 
-  // 11. The red ring on the track; dropped beside it, the photo lands right in it.
+  // 11. The ring on the track; dropped beside it (within 24 px, SNAP_PX of map.ts), the photo lands right in it.
   'track-ring': {
     setup: async ({ page }) => {
       await setView(page, PLACES[6451], 17, { x: 600, y: 270 })
@@ -168,7 +168,7 @@ export const SCENES = {
     act: async ({ page, robot, at }) => {
       await robot.wait(900)
       const ring = await mapPoint(page, PLACES[6451].lat, PLACES[6451].lon)
-      await drag(robot, at, await thumbAt(page, T.statue), { x: ring.x + 20, y: ring.y + 16 }, 700)
+      await drag(robot, at, await thumbAt(page, T.statue), { x: ring.x + 15, y: ring.y + 10 }, 700)
       await robot.wait(300)
       await robot.move(at({ x: ring.x + 170, y: ring.y + 90 }), 300)
       await robot.wait(1000)

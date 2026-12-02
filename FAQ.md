@@ -40,7 +40,7 @@
 
 **I shot with a camera without GPS, and the phone recorded the track. How do I combine them?** Open the photos, add the track, select the photos and drop them on the track line on the map. Each lands where you were when it was taken — by the photo's time and its time zone.
 
-**How can I tell before the drop where a photo will land?** The selected photo without coordinates has a red ring on the track. While you drag several, dashed circles show where each will go.
+**How can I tell before the drop where a photo will land?** The selected photo without coordinates has a blue ring on the track. While you drag several, dashed circles show where each will go.
 
 **The camera clock was off — the photos landed in the wrong places.** The usual way is to enter the difference between the camera clock and the track, but first you have to find it out somehow. In GeoPhotos it takes one drop. You need one reference photo where the place is easy to recognize on the track: a sharp turn, a bridge, the way out to a river. Or take the same shot from the same spot with the phone and the camera almost at once: the marker of the phone photo shows the place. Find that place on the track line and drop the reference photo there while holding Shift. GeoPhotos works out the difference itself and offers to apply it to all photos of that camera; the time in the files does not change. After that you can simply drop them on the track, and they land precisely. Photos already placed stay where they are: to place them again, delete their coordinates (Ctrl+Del) and drop them anew.
 
