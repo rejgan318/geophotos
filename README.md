@@ -47,8 +47,6 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - the last one was not: find the landmark it shows (Ctrl+F) and drag the photo onto the mark.
 
 
-![Ctrl+F finds the landmark; the photo dropped next to the mark lands on it](docs/img/find-place.webp)
-
 **File → Save** writes the coordinates into the files.
 
 ## Features
