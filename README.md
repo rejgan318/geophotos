@@ -205,7 +205,7 @@ Some integration tests use real photos that are not in the repository. Set `GEOP
 <details>
 <summary>Open only if you give up</summary>
 
-There are 14 easter eggs hidden on the map: photos of the Ukrainian meme "the ATB bag". Look closely at the right places — you will know when you find one. Found ones are listed in *Help → About*.
+There are 14 easter eggs hidden on the map: photos of an old Ukrainian meme, "the ATB bag". Look closely at the right places — you will know when you find one. Found ones are listed in *Help → About*.
 
 **Spoiler: below is how to see them all at once — the fun is gone after that.** The photos and the list of places are in `eggs` (in the program — `resources\eggs` next to `GeoPhotos.exe`), every byte XOR-ed with the repeated key `ATB-GeoPhotos`. Run this in a copy of that folder: `.bin` become `.jpg` and `eggs.json`.
 
