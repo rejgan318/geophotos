@@ -287,8 +287,12 @@ export const SCENES = {
       await robot.wait(100)
       await showKey(page, 'Ctrl', true)
       await robot.key('ctrl', 'down')
-      await robot.wheel(1); await robot.wait(250); await robot.wheel(1)
-      await robot.wait(250)
+      // Ctrl held, the wheel: notch by notch much larger, then much smaller — the change is seen.
+      await robot.wait(200)
+      for (let i = 0; i < 4; i++) { await robot.wheel(1); await robot.wait(330) }
+      await robot.wait(400)
+      for (let i = 0; i < 6; i++) { await robot.wheel(-1); await robot.wait(330) }
+      await robot.wait(300)
       await robot.key('ctrl', 'up')
       await showKey(page, 'Ctrl', false)
       await robot.wait(300)
