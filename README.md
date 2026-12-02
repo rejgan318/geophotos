@@ -47,20 +47,34 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - the last one was not: find the landmark it shows (Ctrl+F) and drag the photo onto the mark.
 
 
+![Ctrl+F finds the landmark; the photo dropped next to the mark lands on it](docs/img/find-place.webp)
+
 **File → Save** writes the coordinates into the files.
 
 ## Features
 
 - **Chosen photos from one or several folders:** *File → Open Photos…* (Ctrl+O) opens only the photos chosen in its window (Shift/Ctrl+click; all of a folder — Ctrl+A); dropping a folder opens all of it. *File → Add Photos…* (Ctrl+Shift+O) or dropping files adds them to what is already in the strip, so photos from several folders (say, the camera's and the phone's) can be placed together. *Photos* here means photos, videos and tracks. Del takes the selected photos or track off the strip (the files stay). What is on the strip is kept for its folder: *File → Open Recent* brings it back as you left it — the chosen photos, the added ones, without those taken off.
 - **Tracks** (GPX, KML, KMZ, FIT, TCX, GeoJSON — from watches, navigators, apps): in the strip by their start time, with their shape as the thumbnail; on the map as lines in distinct colours, with waypoints as flags. Hovering a line shows the time of that point (local time of the place), the altitude and, when the file has them, heart rate, speed, cadence, temperature, power. Space on a track shows its summary (distance, time moving, stops, speeds, ascent and descent, heart rate) and its altitude profile over the dimmed map.
+
+  ![Along the track line — time and altitude; Space on the track — its summary and altitude profile](docs/img/track-summary.webp)
+
 - **Placing by a track:** for the current photo without coordinates a blue ring on the track shows where you were when it was taken (by its time and time zone); a photo dropped next to the ring lands exactly there. Photos dragged onto a track in the strip each get their own place on it by their time; those taken outside the track stay as they are. The same works on the map: photos dropped onto a track line each go to their place by time (dropped beside it, they all go to the drop point); while you drag, dashed rings show where they will go.
 
 ![Three photos dropped onto a track land along it, each at its own time](docs/img/photos-on-track.webp)
 
 - **Camera clock off:** if photos land on the track in the wrong places because the camera's clock was off (minutes, or a time zone), drop one of them with **Shift** onto the track line where you really were. GeoPhotos works out the difference and offers to correct the clock for all photos of that camera; the times in the files stay as they are.
+
+  ![The ring of a photo is far from where it was taken; Shift + drop there corrects the camera clock for all its photos](docs/img/camera-clock.webp)
+
 - **Map:** OpenStreetMap, Esri satellite, Google satellite and OpenTopoMap. Nearby markers are grouped. Markers or photo thumbnails on the map (key T); hovering a marker shows its thumbnail.
+
+  ![T switches the map between markers and photo thumbnails](docs/img/map-thumbnails.webp)
+
 - **Place search:** by name or address, through Nominatim.
 - **Thumbnail strip:** sorted by shooting date. Marks show photos with coordinates, an address, an altitude, and unsaved changes. Photos of subfolders can be loaded too. The strip is at the bottom or on the left (*View → Strip Position*); G opens it as a grid over the whole window — handy for picking among many photos (G or Esc — back to the map); Ctrl+wheel makes the grid thumbnails larger or smaller.
+
+  ![G opens the grid over the window; Ctrl + wheel makes the thumbnails larger and smaller](docs/img/grid.webp)
+
 - **Shooting direction:** if the phone wrote where the camera looked (iPhone does), the current photo's marker shows a sector that way. Alt+drag from a photo marker sets it for the selected photos: towards the mouse (in marker mode; with thumbnails on the map the sector is not shown). Moving a photo more than 30 m removes its direction; a smaller correction keeps it.
 
 ![The photo is moved to where it was taken from; Alt+drag points the camera at the tower, the end of the sector is adjusted](docs/img/direction.webp)
@@ -78,6 +92,9 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 - **Selection:** click, Ctrl+click, Shift+click, Ctrl+A; Ctrl+drag on the map selects the photos in a rectangle. Arrow keys move through the photos. Dragging the marker of one of several selected photos moves them all to that point.
 - **Filters:** all photos, with coordinates, without coordinates, modified — as buttons in the status bar; F (or *View → Filter*) switches to the next one.
 - **Address and altitude** (right click on a selected photo → *Get Address* / *Get Altitude*): the address from Nominatim (OpenStreetMap) in the interface language, the altitude from the Open-Meteo Elevation API, for the selected photos with coordinates; when all of them have it, the item becomes *Delete Address* / *Delete Altitude* (to get a fresh one, delete and get it again). A photo that gets new coordinates gets a new address and altitude by itself. Points the service did not answer are asked again in the background.
+
+  ![Get Address and Get Altitude from the photo menu; the hints of the new marks show them](docs/img/address-altitude.webp)
+
 - **Photo view (Space):** a large preview in place of the map, with the camera or phone model.
 - **Save:** *Save* writes all modified photos, *Save Selected* only the selected ones. Progress is shown, and a list of files that could not be written appears at the end. You are warned about unsaved changes.
 - **Log:** every write is logged with its old and new coordinates, so they can be restored by hand.
