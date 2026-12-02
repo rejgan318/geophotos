@@ -320,8 +320,8 @@ export const SCENES = {
       await robot.wait(600)
       await press(page, robot, 'Ctrl + A', ['ctrl', 'a'], { after: 300 })
       await robot.wait(200)
-      await press(page, robot, 'C', ['c'], { hold: 200, after: 300 })
-      await robot.wait(1500)
+      await press(page, robot, 'C', ['c'], { hold: 600, after: 900 })
+      await robot.wait(1200)
     }
   }
 }
