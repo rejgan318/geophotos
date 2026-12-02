@@ -3,7 +3,7 @@
 Cuts the dead time, speeds the waits, crops the two windows (GeoPhotos on the left, Chrome on the
 right) and draws the keys pressed — as the drawn keycaps of the other clips.
   python -I author-clip.py <recording.mp4> <out folder>
-Times are of the recording made on 2026-12-03; another take needs its own times.
+Times are of the take given (2026-12-03 01:14); another take needs its own times.
 """
 import subprocess
 import sys
@@ -12,21 +12,23 @@ from pathlib import Path
 FFMPEG = 'C:/Programs/Service/ffmpeg/bin/ffmpeg.exe'
 FONT = 'C\\:/Windows/Fonts/segoeuib.ttf'
 
-# (from, to, speed) of the recording, in order.
+# (from, to, speed) of the recording, in order. The take of 2026-12-03 01:14 (with the cursor).
 SEGMENTS = [
-    (3.5, 6.5, 1),    # right click on the tower in Google Maps, coordinates copied
-    (6.5, 10.4, 3),   # waiting
-    (10.4, 12.2, 1),  # Ctrl+V (11.0) in GeoPhotos: the marker on the tower
-    (12.2, 15.2, 2.5),  # a look at it
-    (15.2, 17.4, 1),  # dragged away for the second way
-    (17.4, 19.9, 2),  # the address of the page selected
-    (19.9, 22.0, 1),  # Ctrl+C (20.4)
-    (22.0, 23.3, 3),  # waiting
-    (23.3, 26.3, 1),  # Ctrl+V (23.9): the marker on the tower again
+    (2.5, 6.2, 1),     # right click on the tower in Google Maps, the coordinates clicked — copied
+    (6.2, 8.6, 2.5),   # over to GeoPhotos
+    (8.6, 12.2, 1),    # a click on the photo of the tower (9.0), Ctrl+V (10.1): the marker on the tower
+    (12.2, 14.0, 2),   # a look at it
+    (14.0, 15.6, 1),   # dragged away for the second way
+    (15.6, 16.8, 2),   # over to the address bar
+    (16.8, 17.6, 1),   # the address selected (17.0)
+    (17.6, 19.3, 2),
+    (19.3, 20.3, 1),   # Ctrl+C (about 19.75)
+    (20.3, 23.2, 2.5), # back to GeoPhotos
+    (23.2, 25.9, 1),   # Ctrl+V (23.7): the marker on the tower again
 ]
-# (time in the recording, label, where: 'left' = GeoPhotos, 'right' = Chrome). The changes of the
-# picture found by frame differences; Ctrl+C has none of its own — between selecting and leaving.
-KEYS = [(11.0, 'Ctrl + V', 'left'), (20.4, 'Ctrl + C', 'right'), (23.9, 'Ctrl + V', 'left')]
+# (time in the recording, label, where: 'left' = GeoPhotos, 'right' = Chrome). Found by frame
+# differences; Ctrl+C has no change of its own — the small one of the address bar at 19.7–19.8.
+KEYS = [(10.1, 'Ctrl + V', 'left'), (19.75, 'Ctrl + C', 'right'), (23.7, 'Ctrl + V', 'left')]
 # A drawn key shows from a little before the press and stays about 1.5 s: to be read, not to flicker.
 KEY_BEFORE, KEY_SHOW = 0.3, 1.6
 
