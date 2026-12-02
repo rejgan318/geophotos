@@ -201,13 +201,15 @@ export async function panTo(page, place, to = { x: 560, y: 280 }) {
   for (let i = 0; i < 60; i++) {
     const p = await mapPoint(page, place.lat, place.lon)
     const dx = to.x - p.x, dy = to.y - p.y
-    if (Math.hypot(dx, dy) < 2) return
+    if (Math.hypot(dx, dy) < 3) return
     const k = Math.min(1, 200 / Math.hypot(dx, dy))
     await page.mouse.move(c.x, c.y)
     await page.mouse.down()
-    await page.mouse.move(c.x + dx * k, c.y + dy * k, { steps: 8 })
+    await page.mouse.move(c.x + dx * k, c.y + dy * k, { steps: 12 })
+    // A still moment before the release: no inertia carrying the map on after it.
+    await page.waitForTimeout(120)
     await page.mouse.up()
-    await page.waitForTimeout(150)
+    await page.waitForTimeout(250)
   }
   throw new Error('the map did not pan')
 }

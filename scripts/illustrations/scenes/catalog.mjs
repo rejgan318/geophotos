@@ -89,7 +89,8 @@ export const SCENES = {
     setup: async ({ page }) => {
       // The tiles of the found place first, so that they do not load in the recording.
       await setView(page, PLACES.tower, 17)
-      await setView(page, PLACES.tuileries, 16)
+      // Close enough for the three photos to land apart on the track, not in a group (author).
+      await setView(page, { lat: 48.86517, lon: 2.32499 }, 17)
     },
     act: async ({ page, robot, at }) => {
       await robot.wait(700)
