@@ -83,6 +83,62 @@ export const SCENES = {
     }
   },
 
+  // 18. Trying the demo (FAQ "How do I try it?"): one photo is placed; three go onto the track with
+  // one drop; the last one is found (Ctrl+F) and dropped on the mark. Illustrations 2 and 6 in a row.
+  'try-demo': {
+    setup: async ({ page }) => {
+      // The tiles of the found place first, so that they do not load in the recording.
+      await setView(page, PLACES.tower, 17)
+      await setView(page, PLACES.tuileries, 16)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(700)
+      await robot.move(at(await thumbAt(page, T.arc)), 450)
+      await robot.click()
+      await robot.wait(150)
+      await robot.move(at(await thumbAt(page, T.statue)), 400)
+      await showKey(page, 'Shift', false)
+      await robot.wait(100)
+      await showKey(page, 'Shift', true)
+      await robot.key('shift', 'down')
+      await robot.click()
+      await robot.wait(250)
+      await robot.key('shift', 'up')
+      await showKey(page, 'Shift', false)
+      await robot.wait(200)
+      await showKey(page, 'Shift', null)
+      const line = await page.evaluate(() => {
+        const p = document.querySelector('.leaflet-tracks-pane path.leaflet-interactive')
+        const q = p.getPointAtLength(p.getTotalLength() * 0.55)
+        const pt = new DOMPoint(q.x, q.y).matrixTransform(p.getScreenCTM())
+        return { x: pt.x, y: pt.y }
+      })
+      await drag(robot, at, await thumbAt(page, T.chairs), line, 700, { approach: 300 })
+      await robot.wait(300)
+      await robot.move(at({ x: line.x + 200, y: line.y - 120 }), 300)
+      await robot.wait(900)
+      await press(page, robot, 'Ctrl + F', ['ctrl', 'f'], { after: 200 })
+      await type(robot, 'eiffel tower', 45)
+      await robot.wait(150)
+      await robot.key('enter', 'down'); await robot.key('enter', 'up')
+      await until(page, () => document.querySelectorAll('.search-results li').length > 0 || !!document.querySelector('.place-mark'))
+      if (!(await page.$('.place-mark'))) {
+        await robot.wait(300)
+        await robot.key('enter', 'down'); await robot.key('enter', 'up')
+        await until(page, () => !!document.querySelector('.place-mark'))
+      }
+      await robot.wait(800)
+      const mark = await page.evaluate(() => {
+        const r = document.querySelector('.place-mark').getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })
+      await drag(robot, at, await thumbAt(page, T.tower), { x: mark.x + 14, y: mark.y + 10 }, 650, { approach: 350 })
+      await robot.wait(300)
+      await robot.move(at({ x: mark.x + 170, y: mark.y + 80 }), 300)
+      await robot.wait(1200)
+    }
+  },
+
   // 7. A photo dropped onto a photo with coordinates in the strip.
   'photo-on-photo': {
     setup: async ({ page }) => {
