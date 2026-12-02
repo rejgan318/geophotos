@@ -28,6 +28,8 @@
 
 **I dragged it to the wrong place.** Drag the marker to the right spot. If the photo is in a group, click the group — it fans out or the map zooms in — and pull out the marker you need. Or press Ctrl+Z — as many steps back as you like, until you save. Not only placing is undone, but most other actions too. Changed your mind — Ctrl+Y brings back what was undone.
 
+**How do I see all the photos on the map at once?** Ctrl+A, then C: the map shows all the photos with coordinates. The same for any part of them: select them and press C.
+
 ## Tracks
 
 **A GPX track — isn't the program about photos?** GeoPhotos works not only with photos but with videos and tracks too (GPX, KML, KMZ, FIT, TCX, GeoJSON). After opening the photos, use *File → Add Photos…* and choose one or several tracks. The track shows on the map where you went, and photos land on their places along it by themselves. Or you can simply browse the collection after placing.
@@ -48,9 +50,9 @@
 
 **I opened photos from an iPhone and the markers have some cones. What are they?** An iPhone records not only the point but also where the camera was looking. GeoPhotos draws this as a sector from the marker; the width of the sector is the real angle of the lens, from the focal length.
 
-**Can I do that for photos from a camera?** Yes, for any. Hold Alt, press on the marker and pull toward what you shot — release on it. The sector reaches that point, and the map shows where you shot from, where you looked and what was shot. To adjust, pull the circle at the end of the sector. You can do several photos at once. Another way is *Set Direction…* in the right-click menu of a photo: the sector follows the mouse; click on what you shot.
+**Can I do that for photos from a camera?** Yes, for any. Hold Alt, press on the marker and pull toward what you shot — release on it. The sector reaches that point, and the map shows where you shot from, where you looked and what was shot. To adjust, pull the circle at the end of the sector. Another way is *Set Direction…* in the *Edit* menu or in the right-click menu of a photo: the sector follows the mouse; click on what you shot.
 
-**"Get Address", "Get Altitude" — what are they for?** Your photos have reserved fields for this data. Using the coordinates, GeoPhotos can save into them addresses and altitudes got from the internet. Select photos, right-click one of them and choose *Get Address* or *Get Altitude* — the data comes in the background for the selected photos with coordinates. When all the selected photos have an address (altitude), the item becomes *Delete Address* (*Delete Altitude*): this is how an address is refreshed — delete it and get it again. If a photo with an address or altitude is moved to another place, it gets the new address and altitude by itself.
+**"Get Address", "Get Altitude" — what are they for?** Your photos have reserved fields for this data. Using the coordinates, GeoPhotos can save into them addresses and altitudes got from the internet. Select photos, right-click one of them (or open the *Edit* menu) and choose *Get Address* or *Get Altitude* — the data comes in the background for the selected photos with coordinates. When all the selected photos have an address (altitude), the item becomes *Delete Address* (*Delete Altitude*): this is how an address is refreshed — delete it and get it again. If a photo with an address or altitude is moved to another place, it gets the new address and altitude by itself.
 
 **My phone photos already have coordinates; I only need addresses and altitudes. Do I open every folder?** No need. Run GeoPhotos from the command line with `--batch` (the full path to GeoPhotos.exe) and give the folder:
 
