@@ -11,6 +11,9 @@ import {
 const T = { track: 0, louvre: 1, arc: 2, chairs: 3, statue: 4, tower: 5 }
 
 /** Native menus open at the cursor: where their items are, from it (DIP; measured on Windows 11). */
+/** The cursor rests on a menu item before the click, so that its name can be read (ms). */
+const READ_MENU = 700
+
 const MENU = { assign: { x: 80, y: 27 }, getAddress: { x: 52, y: -255 }, getAltitude: { x: 52, y: -227 } }
 
 async function select(page, ...items) {
@@ -39,7 +42,7 @@ export const SCENES = {
       await robot.rclick()
       await robot.wait(600)
       await robot.move(at({ x: arc.x + MENU.assign.x, y: arc.y + MENU.assign.y }), 300)
-      await robot.wait(250)
+      await robot.wait(READ_MENU)
       await robot.click()
       await robot.wait(300)
       await robot.move(at({ x: arc.x + 160, y: arc.y + 90 }), 300)
@@ -109,7 +112,7 @@ export const SCENES = {
         await robot.rclick()
         await robot.wait(450)
         await robot.move(at({ x: t.x + MENU[item].x, y: t.y + MENU[item].y }), 300)
-        await robot.wait(200)
+        await robot.wait(READ_MENU)
         await robot.click()
         const badge = item === 'getAddress' ? '.badge-address' : '.badge-altitude'
         await robot.move(at({ x: t.x + 60, y: t.y - 140 }), 250)
