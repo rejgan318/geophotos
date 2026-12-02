@@ -119,8 +119,17 @@ export const SCENES = {
         await until(page, (b) => document.querySelectorAll(`#work .thumb ${b}`).length >= 4, badge, 15000)
         await robot.wait(500)
       }
+      // The finger points at what came: the house, then the mountain of a thumbnail — each with its
+      // hint (the value itself).
+      for (const b of ['.badge-address', '.badge-altitude']) {
+        const r = await page.locator('#work .thumb').nth(T.chairs).locator(b).boundingBox()
+        await robot.move(at({ x: r.x + r.width / 2, y: r.y + r.height / 2 }), 350)
+        await robot.wait(1300)
+      }
+      // Space: the photo large, its address and altitude in the corner — the cursor goes there.
       await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
-      await robot.wait(1300)
+      await robot.move(at({ x: 150, y: 42 }), 350)
+      await robot.wait(1400)
       await press(page, robot, 'Space', ['space'], { hold: 150, after: 100 })
       await robot.wait(500)
     }
