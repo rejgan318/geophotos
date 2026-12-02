@@ -8,6 +8,8 @@
 
 **How do I try it?** On the first start, demo photos open with the track of a walk: one is already in place, three land on the track with a single drop, and the last one you find and place yourself.
 
+![The demo: three photos onto the track with one drop; the last one found with Ctrl+F and dropped on the mark](docs/img/try-demo.webp)
+
 **How else can I add photos?** *File → Add Photos…* (Ctrl+Shift+O), drag files from Explorer into the window, or copy them in Explorer (Ctrl+C) and press Ctrl+V in GeoPhotos — they are added to the open ones. A folder dropped or pasted the same way opens whole, in place of the open photos.
 
 **Lightroom puts photos on a map too. Why GeoPhotos?** GeoPhotos takes photos, videos and GPS tracks together and puts a hundred photos on a track with a single drop — each by the time it was taken. No catalog: open the photos and get to work.
