@@ -3,6 +3,7 @@ import { liveUrl, thumbUrl } from '@shared/ipc'
 import { dropOnPhoto } from '@shared/edits'
 import { type FolderData, type LatLon, type Photo } from '@shared/photo'
 import { badgeTitles, photoTooltip } from './describe'
+import { hoverBadges, pop, saved } from './badge-anim'
 import { ADDRESS_SVG, ALTITUDE_SVG, FILE_SVG, LIVE_SVG, PENCIL_SVG, PIN_SVG, TRACK_SVG, VIDEO_SVG } from './icons'
 import type { Selection } from './selection'
 
@@ -39,6 +40,8 @@ export interface StripHandlers {
   onDropOnTrack(ids: number[], track: number): void
   /** The mouse came over a thumbnail (its id) or left it (null): the track view marks the photo (§ 3.9.6). */
   onHover?(id: number | null): void
+  /** Saving is going on: a pencil that goes now goes as saved (a check mark), not as undone. */
+  saving?(): boolean
 }
 
 /**
@@ -64,6 +67,8 @@ export class Strip {
     private readonly t: Translate,
     private readonly h: StripHandlers
   ) {
+    // Hovering a badge plays its animation, with its tooltip (tz.md, § 9.3).
+    hoverBadges(el)
     // Mouse wheel scrolls the strip at the bottom sideways; on the left and in the grid it scrolls
     // down as usual.
     el.addEventListener(
@@ -210,7 +215,7 @@ export class Strip {
     for (const p of changed) {
       this.photos[p.id] = p
       const item = this.items.get(p.id)
-      if (item) this.decorate(item, p)
+      if (item) this.decorate(item, p, true)
     }
   }
 
@@ -242,7 +247,9 @@ export class Strip {
       const v = document.createElement('div')
       v.className = 'badge-video'
       v.title = badgeTitles(p, this.t).video ?? ''
-      v.innerHTML = VIDEO_SVG
+      // Each film its own mask: with one id for all, every badge would show the first one's holes,
+      // and the run of the hovered one would not be seen (§ 9.3).
+      v.innerHTML = VIDEO_SVG.replaceAll('film-holes', `film-holes-${p.id}`)
       item.append(v)
     }
     // A live photo (tz.md, § 3.3.7): the badge in the place of the video one; its video plays
@@ -369,8 +376,11 @@ export class Strip {
     for (const el of this.el.querySelectorAll('.drop-target')) el.classList.remove('drop-target')
   }
 
-  /** Marks of a photo (§ 4.3): has coordinates, modified and not saved; tooltip (§ 4.13). */
-  private decorate(item: HTMLElement, p: Photo): void {
+  /**
+   * Marks of a photo (§ 4.3): has coordinates, modified and not saved; tooltip (§ 4.13). `changed`
+   * — the photo changed by an action: a badge that comes now comes to life (§ 9.3).
+   */
+  private decorate(item: HTMLElement, p: Photo, changed = false): void {
     item.title = photoTooltip(p, this.t)
     // The tooltip of a badge is its value (§ 4.3).
     const titles = badgeTitles(p, this.t)
@@ -381,6 +391,7 @@ export class Strip {
       badge.className = 'badge-coords'
       badge.innerHTML = PIN_SVG
       item.append(badge)
+      if (changed) pop(badge, this.el)
     } else if (!p.coords && badge) {
       badge.remove()
     }
@@ -391,6 +402,7 @@ export class Strip {
       addr.className = 'badge-address'
       addr.innerHTML = ADDRESS_SVG
       item.append(addr)
+      if (changed) pop(addr, this.el)
     } else if (!p.address && addr) {
       addr.remove()
     }
@@ -401,19 +413,23 @@ export class Strip {
       alt.className = 'badge-altitude'
       alt.innerHTML = ALTITUDE_SVG
       item.append(alt)
+      if (changed) pop(alt, this.el)
     } else if (p.altitude === null && alt) {
       alt.remove()
     }
     if (alt && titles.altitude) alt.title = titles.altitude
-    let mod = item.querySelector<HTMLElement>('.badge-modified')
+    // A pencil going away as saved (its check mark) is not the pencil of the photo any more.
+    let mod = item.querySelector<HTMLElement>('.badge-modified:not(.saved)')
     if (p.modified && !mod) {
       mod = document.createElement('div')
       mod.className = 'badge-modified'
       mod.title = this.t('photo.modified')
       mod.innerHTML = PENCIL_SVG
       item.append(mod)
+      if (changed) pop(mod, this.el)
     } else if (!p.modified && mod) {
-      mod.remove()
+      if (changed && this.h.saving?.()) saved(mod)
+      else mod.remove()
     }
   }
 

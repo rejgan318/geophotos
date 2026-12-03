@@ -29,11 +29,15 @@ export const ALTITUDE_SVG =
 
 /** A video (tz.md, § 3.3.6): a strip of film. */
 export const VIDEO_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zm2 2v2h2V5zm10 0v2h2V5zM6 9v2h2V9zm10 0v2h2V9zM6 13v2h2v-2zm10 0v2h2v-2zM6 17v2h2v-2zm10 0v2h2v-2zM10 5v14h4V5z" fill-rule="evenodd"/></svg>'
+  // The holes are a mask, so that the event animation can run the film through (tz.md, § 9.3):
+  // more of them above the frame, a run of two holes brings those in. Holes large enough to be seen (author).
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="film-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">' +
+  '<rect width="24" height="24" fill="#fff"/><g class="film-run" fill="#000"><rect x="5.5" y="-19.5" width="3" height="3"/><rect x="15.5" y="-19.5" width="3" height="3"/><rect x="5.5" y="-13.5" width="3" height="3"/><rect x="15.5" y="-13.5" width="3" height="3"/><rect x="5.5" y="-7.5" width="3" height="3"/><rect x="15.5" y="-7.5" width="3" height="3"/><rect x="5.5" y="-1.5" width="3" height="3"/><rect x="15.5" y="-1.5" width="3" height="3"/><rect x="5.5" y="4.5" width="3" height="3"/><rect x="15.5" y="4.5" width="3" height="3"/><rect x="5.5" y="10.5" width="3" height="3"/><rect x="15.5" y="10.5" width="3" height="3"/><rect x="5.5" y="16.5" width="3" height="3"/><rect x="15.5" y="16.5" width="3" height="3"/></g>' +
+  '<rect x="10" y="4.5" width="4" height="15" fill="#000"/></mask></defs><rect x="4" y="3" width="16" height="18" mask="url(#film-holes)"/></svg>'
 
 /** A live photo (tz.md, § 3.3.7): a dot in two rings, as phones mark them. */
 export const LIVE_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.6 2"/></svg>'
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.3"/><circle class="live-outer" cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.2 2.6"/></svg>'
 
 /** File placeholder of a photo that cannot be shown. */
 export const FILE_SVG =

@@ -787,6 +787,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     true
   )
   const strip = new Strip(byId('strip'), t, {
+    saving: () => saving,
     onClick: (id, mods) => select(clickSelect(sel, id, mods, order, isTrackId)),
     // Double click: show the photo on the map (from the photo view, back to the map first).
     onDoubleClick: (id) => {
