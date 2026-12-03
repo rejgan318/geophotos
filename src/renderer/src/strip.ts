@@ -247,7 +247,9 @@ export class Strip {
       const v = document.createElement('div')
       v.className = 'badge-video'
       v.title = badgeTitles(p, this.t).video ?? ''
-      v.innerHTML = VIDEO_SVG
+      // Each film its own mask: with one id for all, every badge would show the first one's holes,
+      // and the run of the hovered one would not be seen (§ 9.3).
+      v.innerHTML = VIDEO_SVG.replaceAll('film-holes', `film-holes-${p.id}`)
       item.append(v)
     }
     // A live photo (tz.md, § 3.3.7): the badge in the place of the video one; its video plays
