@@ -30,10 +30,10 @@ export const ALTITUDE_SVG =
 /** A video (tz.md, § 3.3.6): a strip of film. */
 export const VIDEO_SVG =
   // The holes are a mask, so that the event animation can run the film through (tz.md, § 9.3):
-  // more of them above the frame, a run of two frames brings those in.
+  // more of them above the frame, a run of two holes brings those in. Holes large enough to be seen (author).
   '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="film-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">' +
-  '<rect width="24" height="24" fill="#fff"/><g class="film-run" fill="#000"><rect x="6" y="-7" width="2" height="2"/><rect x="16" y="-7" width="2" height="2"/><rect x="6" y="-3" width="2" height="2"/><rect x="16" y="-3" width="2" height="2"/><rect x="6" y="1" width="2" height="2"/><rect x="16" y="1" width="2" height="2"/><rect x="6" y="5" width="2" height="2"/><rect x="16" y="5" width="2" height="2"/><rect x="6" y="9" width="2" height="2"/><rect x="16" y="9" width="2" height="2"/><rect x="6" y="13" width="2" height="2"/><rect x="16" y="13" width="2" height="2"/><rect x="6" y="17" width="2" height="2"/><rect x="16" y="17" width="2" height="2"/><rect x="6" y="21" width="2" height="2"/><rect x="16" y="21" width="2" height="2"/></g>' +
-  '<rect x="10" y="5" width="4" height="14" fill="#000"/></mask></defs><rect x="4" y="3" width="16" height="18" mask="url(#film-holes)"/></svg>'
+  '<rect width="24" height="24" fill="#fff"/><g class="film-run" fill="#000"><rect x="5.5" y="-19.5" width="3" height="3"/><rect x="15.5" y="-19.5" width="3" height="3"/><rect x="5.5" y="-13.5" width="3" height="3"/><rect x="15.5" y="-13.5" width="3" height="3"/><rect x="5.5" y="-7.5" width="3" height="3"/><rect x="15.5" y="-7.5" width="3" height="3"/><rect x="5.5" y="-1.5" width="3" height="3"/><rect x="15.5" y="-1.5" width="3" height="3"/><rect x="5.5" y="4.5" width="3" height="3"/><rect x="15.5" y="4.5" width="3" height="3"/><rect x="5.5" y="10.5" width="3" height="3"/><rect x="15.5" y="10.5" width="3" height="3"/><rect x="5.5" y="16.5" width="3" height="3"/><rect x="15.5" y="16.5" width="3" height="3"/></g>' +
+  '<rect x="10" y="4.5" width="4" height="15" fill="#000"/></mask></defs><rect x="4" y="3" width="16" height="18" mask="url(#film-holes)"/></svg>'
 
 /** A live photo (tz.md, § 3.3.7): a dot in two rings, as phones mark them. */
 export const LIVE_SVG =

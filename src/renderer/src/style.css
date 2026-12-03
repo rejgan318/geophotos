@@ -1706,7 +1706,7 @@ body.grid #strip-edge {
 }
 @keyframes film-run {
   0% { translate: 0 0; }
-  100% { translate: 0 8px; }
+  100% { translate: 0 12px; }
 }
 
 /* Saved: the pencil turns into a check mark for a moment. */
