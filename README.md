@@ -216,6 +216,10 @@ node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.r
 The files are made by `scripts/make-eggs.mjs` from a folder outside the repository.
 </details>
 
+## Made with Claude
+
+GeoPhotos was written with [Claude Code](https://claude.com/claude-code) and Anthropic's Claude Opus 5.5 model: Claude wrote the code, tests and documentation; the author decided what the program does and how it looks, and tested and accepted every version.
+
 ## License
 
 [MIT](LICENSE). The built program also carries THIRD-PARTY-NOTICES.txt with the licenses of the components it includes (made by `scripts/third-party-notices.mjs` during the build); *Help → About* links to both. Altitudes come from Open-Meteo (open-meteo.com), based on Copernicus DEM GLO-90; addresses and place search from Nominatim, © OpenStreetMap contributors.

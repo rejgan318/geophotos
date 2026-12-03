@@ -170,6 +170,10 @@ node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.r
 ```
 </details>
 
+## Зроблено з Claude
+
+GeoPhotos написана за допомогою [Claude Code](https://claude.com/claude-code) і моделі Claude Opus 5.5 від Anthropic: код, тести й документацію писав Claude; автор вирішував, що програма робить і як виглядає, перевіряв і приймав кожну версію.
+
 ## Ліцензія
 
 [MIT](LICENSE). У готовій програмі є THIRD-PARTY-NOTICES.txt з ліцензіями компонентів, що входять до неї; *Довідка → Про програму* посилається на обидва файли. Висоти — Open-Meteo (open-meteo.com), на основі Copernicus DEM GLO-90; адреси й пошук місць — Nominatim, © учасники OpenStreetMap.
