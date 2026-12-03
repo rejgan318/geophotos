@@ -6,8 +6,10 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.53.0 — Event animation — 2026-12-03
+
 **Added**
-- Event animation (author's decision 2026-12-02): a badge that comes to a thumbnail from an action comes to life for a moment in its colour, then settles to grey — the pin drops and bounces, the house is built, the mountain rises with a flash, the pencil scribbles; the same on hovering the badge itself, a clapperboard for videos and live photos. A marker that gets coordinates lands on the map; one that changes its place (Ctrl+Z, Ctrl+V) slides there. Saving sends the pencils off with a brief check mark. Many events at once go as a wave, only in the visible part of the strip. With animations off in Windows, nothing moves.
+- Event animation (author's decision 2026-12-02): a badge that comes to a thumbnail from an action comes to life for a moment in its colour, then settles to grey — the pin drops and bounces, the house is built, the mountain rises with a flash, the pencil scribbles; the same on hovering the badge itself: a video runs its film by two frames, a live photo beats like a heart (its badge larger and clearer). A marker that gets coordinates lands on the map; one that changes its place (Ctrl+Z, Ctrl+V) slides there. Saving sends the pencils off with a brief check mark. Many events at once go as a wave, only in the visible part of the strip. With animations off in Windows, nothing moves.
 
 ## 0.52.1 — Ctrl+A in the Russian layout — 2026-12-03
 
