@@ -35,6 +35,8 @@ export interface BatchDeps {
   retryDelayMs?: number
   /** save.xmpOnly (tz.md, § 6.4): no file is changed, only XMP sidecars. */
   xmpOnly?: boolean
+  /** The program as it marks itself in the XMP edit history (tz.md, § 9.3). */
+  agent?: string
 }
 
 /** Points the service did not answer are asked again this many times, at the end. */
@@ -253,7 +255,7 @@ export async function runBatch(
       break
     }
     const start = Date.now()
-    const outcome = await savePhotos(deps.exiftool, [{ photo: w.photo, source: w.item.source, old: w.item.photo.coords }], deps.log, undefined, { xmpOnly: deps.xmpOnly })
+    const outcome = await savePhotos(deps.exiftool, [{ photo: w.photo, source: w.item.source, old: w.item.photo.coords }], deps.log, undefined, { xmpOnly: deps.xmpOnly, agent: deps.agent })
     writeSeconds = (writeSeconds + (Date.now() - start) / 1000) / 2
     // The reason without the path repeated: the path is the name of the entry.
     if (outcome.failed.length) failed.push({ name: w.photo.path, error: outcome.failed[0]!.error.replace(`: ${w.photo.path}`, '') })

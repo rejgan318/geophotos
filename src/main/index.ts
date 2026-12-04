@@ -8,6 +8,7 @@ import { pathsFromArgv } from '@shared/argv'
 import { isBatch, parseBatchArgs } from '@shared/batch-args'
 import { formatOf, isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
 import { BUILTIN_SPEC, BUILTIN_UTILITIES, countOutcomes, forbiddenArg, REMOVE_ALL_ARGS, SHOW_ALL_ARGS, skipReason, type UtilityRef, type UtilitySpec, type UtilityTarget } from '@shared/utilities'
+import { agentName } from '@shared/xmp-history'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
 import { cameraKey, takesClock, withClock, type Clocks } from '@shared/clock'
@@ -2099,7 +2100,7 @@ async function save(only?: ReadonlySet<number>, opts: { askPending?: boolean } =
       toSave.map((p) => ({ photo: p, source: folder.sources[p.id]!, old: folder.fileMeta[p.id]?.coords ?? null })),
       log,
       (done, total) => sendSaveState({ phase: 'progress', done, total }),
-      { xmpOnly: settings.save.xmpOnly }
+      { xmpOnly: settings.save.xmpOnly, agent: agentName(app.getVersion()) }
     )
     failed = outcome.failed
     for (const s of outcome.saved) {
@@ -2587,7 +2588,8 @@ async function runBatchWindow(paths: string[], opts: BatchOptions): Promise<numb
       elevations: (points) => elevation.get(points),
       log,
       addressIntervalMs: geocoder.intervalMs,
-      xmpOnly: settings.save.xmpOnly
+      xmpOnly: settings.save.xmpOnly,
+      agent: agentName(app.getVersion())
     },
     (p) => {
       if (w.isDestroyed()) return

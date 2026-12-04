@@ -2,6 +2,7 @@ import { constants, existsSync, rmSync } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { addressText, formatCoords, type LatLon, type Photo } from '@shared/photo'
 import { writePlan, writeResult, type WriteStep } from '@shared/write-plan'
+import { historyArgs, historyOf, historyWhen } from '@shared/xmp-history'
 import type { ExifTool } from './exiftool'
 import { rereadCoords, type PhotoSource } from './folder'
 
@@ -48,15 +49,23 @@ async function checkWritable(step: WriteStep): Promise<string | null> {
   }
 }
 
-/** Runs one write; throws with the reason. A temp file left by exiftool is removed. */
-async function runStep(exiftool: ExifTool, step: WriteStep): Promise<void> {
+/**
+ * Runs one write; throws with the reason. A temp file left by exiftool is removed. With `agent`,
+ * the XMP of the step gets the mark of the program in its edit history (tz.md, § 9.3).
+ */
+async function runStep(exiftool: ExifTool, step: WriteStep, agent?: string): Promise<void> {
   const reason = await checkWritable(step)
   if (reason) throw new Error(reason)
+  let args = step.args
+  if (agent) {
+    const existing = step.create ? [] : historyOf((await exiftool.json(['-n', '-struct', '-XMP-xmpMM:History', step.path]))[0])
+    args = [...args, ...historyArgs(existing, agent, historyWhen(new Date()), step.create)]
+  }
   const tmp = `${step.path}_exiftool_tmp`
   // Left by an earlier failure: exiftool refuses to write while it exists.
   if (existsSync(tmp)) rmSync(tmp, { force: true })
   try {
-    const { stdout, stderr } = await exiftool.run([...step.args, step.path])
+    const { stdout, stderr } = await exiftool.run([...args, step.path])
     const res = writeResult(stdout.toString('utf8'), stderr)
     if (!res.ok) throw new Error(res.error)
   } finally {
@@ -67,14 +76,15 @@ async function runStep(exiftool: ExifTool, step: WriteStep): Promise<void> {
 /**
  * Writes the coordinates of the photos one by one (tz.md, § 6): each file by its plan; a photo
  * whose write fails is reported and keeps its unsaved coordinates. The written photos are read
- * again (§ 6.8). Each write goes to the log with old and new coordinates (§ 6.9).
+ * again (§ 6.8). Each write goes to the log with old and new coordinates (§ 6.9). `agent` — the
+ * program as it marks itself in the XMP edit history (§ 9.3, "GeoPhotos <version>"); none — no mark.
  */
 export async function savePhotos(
   exiftool: ExifTool,
   items: readonly SaveItem[],
   log: SaveLog,
   onProgress?: (done: number, total: number) => void,
-  opts: { xmpOnly?: boolean } = {}
+  opts: { xmpOnly?: boolean; agent?: string } = {}
 ): Promise<SaveOutcome> {
   const written: SaveItem[] = []
   const failed: SaveFailure[] = []
@@ -105,7 +115,7 @@ export async function savePhotos(
         ...writePlan(source, photo.coords, photo.address, photo.altitude, write),
         ...(source.live?.kind === 'pair' ? writePlan(source.live.video, photo.coords, photo.address, photo.altitude, write) : [])
       ]
-      for (const step of steps) await runStep(exiftool, step)
+      for (const step of steps) await runStep(exiftool, step, opts.agent)
       written.push(item)
       log.info(
         `${photo.coords ? 'Coordinates written' : 'Coordinates removed'}: ${photo.path}; old: ${coordsText(item.old)}; new: ${coordsText(photo.coords)}; ` +
