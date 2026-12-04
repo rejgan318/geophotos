@@ -6,6 +6,9 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Changed**
+- Languages are always listed as English, Ukrainian, Russian (author's decision 2026-12-04): *Tools → Language*, the installer, the language switchers of README and FAQ, texts that name the languages.
+
 ## 0.54.0 — GeoPhotos mark in the XMP edit history — 2026-12-04
 
 **Added**

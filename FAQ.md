@@ -1,6 +1,6 @@
 # GeoPhotos: questions and answers
 
-**English** | [Русский](FAQ.ru.md) | [Українська](FAQ.uk.md)
+**English** | [Українська](FAQ.uk.md) | [Русский](FAQ.ru.md)
 
 ## What it is and what for
 
