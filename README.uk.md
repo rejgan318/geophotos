@@ -172,7 +172,7 @@ node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.r
 
 ## Зроблено з Claude
 
-GeoPhotos написана за допомогою [Claude Code](https://claude.com/claude-code) і моделі Claude Opus 5.5 від Anthropic: код, тести й документацію писав Claude; автор вирішував, що програма робить і як виглядає, перевіряв і приймав кожну версію.
+GeoPhotos написана за допомогою [Claude Code](https://claude.com/claude-code) і моделі Claude Opus 5.5 від Anthropic: код, тести й документацію писав Claude; автор вирішував, що програма робить і як виглядає, перевіряв, виправляв і доповнював кожну версію.
 
 ## Ліцензія
 

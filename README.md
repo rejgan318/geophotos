@@ -218,7 +218,7 @@ The files are made by `scripts/make-eggs.mjs` from a folder outside the reposito
 
 ## Made with Claude
 
-GeoPhotos was written with [Claude Code](https://claude.com/claude-code) and Anthropic's Claude Opus 5.5 model: Claude wrote the code, tests and documentation; the author decided what the program does and how it looks, and tested and accepted every version.
+GeoPhotos was written with [Claude Code](https://claude.com/claude-code) and Anthropic's Claude Opus 5.5 model: Claude wrote the code, tests and documentation; the author decided what the program does and how it looks, and tested, corrected and extended every version.
 
 ## License
 
