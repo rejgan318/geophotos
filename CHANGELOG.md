@@ -6,6 +6,8 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.54.0 — GeoPhotos mark in the XMP edit history — 2026-12-04
+
 **Added**
 - On saving, GeoPhotos marks itself in the XMP edit history (author's decision 2026-12-02): an event "saved /metadata" with the program name, version and local time, in every XMP it changes — inside the file (created if the file has none) and in sidecars. Saved again, the program updates its last event instead of adding another; other programs' history is kept. A sidecar the program creates also names it as the creator tool. EXIF `Software` is not changed. The utilities do not mark files.
 
