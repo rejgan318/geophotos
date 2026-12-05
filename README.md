@@ -1,6 +1,6 @@
 # GeoPhotos
 
-**English** | [Русский](README.ru.md) | [Українська](README.uk.md)
+**English** | [Українська](README.uk.md) | [Русский](README.ru.md)
 
 Manual geotagging of photos on a map for Windows, like the Map module of Adobe Lightroom.
 
@@ -79,7 +79,7 @@ How to do things — in [questions and answers](FAQ.md).
 - **Saving** into the files themselves or into XMP next to them (RAW files are never changed); a log of the old and new coordinates.
 - **ExifTool utilities** for the selected photos — all metadata, removing metadata except place and date, removing the Motion Photo video; your own in the settings.
 - **Batch mode** — addresses and altitudes for whole folders from the command line (see below).
-- **Interface** in English, Russian and Ukrainian; a new language is a file.
+- **Interface** in English, Ukrainian and Russian; a new language is a file.
 
 ### Where coordinates are written
 
@@ -215,6 +215,10 @@ node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.r
 
 The files are made by `scripts/make-eggs.mjs` from a folder outside the repository.
 </details>
+
+## Feedback
+
+If GeoPhotos is useful to you, a ⭐ for the repository helps others find it; questions and ideas — in [Issues](https://github.com/rejgan318/geophotos/issues).
 
 ## Made with Claude
 

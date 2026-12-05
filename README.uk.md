@@ -1,6 +1,6 @@
 # GeoPhotos
 
-[English](README.md) | [Русский](README.ru.md) | **Українська**
+[English](README.md) | **Українська** | [Русский](README.ru.md)
 
 Ручна прив'язка фото до карти для Windows — як у модулі «Карта» Adobe Lightroom.
 
@@ -79,7 +79,7 @@ Lightroom теж це вміє, і як менеджер фотографій в
 - **Збереження** в самі файли або в XMP поруч (RAW не змінюються); лог старих і нових координат.
 - **Утиліти ExifTool** для вибраних знімків — усі метадані, очищення метаданих, крім місця й дати, видалення ролика Motion Photo; свої — у налаштуваннях.
 - **Пакетний режим** — адреси й висоти для цілих папок із командного рядка (див. нижче).
-- **Інтерфейс** англійською, російською й українською; нова мова — файлом.
+- **Інтерфейс** англійською, українською й російською; нова мова — файлом.
 
 ### Куди записуються координати
 
@@ -169,6 +169,10 @@ GeoPhotos.exe --batch --overwrite "D:\Photos\Trip\IMG_0001.CR2" "D:\Photos\Trip\
 node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.readdirSync('.').filter(n=>n.endsWith('.bin')))f.writeFileSync(n.replace(/bin$/,n==='eggs.bin'?'json':'jpg'),f.readFileSync(n).map((b,i)=>b^k[i%k.length]))"
 ```
 </details>
+
+## Відгуки
+
+Якщо GeoPhotos вам знадобилася, ⭐ репозиторію допоможе іншим її знайти; питання й ідеї — в [Issues](https://github.com/rejgan318/geophotos/issues).
 
 ## Зроблено з Claude
 

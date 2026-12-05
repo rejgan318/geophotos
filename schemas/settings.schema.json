@@ -14,7 +14,7 @@
       "type": "string",
       "pattern": "^(auto|[a-z]{2}(-[A-Z]{2})?)$",
       "default": "auto",
-      "description": "Interface language: \"auto\" — the language of Windows if the program has it, else English; or the name of a file in the locales folder without .json, for example \"en\", \"ru\" or \"uk\". Also chosen in Tools → Language."
+      "description": "Interface language: \"auto\" — the language of Windows if the program has it, else English; or the name of a file in the locales folder without .json, for example \"en\", \"uk\" or \"ru\". Also chosen in Tools → Language."
     },
     "exiftoolPath": {
       "type": "string",

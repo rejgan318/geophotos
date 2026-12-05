@@ -58,7 +58,7 @@ nsis:
   uninstallerIcon: build/icon.ico
   installerSidebar: build/installerSidebar.bmp
   uninstallerSidebar: build/installerSidebar.bmp
-  installerLanguages: [en_US, ru_RU, uk_UA]
+  installerLanguages: [en_US, uk_UA, ru_RU]
   multiLanguageInstaller: true
   displayLanguageSelector: false
   runAfterFinish: true

@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { resolveLanguage } from '@shared/language'
@@ -19,11 +21,19 @@ describe('interface language (tz.md, § 2.3)', () => {
     expect(resolveLanguage('auto', [], have)).toBe('en')
   })
 
-  it('Tools → Language lists the locale files, each named in itself', () => {
+  it('Tools → Language lists the locale files, each named in itself: English, Ukrainian, Russian', () => {
     expect(listLanguages(join(import.meta.dirname, '../../locales'))).toEqual([
       { code: 'en', name: 'English' },
-      { code: 'ru', name: 'Русский' },
-      { code: 'uk', name: 'Українська' }
+      { code: 'uk', name: 'Українська' },
+      { code: 'ru', name: 'Русский' }
     ])
+  })
+
+  it('other languages follow English, Ukrainian and Russian by code', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gp-locales-'))
+    for (const [code, name] of [['ru', 'Русский'], ['pl', 'Polski'], ['uk', 'Українська'], ['de', 'Deutsch'], ['en', 'English']])
+      writeFileSync(join(dir, `${code}.json`), JSON.stringify({ 'language.name': name }))
+    expect(listLanguages(dir).map((l) => l.code)).toEqual(['en', 'uk', 'ru', 'de', 'pl'])
+    rmSync(dir, { recursive: true })
   })
 })

@@ -1,6 +1,6 @@
 # GeoPhotos: questions and answers
 
-**English** | [Русский](FAQ.ru.md) | [Українська](FAQ.uk.md)
+**English** | [Українська](FAQ.uk.md) | [Русский](FAQ.ru.md)
 
 ## What it is and what for
 
@@ -66,7 +66,7 @@
 
 ## Files
 
-**Isn't it risky that the program changes my files?** The picture is not recompressed and the quality does not change; the movie of a "live" photo stays whole. Only the coordinates, address, altitude and direction change — in the fields Lightroom reads; nothing else is touched, and there are no `*_original` copies. RAW files are never changed — an XMP is written next to them. If you don't want files changed at all — set `"save": { "xmpOnly": true }` in the settings file: everything goes into an XMP next to the file (but for JPEG, Lightroom and Explorer don't read such XMP files).
+**Isn't it risky that the program changes my files?** The picture is not recompressed and the quality does not change; the movie of a "live" photo stays whole. Only the coordinates, address, altitude and direction change — in the fields Lightroom reads; nothing else is touched, and there are no `*_original` copies. The program also marks itself in the XMP edit history, as Lightroom does: you can see which program changed the location and when. RAW files are never changed — an XMP is written next to them. If you don't want files changed at all — set `"save": { "xmpOnly": true }` in the settings file: everything goes into an XMP next to the file (but for JPEG, Lightroom and Explorer don't read such XMP files).
 
 ## Other
 

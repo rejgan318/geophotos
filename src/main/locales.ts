@@ -11,11 +11,22 @@ function readStrings(file: string): Strings {
 
 /**
  * The languages there are files for (tz.md, § 2.3), each named in itself ("language.name":
- * "Русский"), for Tools → Language. A new language is a new file.
+ * "Українська"), for Tools → Language. A new language is a new file. Order: English, Ukrainian,
+ * Russian, then any others by code (author's decision 2026-12-04, tz.md, § 2.3).
  */
+const FIRST_LANGUAGES = ['en.json', 'uk.json', 'ru.json']
+
+function byLanguageOrder(a: string, b: string): number {
+  const rank = (f: string): number => {
+    const i = FIRST_LANGUAGES.indexOf(f)
+    return i < 0 ? FIRST_LANGUAGES.length : i
+  }
+  return rank(a) - rank(b) || a.localeCompare(b)
+}
+
 export function listLanguages(localesDir: string): { code: string; name: string }[] {
   const list: { code: string; name: string }[] = []
-  for (const file of readdirSync(localesDir).filter((f) => f.endsWith('.json')).sort()) {
+  for (const file of readdirSync(localesDir).filter((f) => f.endsWith('.json')).sort(byLanguageOrder)) {
     const code = file.slice(0, -'.json'.length)
     try {
       const name = readStrings(join(localesDir, file))['language.name']

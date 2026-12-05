@@ -81,7 +81,7 @@ import { Geocoder } from './geocode'
 import { ThumbnailService } from './thumbnails'
 import { canWriteIn, installExiftool } from './exiftool-install'
 import { checkForUpdates, installAndRestart, isInstalled } from './updates'
-import { faqUrl, releasePageUrl, type UpdateState } from '@shared/updates'
+import { faqUrl, releasePageUrl, REPO_URL, type UpdateState } from '@shared/updates'
 import sharp from 'sharp'
 import { Eggs, parseEggUrl } from './eggs'
 import type { FoundEgg } from '@shared/eggs'
@@ -2734,6 +2734,7 @@ void app.whenReady().then(async () => {
     if (target === 'license' || target === 'notices') await openLicenseFile(target)
     // The FAQ from the help (tz.md, § 4.15): in the browser, in the language of the program.
     else if (target === 'faq') await shell.openExternal(faqUrl(settings.language))
+    else if (target === 'github') await shell.openExternal(REPO_URL)
   })
   // Ctrl+V (tz.md, §§ 4.10, 9.3): files copied in Explorer are added like a drop into the window;
   // otherwise the text, read in the language of the program (Wikipedia hemisphere words).

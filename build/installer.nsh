@@ -27,21 +27,21 @@
     Var WantDemo
 
     LangString demoBox ${LANG_ENGLISH} "Demo photos (about 3.5 MB)"
-    LangString demoBox ${LANG_RUSSIAN} "Демо-снимки (≈ 3,5 МБ)"
     LangString demoBox ${LANG_UKRAINIAN} "Демо-знімки (≈ 3,5 МБ)"
+    LangString demoBox ${LANG_RUSSIAN} "Демо-снимки (≈ 3,5 МБ)"
     LangString demoNote ${LANG_ENGLISH} "Folder $\"GeoPhotos Demo$\" in $\"Pictures$\""
-    LangString demoNote ${LANG_RUSSIAN} "Папка «GeoPhotos Demo» в «Изображениях»"
     LangString demoNote ${LANG_UKRAINIAN} "Папка «GeoPhotos Demo» у «Зображеннях»"
+    LangString demoNote ${LANG_RUSSIAN} "Папка «GeoPhotos Demo» в «Изображениях»"
 
     LangString desktopTitle ${LANG_ENGLISH} "Shortcuts"
-    LangString desktopTitle ${LANG_RUSSIAN} "Ярлыки"
     LangString desktopTitle ${LANG_UKRAINIAN} "Ярлики"
+    LangString desktopTitle ${LANG_RUSSIAN} "Ярлыки"
     LangString desktopSubtitle ${LANG_ENGLISH} "GeoPhotos is always added to the Start menu."
-    LangString desktopSubtitle ${LANG_RUSSIAN} "GeoPhotos всегда добавляется в меню «Пуск»."
     LangString desktopSubtitle ${LANG_UKRAINIAN} "GeoPhotos завжди додається в меню «Пуск»."
+    LangString desktopSubtitle ${LANG_RUSSIAN} "GeoPhotos всегда добавляется в меню «Пуск»."
     LangString desktopShortcut ${LANG_ENGLISH} "Create a shortcut on the desktop"
-    LangString desktopShortcut ${LANG_RUSSIAN} "Создать ярлык на рабочем столе"
     LangString desktopShortcut ${LANG_UKRAINIAN} "Створити ярлик на робочому столі"
+    LangString desktopShortcut ${LANG_RUSSIAN} "Создать ярлык на рабочем столе"
 
     Function DesktopShortcutPage
       ${if} ${isUpdated}
@@ -102,8 +102,8 @@
 !ifdef BUILD_UNINSTALLER
   !macro customHeader
     LangString demoRemove ${LANG_ENGLISH} "Delete the demo photos as well (folder $\"GeoPhotos Demo$\" in $\"Pictures$\")?"
-    LangString demoRemove ${LANG_RUSSIAN} "Удалить и демо-снимки (папку «GeoPhotos Demo» в «Изображениях»)?"
     LangString demoRemove ${LANG_UKRAINIAN} "Видалити й демо-знімки (папку «GeoPhotos Demo» у «Зображеннях»)?"
+    LangString demoRemove ${LANG_RUSSIAN} "Удалить и демо-снимки (папку «GeoPhotos Demo» в «Изображениях»)?"
   !macroend
 !endif
 
