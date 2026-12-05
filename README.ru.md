@@ -170,6 +170,10 @@ node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.r
 ```
 </details>
 
+## Отзывы
+
+Если GeoPhotos вам пригодилась, ⭐ репозиторию поможет другим её найти; вопросы и идеи — в [Issues](https://github.com/rejgan318/geophotos/issues).
+
 ## Сделано с Claude
 
 GeoPhotos написана с помощью [Claude Code](https://claude.com/claude-code) и модели Claude Opus 5.5 от Anthropic: код, тесты и документацию писал Claude; автор решал, что программа делает и как выглядит, проверял, исправлял и дополнял каждую версию.

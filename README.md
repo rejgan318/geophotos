@@ -216,6 +216,10 @@ node -e "const f=require('fs'),k=Buffer.from('ATB-GeoPhotos');for(const n of f.r
 The files are made by `scripts/make-eggs.mjs` from a folder outside the repository.
 </details>
 
+## Feedback
+
+If GeoPhotos is useful to you, a ⭐ for the repository helps others find it; questions and ideas — in [Issues](https://github.com/rejgan318/geophotos/issues).
+
 ## Made with Claude
 
 GeoPhotos was written with [Claude Code](https://claude.com/claude-code) and Anthropic's Claude Opus 5.5 model: Claude wrote the code, tests and documentation; the author decided what the program does and how it looks, and tested, corrected and extended every version.
