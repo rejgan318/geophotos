@@ -6,6 +6,8 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.55.0 — GitHub link in About, languages in order — 2026-12-05
+
 **Added**
 - *Help → About* links to the program's page on GitHub.
 - README: a Feedback section — a star for the repository, questions and ideas in Issues.
