@@ -6,6 +6,9 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Decisions**
+- Before 1.0, a check in real work (author's decision 2026-12-05): the author uses the program on many of the author's own photos and tracks; bugs found are fixed in 0.55.x, wishes are discussed separately; 1.0 comes after this check and the README proofreading.
+
 ## 0.55.0 — GitHub link in About, languages in order — 2026-12-05
 
 **Added**
