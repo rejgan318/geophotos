@@ -5,6 +5,9 @@
 
 export const REPO = 'rejgan318/geophotos'
 
+/** The page of the program on GitHub (Help → About). */
+export const REPO_URL = `https://github.com/${REPO}`
+
 /** `latest.yml` of the latest release: the redirect of GitHub always leads to the newest one. */
 export const LATEST_YML_URL = `https://github.com/${REPO}/releases/latest/download/latest.yml`
 

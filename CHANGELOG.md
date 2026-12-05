@@ -6,6 +6,9 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Added**
+- *Help → About* links to the program's page on GitHub.
+
 **Changed**
 - Languages are always listed as English, Ukrainian, Russian (author's decision 2026-12-04): *Tools → Language*, the installer, the language switchers of README and FAQ, texts that name the languages.
 
