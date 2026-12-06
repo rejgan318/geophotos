@@ -77,6 +77,57 @@ export async function makeImage(
   throw new Error('no embedded preview')
 }
 
+/** The photo at its full size (zooming in the photo view, tz.md, § 9.3): bytes and their type. */
+export interface FullImage {
+  data: Buffer
+  type: string
+}
+
+/** Formats the window shows itself: such a file is given as it is, without decoding. */
+const NATIVE: Record<string, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }
+
+/** Full images kept in memory: the current photo and the one before. */
+const FULL_CACHE = 2
+
+const longest = (meta: { width?: number; height?: number }): number => Math.max(meta.width ?? 0, meta.height ?? 0)
+
+const fullJpeg = async (img: Sharp): Promise<FullImage> => ({ data: await img.jpeg({ quality: 90 }).toBuffer(), type: 'image/jpeg' })
+
+/**
+ * The largest image of the photo there is, for zooming in the photo view (tz.md, § 9.3
+ * «Увеличение в просмотре фото»): JPEG and PNG — the file itself; RAW and DNG — the largest
+ * embedded image; HEIC — the decoded picture. Null when the image of the photo view
+ * (`LARGE_SIZE`) already is all there is, and for videos. Throws when the photo cannot be read.
+ */
+export async function makeFull(source: PhotoSource, exiftool: ExifTool): Promise<FullImage | null> {
+  if (source.preview === 'image') {
+    const file = await readFile(source.path)
+    const meta = await sharp(file, { failOn: 'none' }).metadata()
+    if (longest(meta) <= LARGE_SIZE) return null
+    const type = meta.format ? NATIVE[meta.format] : undefined
+    // The window turns a JPEG by its EXIF orientation itself.
+    return type ? { data: file, type } : fullJpeg(sharp(file, { failOn: 'none' }).rotate())
+  }
+  if (source.preview === 'embedded') {
+    const tag = source.fullTag ?? source.previewTag
+    if (!tag) return null
+    const jpeg = await exiftool.binary(source.path, tag)
+    if (!jpeg) return null
+    const meta = await sharp(jpeg, { failOn: 'none' }).metadata()
+    if (longest(meta) <= LARGE_SIZE && tag === source.previewTag) return null
+    // Embedded images carry no orientation of their own.
+    return source.orientation === 1 ? { data: jpeg, type: 'image/jpeg' } : fullJpeg(orient(sharp(jpeg, { failOn: 'none' }), source.orientation))
+  }
+  if (source.preview === 'heic') {
+    const { default: decode } = await import('heic-decode')
+    const { width, height, data } = await decode({ buffer: await readFile(source.path) })
+    // Without an embedded preview the photo view was made from this same picture.
+    if (Math.max(width, height) <= LARGE_SIZE && !source.previewTag) return null
+    return fullJpeg(sharp(Buffer.from(data.buffer), { raw: { width, height, channels: 4 } }))
+  }
+  return null
+}
+
 /**
  * Thumbnails on demand with a small cache and a limit on parallel work,
  * so scrolling through hundreds of photos does not start hundreds of decodes at once.
@@ -85,6 +136,8 @@ export class ThumbnailService {
   private cache = new Map<string, Promise<Buffer>>()
   /** Large images, least recently used first. */
   private large = new Map<string, Promise<Buffer>>()
+  /** Full images, least recently used first. */
+  private full = new Map<string, Promise<FullImage | null>>()
   private running = 0
   private waiting: (() => void)[] = []
 
@@ -118,15 +171,31 @@ export class ThumbnailService {
     return p
   }
 
+  /** The full image of the photo view's zoom (tz.md, § 9.3); null — the large image is all there is. */
+  getFull(source: PhotoSource): Promise<FullImage | null> {
+    let p = this.full.get(source.path)
+    if (p) {
+      this.full.delete(source.path)
+    } else {
+      p = makeFull(source, this.exiftool)
+      p.catch(() => this.full.delete(source.path))
+    }
+    this.full.set(source.path, p)
+    while (this.full.size > FULL_CACHE) this.full.delete(this.full.keys().next().value!)
+    return p
+  }
+
   /** A file changed (Tools → Utilities): its images are made again. */
   forget(path: string): void {
     this.cache.delete(path)
     this.large.delete(path)
+    this.full.delete(path)
   }
 
   clear(): void {
     this.cache.clear()
     this.large.clear()
+    this.full.clear()
   }
 
   private async limited<T>(job: () => Promise<T>): Promise<T> {

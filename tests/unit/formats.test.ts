@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pathsFromArgv } from '@shared/argv'
 import { baseNameOf, formatOf, isSidecar, isSupported, sidecarNameOf, sidecarOwners } from '@shared/formats'
-import { liveUrl, parseThumbUrl, thumbUrl } from '@shared/ipc'
+import { fullUrl, liveUrl, parseThumbUrl, thumbUrl } from '@shared/ipc'
 
 describe('formats (tz.md, § 3.3)', () => {
   it('ordinary formats and DNG are written into the file', () => {
@@ -81,10 +81,11 @@ describe('launch parameters: folders and files', () => {
 
 describe('thumbnail URLs', () => {
   it('round trip', () => {
-    expect(parseThumbUrl(thumbUrl(3, 12))).toEqual({ generation: 3, id: 12, large: false, live: false })
-    expect(parseThumbUrl('thumb://f3/12/')).toEqual({ generation: 3, id: 12, large: false, live: false })
-    expect(parseThumbUrl(thumbUrl(3, 12, true))).toEqual({ generation: 3, id: 12, large: true, live: false })
-    expect(parseThumbUrl(liveUrl(3, 12))).toEqual({ generation: 3, id: 12, large: false, live: true })
+    expect(parseThumbUrl(thumbUrl(3, 12))).toEqual({ generation: 3, id: 12, large: false, live: false, full: false })
+    expect(parseThumbUrl('thumb://f3/12/')).toEqual({ generation: 3, id: 12, large: false, live: false, full: false })
+    expect(parseThumbUrl(thumbUrl(3, 12, true))).toEqual({ generation: 3, id: 12, large: true, live: false, full: false })
+    expect(parseThumbUrl(liveUrl(3, 12))).toEqual({ generation: 3, id: 12, large: false, live: true, full: false })
+    expect(parseThumbUrl(fullUrl(3, 12))).toEqual({ generation: 3, id: 12, large: false, live: false, full: true })
     expect(parseThumbUrl('https://x')).toBeNull()
   })
 })

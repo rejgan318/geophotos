@@ -1063,25 +1063,27 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       // «+» / «−» (also of the number pad): the map zooms whatever has the focus, not only the map
-      // itself (tz.md, § 4.4.1); in the photo view and the grid — nothing.
+      // itself (tz.md, § 4.4.1); in the photo view — the photo (§ 9.3); in the grid — nothing.
       if (!e.ctrlKey && !e.altKey && !e.metaKey && ['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'].includes(e.code)) {
         e.preventDefault()
         e.stopPropagation()
-        if (!grid && view === 'map') {
-          if (e.code === 'Equal' || e.code === 'NumpadAdd') map.leaflet.zoomIn()
+        const dir = e.code === 'Equal' || e.code === 'NumpadAdd' ? 1 : -1
+        if (viewer.zoomable) viewer.zoomStep(dir)
+        else if (!grid && view === 'map') {
+          if (dir > 0) map.leaflet.zoomIn()
           else map.leaflet.zoomOut()
         }
         return
       }
-      // Ctrl + arrows: the map moves (tz.md, § 4.4.1); in the photo view and the grid — nothing.
+      // Ctrl + arrows: the map moves (tz.md, § 4.4.1); in the photo view — the zoomed photo
+      // (§ 9.3); in the grid — nothing.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.startsWith('Arrow')) {
         e.preventDefault()
         e.stopPropagation()
-        if (!grid && view === 'map') {
-          const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
-          const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
-          map.panStep(dx, dy)
-        }
+        const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+        if (viewer.zoomable) viewer.panStep(dx, dy)
+        else if (!grid && view === 'map') map.panStep(dx, dy)
         return
       }
       if (e.ctrlKey || e.altKey || e.metaKey) return

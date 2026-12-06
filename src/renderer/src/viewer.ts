@@ -1,13 +1,29 @@
 import type { Translate } from '@shared/i18n'
-import { liveUrl, thumbUrl } from '@shared/ipc'
+import { fullUrl, liveUrl, thumbUrl } from '@shared/ipc'
 import type { Photo } from '@shared/photo'
 import { addressText, altitudeText } from '@shared/photo'
+import { clampZoom, doubleClickWidth, fitWidth, maxWidth, zoomAt, type Point, type Size, type Zoom } from '@shared/photo-zoom'
 import { nameLine, photoCoords } from './describe'
 import { FILE_SVG } from './icons'
 
+/** One step of «+» / «−» in the photo view. */
+const KEY_STEP = Math.SQRT2
+
+/** How far Ctrl + an arrow moves the zoomed photo: a quarter of the view, as the map (§ 4.4.1). */
+const PAN_STEP = 0.25
+
 /**
- * Photo view (tz.md, § 9.3): the current photo in place of the map, fitted whole, with the
+ * The full image of the current photo (tz.md, § 9.3 «Увеличение в просмотре фото»): not asked
+ * for yet, on its way, there is none better than the photo view's image, or shown.
+ */
+type Full = 'unknown' | 'loading' | 'none' | 'loaded'
+
+/**
+ * Photo view (tz.md, § 4.14): the current photo in place of the map, fitted whole, with the
  * file name and shooting date. The strip and the status bar stay; ← → change the photo.
+ * Zoom (§ 9.3): the wheel at the cursor, «+» / «−» at the centre, a double click — fitted ↔ 100 %;
+ * the zoomed photo is moved by the mouse and Ctrl + arrows. When the image of the view is not
+ * enough, the full one is loaded; meanwhile the view's image is shown enlarged.
  */
 export class PhotoView {
   private readonly img: HTMLImageElement
@@ -16,6 +32,21 @@ export class PhotoView {
   private readonly play: HTMLButtonElement
   private shownUrl = ''
   private photoId: number | null = null
+  private generation = 0
+  private video = false
+  /** The natural size of the photo view's image (the fitted size comes from it). */
+  private base: Size = { w: 0, h: 0 }
+  /** The natural width of the full image; 0 — not known. */
+  private fullWidth = 0
+  private full: Full = 'unknown'
+  /** The object URL of the full image shown, and of the one to free once the next is shown. */
+  private fullObject = ''
+  private zoom: Zoom = { w: 0, x: 0, y: 0 }
+  /** The photo is fitted (not zoomed): a change of the view's size fits it anew. */
+  private fitted = true
+  /** The next `load` of the image is the full one replacing the view's image: the zoom stays. */
+  private swapping = false
+  private drag: { x: number; y: number } | null = null
 
   constructor(
     private readonly el: HTMLElement,
@@ -42,29 +73,66 @@ export class PhotoView {
     this.img.addEventListener('load', () => {
       this.img.hidden = false
       this.placeholder.hidden = true
+      if (this.swapping) {
+        // The full image in place of the view's one: the same place on the screen, sharper.
+        this.swapping = false
+        this.apply(false)
+        return
+      }
+      this.base = { w: this.img.naturalWidth, h: this.img.naturalHeight }
+      this.fit()
+      this.freeFull()
     })
     this.img.addEventListener('error', () => {
+      this.swapping = false
       this.img.hidden = true
       this.placeholder.hidden = false
     })
+    new ResizeObserver(() => {
+      if (this.fitted) this.fit()
+      else {
+        this.zoom = clampZoom(this.zoom, this.aspect(), this.viewSize())
+        this.apply(false)
+      }
+    }).observe(el)
+    el.addEventListener('wheel', (e) => this.onWheel(e), { passive: false })
+    el.addEventListener('dblclick', (e) => void this.onDoubleClick(e))
+    el.addEventListener('mousedown', (e) => this.onMouseDown(e))
+    window.addEventListener('mousemove', (e) => this.onMouseMove(e))
+    window.addEventListener('mouseup', () => this.endDrag())
   }
 
   get visible(): boolean {
     return !this.el.hidden
   }
 
+  /** Whether the photo can be zoomed now: a photo is shown (not a video, not its live video playing). */
+  get zoomable(): boolean {
+    return (
+      this.visible &&
+      this.photoId !== null &&
+      !this.video &&
+      !this.img.hidden &&
+      this.base.w > 0 &&
+      !this.el.querySelector('video.viewer-live')
+    )
+  }
+
   setVisible(on: boolean): void {
     this.el.hidden = !on
     if (!on) {
       this.stopLive()
-      // Shown again: the video plays again.
+      // Shown again: the video plays again, the photo is fitted again (§ 9.3).
       this.shownUrl = ''
+      this.resetZoom()
     }
   }
 
   /** Shows a photo; the image is asked for only while the view is visible. */
   show(photo: Photo | null, generation: number): void {
     this.photoId = photo?.id ?? null
+    this.generation = generation
+    this.video = !!photo?.video
     this.play.hidden = !photo?.video
     if (!photo) {
       this.stopLive()
@@ -73,6 +141,7 @@ export class PhotoView {
       this.img.removeAttribute('src')
       this.shownUrl = ''
       this.placeholder.hidden = true
+      this.resetZoom()
       return
     }
     // Name and date (and a video's length); under them the coordinates with the altitude and the
@@ -97,10 +166,190 @@ export class PhotoView {
     if (url === this.shownUrl) return
     this.shownUrl = url
     this.stopLive()
+    // Another photo: fitted, its own full image (§ 9.3).
+    this.resetZoom()
     // The previous image stays until the next one is ready, so switching does not flash.
     this.img.src = url
     // A live photo plays its video once, muted, then the photo stays (tz.md, § 3.3.7).
     if (photo.live) this.playLive(liveUrl(generation, photo.id))
+  }
+
+  /** «+» / «−» (§ 9.3): zoom at the centre of the view. */
+  zoomStep(dir: 1 | -1): void {
+    if (!this.zoomable) return
+    this.zoomTo(this.zoom.w * KEY_STEP ** dir, { x: 0, y: 0 }, true)
+  }
+
+  /** Ctrl + arrows (§ 9.3): the zoomed photo moves as the map does — the view goes that way. */
+  panStep(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
+    if (!this.zoomable || this.fitted) return
+    const view = this.viewSize()
+    this.zoom = clampZoom(
+      { w: this.zoom.w, x: this.zoom.x - dx * view.w * PAN_STEP, y: this.zoom.y - dy * view.h * PAN_STEP },
+      this.aspect(),
+      view
+    )
+    this.apply(true)
+  }
+
+  private onWheel(e: WheelEvent): void {
+    // Ctrl + wheel is the size of thumbnails elsewhere; here it is left alone.
+    if (!this.zoomable || e.ctrlKey) return
+    e.preventDefault()
+    const lines = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? 400 : 1
+    // About 1.3× a notch of the wheel.
+    this.zoomTo(this.zoom.w * 2 ** ((-e.deltaY * lines) / 260), this.at(e), false)
+  }
+
+  /** A double click (§ 9.3): fitted ↔ 100 % at the point clicked; a small photo — twice as large. */
+  private async onDoubleClick(e: MouseEvent): Promise<void> {
+    if (!this.zoomable || e.target === this.play) return
+    e.preventDefault()
+    const at = this.at(e)
+    if (!this.fitted) {
+      this.zoomTo(0, at, true)
+      return
+    }
+    // 100 % needs the photo's own size: the full image is asked for first.
+    const id = this.photoId
+    if (this.full === 'unknown' || this.full === 'loading') {
+      this.el.classList.add('viewer-waiting')
+      await this.loadFull()
+      this.el.classList.remove('viewer-waiting')
+      if (this.photoId !== id || !this.fitted) return
+    }
+    const fit = this.fitWidth()
+    this.zoomTo(doubleClickWidth(fit, this.hundred()), at, true)
+  }
+
+  private onMouseDown(e: MouseEvent): void {
+    if (e.button !== 0 || !this.zoomable || this.fitted || e.target === this.play) return
+    e.preventDefault()
+    this.drag = { x: e.clientX, y: e.clientY }
+    this.el.classList.add('viewer-dragging')
+  }
+
+  private onMouseMove(e: MouseEvent): void {
+    if (!this.drag) return
+    const dx = e.clientX - this.drag.x
+    const dy = e.clientY - this.drag.y
+    this.drag = { x: e.clientX, y: e.clientY }
+    this.zoom = clampZoom({ w: this.zoom.w, x: this.zoom.x + dx, y: this.zoom.y + dy }, this.aspect(), this.viewSize())
+    this.apply(false)
+  }
+
+  private endDrag(): void {
+    if (!this.drag) return
+    this.drag = null
+    this.el.classList.remove('viewer-dragging')
+  }
+
+  /** Zooms to the width `w` keeping the point `at` in place; within fitted … 400 %. */
+  private zoomTo(w: number, at: Point, animate: boolean): void {
+    const fit = this.fitWidth()
+    if (fit <= 0) return
+    this.zoom = zoomAt(this.zoom, w, at, fit, maxWidth(fit, this.hundred()), this.aspect(), this.viewSize())
+    this.fitted = this.zoom.w <= fit + 0.5
+    if (this.fitted) this.zoom = { w: fit, x: 0, y: 0 }
+    this.apply(animate)
+    // The view's image is not enough any more: the full one (§ 9.3).
+    if (this.full === 'unknown' && this.zoom.w * devicePixelRatio > this.img.naturalWidth + 1) void this.loadFull()
+  }
+
+  /**
+   * The width of 100 %: a pixel of the photo on a pixel of the screen. Until the full image is
+   * known — that of the view's image.
+   */
+  private hundred(): number {
+    return (this.full === 'loaded' ? this.fullWidth : this.base.w) / devicePixelRatio
+  }
+
+  /** Asks main for the full image once per photo and shows it in place of the view's image. */
+  private async loadFull(): Promise<void> {
+    if (this.full !== 'unknown') {
+      while (this.full === 'loading') await new Promise((r) => setTimeout(r, 30))
+      return
+    }
+    const id = this.photoId
+    const url = this.shownUrl
+    if (id === null) return
+    this.full = 'loading'
+    try {
+      const res = await fetch(fullUrl(this.generation, id))
+      if (res.status !== 200) throw new Error(String(res.status))
+      const object = URL.createObjectURL(await res.blob())
+      const probe = new Image()
+      probe.src = object
+      await probe.decode()
+      if (this.photoId !== id || this.shownUrl !== url) {
+        URL.revokeObjectURL(object)
+        return
+      }
+      this.full = 'loaded'
+      this.fullWidth = probe.naturalWidth
+      this.freeFull()
+      this.fullObject = object
+      this.swapping = true
+      this.img.src = object
+    } catch {
+      // 204: the view's image is all there is; an error — the view's image stays.
+      if (this.photoId === id && this.shownUrl === url) this.full = 'none'
+    }
+  }
+
+  private freeFull(): void {
+    if (this.fullObject && this.img.src !== this.fullObject) {
+      URL.revokeObjectURL(this.fullObject)
+      this.fullObject = ''
+    }
+  }
+
+  /** Back to fitted, the full image forgotten: another photo, or the view left. */
+  private resetZoom(): void {
+    this.full = 'unknown'
+    this.fullWidth = 0
+    this.swapping = false
+    this.endDrag()
+    this.fit()
+  }
+
+  private fit(): void {
+    this.fitted = true
+    this.zoom = { w: this.fitWidth(), x: 0, y: 0 }
+    this.apply(false)
+  }
+
+  private fitWidth(): number {
+    return fitWidth(this.base, this.viewSize())
+  }
+
+  private viewSize(): Size {
+    return { w: this.el.clientWidth, h: this.el.clientHeight }
+  }
+
+  /** Height / width of the image shown (the full one may differ from the view's by a pixel). */
+  private aspect(): number {
+    const w = this.img.naturalWidth || this.base.w
+    const h = this.img.naturalHeight || this.base.h
+    return w > 0 ? h / w : 1
+  }
+
+  /** The mouse point relative to the centre of the view. */
+  private at(e: MouseEvent): Point {
+    const r = this.el.getBoundingClientRect()
+    return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }
+  }
+
+  private apply(animate: boolean): void {
+    const view = this.viewSize()
+    const w = this.zoom.w
+    const h = w * this.aspect()
+    this.img.classList.toggle('viewer-animate', animate)
+    this.img.style.width = `${w}px`
+    this.img.style.height = `${h}px`
+    this.img.style.left = `${(view.w - w) / 2 + this.zoom.x}px`
+    this.img.style.top = `${(view.h - h) / 2 + this.zoom.y}px`
+    this.el.classList.toggle('viewer-zoomed', !this.fitted)
   }
 
   private playLive(src: string): void {

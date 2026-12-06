@@ -7,6 +7,7 @@ import {
   pickAddress,
   pickAltitude,
   embeddedPreviewTag,
+  largestPreviewTag,
   firstTrackPoint,
   pickCoords,
   pickAim,
@@ -33,6 +34,11 @@ export interface PhotoSource extends WriteInfo {
   preview: PreviewKind
   /** Embedded preview tag for `embedded` and `heic`; null if the file has none. */
   previewTag: string | null
+  /**
+   * The largest embedded image of a RAW or DNG file (zooming in the photo view, tz.md, § 9.3);
+   * absent or null — the same as `previewTag`.
+   */
+  fullTag?: string | null
   /** EXIF orientation (1–8) of the file; embedded previews are stored unrotated. */
   orientation: number
   /**
@@ -387,6 +393,7 @@ async function scanPhotos(
         : null,
       preview: format.preview,
       previewTag: format.preview === 'embedded' || format.preview === 'heic' ? embeddedPreviewTag(rec) : null,
+      fullTag: format.preview === 'embedded' ? largestPreviewTag(rec) : null,
       orientation: Number.isInteger(orientation) && orientation >= 1 && orientation <= 8 ? orientation : 1,
       live
     }

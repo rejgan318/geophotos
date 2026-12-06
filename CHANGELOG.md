@@ -6,8 +6,12 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Added**
+- Zoom in the photo view (author's decision 2026-12-06): the wheel zooms at the cursor, «+» / «−» at the centre, a double click switches between fitted and 100 %; the zoomed photo moves with the mouse and Ctrl + arrows. When the view's picture is not enough, the full resolution is loaded: for JPEG and PNG the file itself, for RAW and DNG the largest embedded image, for HEIC the full picture. Helps to read a street name and a house number.
+
 **Decisions**
 - Before 1.0, a check in real work (author's decision 2026-12-05): the author uses the program on many of the author's own photos and tracks; bugs found are fixed in 0.55.x, wishes are discussed separately; 1.0 comes after this check and the README proofreading.
+- Planned: the camera clock corrected by a photo — Shift + drop onto a thumbnail of another camera — and the corrections written to the files by a utility; the shooting time will be read in the same order as the coordinates: the XMP sidecar, the embedded XMP, EXIF (author's decision 2026-12-06).
 
 ## 0.55.0 — GitHub link in About, languages in order — 2026-12-05
 
