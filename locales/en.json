@@ -220,7 +220,7 @@
   "help.key.space": "Space",
   "help.doubleClick": "Show the photo in the middle of the map (as the C key)",
   "help.showOnMap": "Show the current photo in the middle of the map; several selected — all of them",
-  "help.photoView": "Map / photo; for a track — its summary and profile",
+  "help.photoView": "Map / photo; for a track — its summary and profile; Esc — back to the map",
   "help.thumbnails": "Markers / thumbnails",
   "help.filter": "Change the strip filter",
   "help.gridZoom": "Thumbnail size; or drag the edge of the strip",

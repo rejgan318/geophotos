@@ -964,6 +964,14 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         leaveGrid()
         return
       }
+      // Esc leaves the view of a photo, video or track for the map, as Space (tz.md, § 4.14),
+      // zoomed or not.
+      if (e.key === 'Escape' && view === 'photo') {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!e.repeat && folder) toggleView()
+        return
+      }
       // Esc on the map takes away the found place's mark (tz.md, § 5.3); it goes to the history.
       if (e.key === 'Escape' && view === 'map' && map.currentPlace()) {
         e.preventDefault()
