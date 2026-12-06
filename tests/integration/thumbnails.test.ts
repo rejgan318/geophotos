@@ -1,9 +1,9 @@
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { scanFolder, type ScannedFolder } from '../../src/main/folder'
-import { LARGE_SIZE, makeImage, makeThumbnail, THUMB_SIZE } from '../../src/main/thumbnails'
+import { LARGE_SIZE, makeFull, makeImage, makeThumbnail, THUMB_SIZE } from '../../src/main/thumbnails'
 import { copyMaster, hasMaster, newExifTool, tempDir } from './helpers'
 
 const et = newExifTool()
@@ -65,5 +65,47 @@ describe('thumbnail failures', () => {
     writeFileSync(file, Buffer.from('this is not a jpeg at all'))
     const { sources } = await scanFolder(tmp.dir, et)
     await expect(makeThumbnail(sources[0]!, et)).rejects.toThrow()
+  })
+})
+
+describe('the full image for zooming in the photo view (tz.md, § 9.3)', () => {
+  const tmp = tempDir()
+  afterAll(() => tmp.remove())
+
+  it('a JPEG larger than the view image — the file itself; a smaller one — none', async () => {
+    const big = join(tmp.dir, 'big.jpg')
+    const small = join(tmp.dir, 'small.jpg')
+    await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#468' } }).jpeg().toFile(big)
+    await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#468' } }).jpeg().toFile(small)
+    const { photos, sources } = await scanFolder(tmp.dir, et)
+    const src = (n: string) => sources[photos.findIndex((p) => p.name === n)]!
+    const full = await makeFull(src('big.jpg'), et)
+    expect(full?.type).toBe('image/jpeg')
+    expect(full?.data.equals(readFileSync(big))).toBe(true)
+    expect(await makeFull(src('small.jpg'), et)).toBeNull()
+  })
+})
+
+describe.skipIf(!hasMaster)('full images of the test photos (tz.md, § 9.3)', () => {
+  const tmp = tempDir()
+  let folder: ScannedFolder
+
+  beforeAll(async () => {
+    await copyMaster(tmp.dir)
+    folder = await scanFolder(tmp.dir, et)
+  })
+  afterAll(() => tmp.remove())
+
+  it('every photo: an image larger than the view image, or none; videos — none', async () => {
+    for (const [i, photo] of folder.photos.entries()) {
+      const source = folder.sources[i]!
+      const full = await makeFull(source, et).catch((e: unknown) => {
+        throw new Error(`${photo.name}: ${String(e)}`)
+      })
+      if (source.preview === 'system') expect(full, photo.name).toBeNull()
+      if (!full) continue
+      const m = await sharp(full.data).metadata()
+      expect(Math.max(m.width ?? 0, m.height ?? 0), photo.name).toBeGreaterThan(THUMB_SIZE)
+    }
   })
 })

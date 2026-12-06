@@ -461,10 +461,22 @@ export function liveUrl(generation: number, id: number): string {
   return `${THUMB_SCHEME}://f${generation}/${id}/live`
 }
 
+/**
+ * The photo at its full size, for zooming in the photo view (tz.md, § 9.3 «Увеличение в просмотре
+ * фото»); the answer is empty (204) when the image of the photo view already is the best there is.
+ */
+export function fullUrl(generation: number, id: number): string {
+  return `${THUMB_SCHEME}://f${generation}/${id}/full`
+}
+
 /** Parses a thumbnail URL back; null if it is not one. */
-export function parseThumbUrl(url: string): { generation: number; id: number; large: boolean; live: boolean } | null {
-  const m = /^thumb:\/\/f(\d+)\/(\d+)(\/large|\/live)?\/?$/.exec(url)
-  return m ? { generation: Number(m[1]), id: Number(m[2]), large: m[3] === '/large', live: m[3] === '/live' } : null
+export function parseThumbUrl(
+  url: string
+): { generation: number; id: number; large: boolean; live: boolean; full: boolean } | null {
+  const m = /^thumb:\/\/f(\d+)\/(\d+)(\/large|\/live|\/full)?\/?$/.exec(url)
+  return m
+    ? { generation: Number(m[1]), id: Number(m[2]), large: m[3] === '/large', live: m[3] === '/live', full: m[3] === '/full' }
+    : null
 }
 
 /** Checks a set-coordinates request coming from the window. */

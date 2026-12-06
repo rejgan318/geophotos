@@ -88,7 +88,8 @@ import type { FoundEgg } from '@shared/eggs'
 
 // Must happen before `ready`: thumbnails are served to the window by this scheme.
 protocol.registerSchemesAsPrivileged([
-  { scheme: THUMB_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }
+  // corsEnabled: the window fetches the full image of the photo view's zoom (tz.md, § 9.3).
+  { scheme: THUMB_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
 ])
 
 const dev = !app.isPackaged
@@ -2433,6 +2434,17 @@ function serveThumbnails(): void {
     const source = ref && current?.data.generation === ref.generation ? current.sources[ref.id] : undefined
     if (!ref || !source) return new Response(null, { status: 404 })
     if (ref.live) return serveLive(source, req.headers.get('range'))
+    if (ref.full) {
+      try {
+        const full = await thumbnails.getFull(source)
+        return full
+          ? new Response(new Uint8Array(full.data), { headers: { 'content-type': full.type, 'cache-control': 'no-store', 'access-control-allow-origin': '*' } })
+          : new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*' } })
+      } catch (e) {
+        log.verbose(`No full image for ${source.path}: ${String(e)}`)
+        return new Response(null, { status: 404 })
+      }
+    }
     if (source.preview === 'track') {
       const info = current?.data.photos[ref.id]?.track
       const colors = settings.tracks.colors

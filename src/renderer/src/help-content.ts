@@ -47,7 +47,8 @@ export const SECTIONS: Section[] = [
     ]
   },
   {
-    // Mouse actions are plain text (no key frames): first the strip, then the map, then Explorer.
+    // Mouse actions are plain text (no key frames): first the strip, then the map, the photo view,
+    // then Explorer.
     title: 'help.mouse',
     rows: [
       { action: 'help.action.doubleClick', text: 'help.doubleClick' },
@@ -59,6 +60,7 @@ export const SECTIONS: Section[] = [
       { action: 'help.action.boxSelect', text: 'help.boxSelect' },
       { action: 'help.action.direction', text: 'help.direction' },
       { action: 'help.action.rightClickMap', text: 'help.rightClickMap' },
+      { action: 'help.action.zoomPhoto', text: 'help.zoomPhoto' },
       { action: 'help.action.dropFromExplorer', text: 'help.dropFromExplorer' }
     ]
   },

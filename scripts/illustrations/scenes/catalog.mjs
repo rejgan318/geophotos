@@ -1,6 +1,7 @@
 // Illustrations 5–17 of docs/illustrations.md (the scenarios of the batch, 2026-12-02). Each scene:
 // `prepare` changes the demo copy before the program opens it, `setup` brings the window to its
 // first frame (page events, not recorded), `act` is what the recording shows (the real mouse).
+import { copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import {
@@ -15,6 +16,20 @@ const T = { track: 0, louvre: 1, arc: 2, chairs: 3, statue: 4, tower: 5 }
 const READ_MENU = 700
 
 const MENU = { assign: { x: 80, y: 27 }, getAddress: { x: 52, y: -255 }, getAltitude: { x: 52, y: -227 } }
+
+/**
+ * The street photo of № 20: the place of the address on its plate, and where the street sign and
+ * the house number are in the photo (fractions of its width and height).
+ */
+const STREET = { address: "11 rue d'Orchampt, Paris", place: { lat: 48.886806, lon: 2.337117 }, sign: { x: 0.833, y: 0.394 }, number: { x: 0.2206, y: 0.6275 } }
+
+/** The page point of a point of the photo shown in the photo view (fractions of the image). */
+async function imagePoint(page, f) {
+  return page.evaluate((f) => {
+    const r = document.querySelector('#viewer img').getBoundingClientRect()
+    return { x: r.x + r.width * f.x, y: r.y + r.height * f.y }
+  }, f)
+}
 
 async function select(page, ...items) {
   await page.locator('#work .thumb').nth(items[0]).click()
@@ -379,6 +394,108 @@ export const SCENES = {
       await robot.wait(200)
       await press(page, robot, 'C', ['c'], { hold: 600, after: 900 })
       await robot.wait(1200)
+    }
+  },
+
+  // 20. Street and house number (tz.md, 9.3 «Увеличение в просмотре фото»): the author's photo of a
+  // street (not in the repository: its path in GEOPHOTOS_CLIP_STREET), without coordinates in the
+  // copy. Space; the wheel at the street sign; a double click back; the wheel at the house number;
+  // Space; Ctrl+F, the address; the photo dropped on the mark.
+  'street-number': {
+    prepare: (demo) => {
+      const src = process.env.GEOPHOTOS_CLIP_STREET
+      if (!src) throw new Error('GEOPHOTOS_CLIP_STREET: the path of the street photo')
+      const file = join(demo, 'IMG_5735.jpg')
+      copyFileSync(src, file)
+      const r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-gps:all=', '-XMP-exif:GPS*=', '-XMP-photoshop:City=', '-XMP-photoshop:State=',
+        '-XMP-photoshop:Country=', '-XMP-iptcCore:Location=', '-XMP-iptcCore:CountryCode=', '-IPTC:City=', '-IPTC:Sub-location=',
+        '-IPTC:Province-State=', '-IPTC:Country-PrimaryLocationCode=', '-IPTC:Country-PrimaryLocationName=', file], { encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`exiftool: ${r.stderr || r.error}`)
+    },
+    setup: async ({ page }) => {
+      // The tiles of the found place first, so that they do not load in the recording.
+      await setView(page, STREET.place, 18)
+      await setView(page, STREET.place, 17)
+      await setView(page, STREET.place, 15)
+      await setView(page, { lat: 48.874, lon: 2.322 }, 13)
+      // The street photo is the earliest: first in the strip, before the track. Its image of the
+      // photo view made beforehand (main keeps it), so that the view opens at once in the recording.
+      await page.locator('#work .thumb').nth(0).click()
+      await page.keyboard.press('Space')
+      await page.waitForFunction(() => (document.querySelector('#viewer img')?.naturalWidth ?? 0) > 0)
+      await page.keyboard.press('Space')
+      await page.mouse.move(1110, 5)
+      await page.waitForTimeout(400)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(500)
+      await press(page, robot, 'Space', ['space'], { after: 300 })
+      await until(page, () => {
+        const i = document.querySelector('#viewer img')
+        return !!i && i.naturalWidth > 0 && !i.hidden
+      })
+      await robot.wait(300)
+      // The wheel at a point of the photo until the photo is `width` wide (the full image loads meanwhile).
+      const zoomAt = async (f, width) => {
+        await robot.move(at(await imagePoint(page, f)), 150)
+        for (let n = 0; n < 10; n++) {
+          if ((await page.evaluate(() => document.querySelector('#viewer img').getBoundingClientRect().width)) >= width) break
+          await robot.wheel(1)
+          await robot.wait(170)
+        }
+      }
+      // A double click on the street sign: 100 % in one step, the sign stays under the cursor; then
+      // the wheel, close enough for the house number too, which is smaller than the sign.
+      await robot.move(at(await imagePoint(page, STREET.sign)), 450)
+      await robot.wait(120)
+      await robot.click()
+      await robot.wait(60)
+      await robot.click()
+      await robot.wait(600)
+      await zoomAt(STREET.sign, 3400)
+      await robot.wait(1100)
+      // To the house number at the same zoom: the photo dragged by the mouse, in strokes of at most
+      // 900 px through the middle of the view, until the number is in the middle.
+      const mid = await page.evaluate(() => {
+        const r = document.querySelector('#viewer').getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })
+      const number = await imagePoint(page, STREET.number)
+      const d = { x: mid.x - number.x, y: mid.y - number.y }
+      const strokes = Math.ceil(Math.hypot(d.x, d.y) / 900)
+      for (let i = 0; i < strokes; i++) {
+        const sx = d.x / strokes, sy = d.y / strokes
+        await robot.move(at({ x: mid.x - sx / 2, y: mid.y - sy / 2 }), i === 0 ? 350 : 250)
+        await robot.down()
+        await robot.move(at({ x: mid.x + sx / 2, y: mid.y + sy / 2 }), 500)
+        await robot.wait(80)
+        await robot.up()
+      }
+      await robot.wait(1200)
+      await press(page, robot, 'Space', ['space'], { after: 300 })
+      await robot.wait(250)
+      await press(page, robot, 'Ctrl + F', ['ctrl', 'f'], { after: 200 })
+      await type(robot, STREET.address)
+      // Time to read what was typed.
+      await robot.wait(700)
+      await robot.key('enter', 'down'); await robot.key('enter', 'up')
+      // One result goes straight to the map; several are listed, the first lit — Enter takes it.
+      await until(page, () => document.querySelectorAll('.search-results li').length > 0 || !!document.querySelector('.place-mark'))
+      if (!(await page.$('.place-mark'))) {
+        await robot.wait(400)
+        await robot.key('enter', 'down'); await robot.key('enter', 'up')
+        await until(page, () => !!document.querySelector('.place-mark'))
+      }
+      await robot.wait(900)
+      await tilesLoaded(page, 0)
+      const mark = await page.evaluate(() => {
+        const r = document.querySelector('.place-mark').getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })
+      await drag(robot, at, await thumbAt(page, 0), { x: mark.x + 14, y: mark.y + 10 }, 700)
+      await robot.wait(300)
+      await robot.move(at({ x: mark.x + 170, y: mark.y + 80 }), 300)
+      await robot.wait(900)
     }
   }
 }

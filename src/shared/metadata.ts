@@ -344,6 +344,27 @@ export function comparePhotos(a: Omit<Photo, 'id'>, b: Omit<Photo, 'id'>): numbe
 }
 
 /** Which embedded preview to extract: the first one present (biggest first for RAW). */
+/**
+ * The largest embedded image of a RAW or DNG file, for zooming in the photo view (tz.md, § 9.3
+ * «Увеличение в просмотре фото»): by the byte counts exiftool gives for them; without counts —
+ * the preview of the photo view.
+ */
+export function largestPreviewTag(rec: ExifRecord | undefined): string | null {
+  if (!rec) return null
+  let best: string | null = null
+  let bestBytes = -1
+  for (const tag of ['JpgFromRaw', 'PreviewImage', 'OtherImage']) {
+    const v = tagValue(rec, tag)
+    if (v === undefined) continue
+    const bytes = Number(/(\d+) bytes/.exec(String(v))?.[1] ?? 0)
+    if (bytes > bestBytes) {
+      best = tag
+      bestBytes = bytes
+    }
+  }
+  return bestBytes > 0 ? best : embeddedPreviewTag(rec)
+}
+
 export function embeddedPreviewTag(rec: ExifRecord | undefined): string | null {
   if (!rec) return null
   for (const tag of ['PreviewImage', 'JpgFromRaw', 'OtherImage', 'ThumbnailImage']) {
