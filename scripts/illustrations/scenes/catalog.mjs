@@ -303,24 +303,22 @@ export const SCENES = {
   },
 
   // 19. The clock by a photo (tz.md, 9.3 «Поправка часов по снимку»): the camera stayed on another
-  // time, 3 hours behind; a phone took the arc too and knows where. The strip is out of order: the
-  // camera's photos come before the phone's. Shift + the camera's arc onto the phone's arc — the
-  // photos of the same camera dim; Yes — the strip falls into order, the arc gets the place.
-  // The strip: 0 Louvre, 1 arc, 2 chairs, 3 statue (camera, 09:…), 4 track, 5 phone arc, 6 tower.
+  // time, 3 hours behind; the Louvre was taken by a phone (iPhone 4: the right time and the place),
+  // right where the camera took the chairs. The strip is out of order: the camera's photos come
+  // first. Shift + the chairs onto the Louvre — the photos of the same camera dim; Yes — the strip
+  // falls into order, the chairs get the place.
+  // The strip: 0 arc, 1 chairs, 2 statue (camera, 09:…), 3 track, 4 Louvre (phone), 5 tower.
   'clock-by-photo': {
     prepare: (demo) => {
-      const camera = [6058, 6403, 6419, 6423, 6451].map((n) => join(demo, `IMG_${n}.jpg`))
+      const camera = [6058, 6419, 6423, 6451].map((n) => join(demo, `IMG_${n}.jpg`))
       let r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-AllDates-=0:0:0 3:00:00', ...camera], { encoding: 'utf8' })
       if (r.status !== 0) throw new Error(`exiftool: ${r.stderr}`)
-      // The phone's arc: the same picture, the phone's model and time, and its place.
-      const phone = join(demo, 'IMG_20101015_122650.jpg')
-      copyFileSync(join(demo, 'IMG_6419.jpg'), phone)
-      r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-Make=Google', '-Model=Pixel 7', '-AllDates=2010:10:15 12:26:50', '-XMP:all=',
-        `-GPSLatitude=${PLACES.arc.lat}`, '-GPSLatitudeRef=N', `-GPSLongitude=${PLACES.arc.lon}`, '-GPSLongitudeRef=E', phone], { encoding: 'utf8' })
+      // The phone's photo: taken a few seconds after the chairs, by the phone's (right) clock.
+      r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-Make=Apple', '-Model=iPhone 4', '-AllDates=2010:10:15 12:28:20', '-XMP:all=', join(demo, 'IMG_6403.jpg')], { encoding: 'utf8' })
       if (r.status !== 0) throw new Error(`exiftool: ${r.stderr}`)
     },
     setup: async ({ page }) => {
-      await setView(page, PLACES.arc, 16)
+      await setView(page, PLACES.louvre, 17)
       await page.locator('#work .thumb').nth(1).click()
       await page.mouse.move(1110, 5)
       await page.waitForTimeout(800)
@@ -329,7 +327,7 @@ export const SCENES = {
     act: async ({ page, robot, at }) => {
       await robot.wait(900)
       const from = await thumbAt(page, 1)
-      const to = await thumbAt(page, 5)
+      const to = await thumbAt(page, 4)
       await robot.move(at(from), 400)
       await showKey(page, 'Shift', false)
       await robot.wait(100)
