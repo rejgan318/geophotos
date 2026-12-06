@@ -6,6 +6,8 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.56.0 — zoom in the photo view — 2026-12-06
+
 **Added**
 - Zoom in the photo view (author's decision 2026-12-06): the wheel zooms at the cursor, «+» / «−» at the centre, a double click switches between fitted and 100 %; the zoomed photo moves with the mouse and Ctrl + arrows. When the view's picture is not enough, the full resolution is loaded: for JPEG and PNG the file itself, for RAW and DNG the largest embedded image, for HEIC the full picture. Helps to read a street name and a house number.
 - Esc goes back from the view to the map, as Space does (author's decision 2026-12-06).
