@@ -31,11 +31,11 @@ describe('photo view zoom (tz.md, § 9.3)', () => {
     expect(maxWidth(400, 50)).toBe(400)
   })
 
-  it('leaves no gap at the edges of a zoomed photo; centres a side that fits', () => {
+  it('leaves no gap at the edges of a zoomed photo; a side that fits stays inside the view', () => {
     // 2000 × 1000 in a 1000 × 600 view: x within ±500, y within ±200.
     expect(clampZoom({ w: 2000, x: 900, y: -900 }, 0.5, view)).toEqual({ w: 2000, x: 500, y: -200 })
-    // 1100 × 550: wider than the view, lower than it — centred vertically.
-    expect(clampZoom({ w: 1100, x: 10, y: 40 }, 0.5, view)).toEqual({ w: 1100, x: 10, y: 0 })
+    // 1100 × 550: wider than the view, lower than it — within the view vertically (±25).
+    expect(clampZoom({ w: 1100, x: 10, y: 40 }, 0.5, view)).toEqual({ w: 1100, x: 10, y: 25 })
   })
 
   it('double click: to 100 %, a small photo twice as large', () => {

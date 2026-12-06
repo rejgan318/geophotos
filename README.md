@@ -72,6 +72,10 @@ How to do things — in [questions and answers](FAQ.md).
 
   ![G opens the grid over the window; Ctrl + wheel makes the thumbnails larger and smaller](docs/img/grid.webp)
 
+- **Photo view** — Space: the photo over the window; the wheel zooms in to read a street name and a house number and find the place on the map.
+
+  ![The wheel zooms in on the street sign and the house number; by the address the photo finds its place](docs/img/street-number.webp)
+
 - **Shooting direction** — a sector as wide as the real angle of the lens; from an iPhone at once, for a camera set with the mouse.
 - **Address and altitude** — from the coordinates, for any number of photos.
 - **Place search**, recent and favorite places; back and forward through the places the map has been.

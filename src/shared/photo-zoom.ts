@@ -36,11 +36,12 @@ export function fitWidth(image: Size, view: Size): number {
 
 /**
  * Keeps the image over the view: a side larger than the view may not leave a gap at its edge,
- * a side that fits is centred. `aspect` — height / width of the image.
+ * a side that fits stays inside the view (not forced to the middle: the point under the cursor
+ * stays put while the photo grows to the size of the view). `aspect` — height / width of the image.
  */
 export function clampZoom(z: Zoom, aspect: number, view: Size): Zoom {
-  const mx = Math.max(0, (z.w - view.w) / 2)
-  const my = Math.max(0, (z.w * aspect - view.h) / 2)
+  const mx = Math.abs(z.w - view.w) / 2
+  const my = Math.abs(z.w * aspect - view.h) / 2
   return { w: z.w, x: clamp(z.x, -mx, mx), y: clamp(z.y, -my, my) }
 }
 
