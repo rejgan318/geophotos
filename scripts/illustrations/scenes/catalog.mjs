@@ -302,6 +302,60 @@ export const SCENES = {
     }
   },
 
+  // 19. The clock by a photo (tz.md, 9.3 «Поправка часов по снимку»): the camera stayed on another
+  // time, 3 hours behind; a phone took the arc too and knows where. The strip is out of order: the
+  // camera's photos come before the phone's. Shift + the camera's arc onto the phone's arc — the
+  // photos of the same camera dim; Yes — the strip falls into order, the arc gets the place.
+  // The strip: 0 Louvre, 1 arc, 2 chairs, 3 statue (camera, 09:…), 4 track, 5 phone arc, 6 tower.
+  'clock-by-photo': {
+    prepare: (demo) => {
+      const camera = [6058, 6403, 6419, 6423, 6451].map((n) => join(demo, `IMG_${n}.jpg`))
+      let r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-AllDates-=0:0:0 3:00:00', ...camera], { encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`exiftool: ${r.stderr}`)
+      // The phone's arc: the same picture, the phone's model and time, and its place.
+      const phone = join(demo, 'IMG_20101015_122650.jpg')
+      copyFileSync(join(demo, 'IMG_6419.jpg'), phone)
+      r = spawnSync(EXIFTOOL, ['-q', '-overwrite_original', '-Make=Google', '-Model=Pixel 7', '-AllDates=2010:10:15 12:26:50', '-XMP:all=',
+        `-GPSLatitude=${PLACES.arc.lat}`, '-GPSLatitudeRef=N', `-GPSLongitude=${PLACES.arc.lon}`, '-GPSLongitudeRef=E', phone], { encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`exiftool: ${r.stderr}`)
+    },
+    setup: async ({ page }) => {
+      await setView(page, PLACES.arc, 16)
+      await page.locator('#work .thumb').nth(1).click()
+      await page.mouse.move(1110, 5)
+      await page.waitForTimeout(800)
+      await tilesLoaded(page, 500)
+    },
+    act: async ({ page, robot, at }) => {
+      await robot.wait(900)
+      const from = await thumbAt(page, 1)
+      const to = await thumbAt(page, 5)
+      await robot.move(at(from), 400)
+      await showKey(page, 'Shift', false)
+      await robot.wait(100)
+      await showKey(page, 'Shift', true)
+      await robot.key('shift', 'down')
+      await robot.down()
+      await robot.move(at({ x: from.x + 6, y: from.y - 12 }), 60)
+      // Over the strip, slowly enough to see the photos of the same camera dim.
+      await robot.move(at({ x: (from.x + to.x) / 2, y: from.y - 30 }), 600)
+      await robot.wait(500)
+      await robot.move(at(to), 500)
+      await robot.wait(250)
+      await robot.up()
+      await robot.key('shift', 'up')
+      await showKey(page, 'Shift', false)
+      await robot.wait(300)
+      await showKey(page, 'Shift', null)
+      // The question: Enter is its highlighted button (Yes).
+      await robot.wait(1700)
+      await robot.key('enter', 'down'); await robot.key('enter', 'up')
+      await robot.wait(400)
+      await robot.move(at({ x: 900, y: 120 }), 400)
+      await robot.wait(1600)
+    }
+  },
+
   // 14. Along the track line: the time and altitude; Space on the track: its summary and profile.
   'track-summary': {
     setup: async ({ page }) => {

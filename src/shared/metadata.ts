@@ -188,17 +188,22 @@ export function pickAddress(rec: ExifRecord, sidecar: ExifRecord | undefined): A
 }
 
 /**
- * Shooting time (tz.md, § 4.2): a photo's EXIF time, a video's time by the rules of
- * `videoDate`; then a date in the file name; then the file modification time.
+ * Shooting time (tz.md, § 4.2): a photo's time in the same order as its coordinates (§ 3.7) — the
+ * XMP sidecar, the embedded XMP, EXIF (a sidecar is made on purpose: what it says overrides what is
+ * inside a RAW file; the clock corrections are written there, § 9.3); a video's time by the rules
+ * of `videoDate`; then a date in the file name; then the file modification time.
  */
 export function pickDate(
   rec: ExifRecord,
   name = '',
-  video?: { coords: LatLon | null }
+  video?: { coords: LatLon | null },
+  sidecar?: ExifRecord
 ): { date: string | null; source: DateSource } {
   const shot = video
     ? videoDate(rec, video.coords)
-    : parseExifDate(tagValue(rec, 'DateTimeOriginal', 'EXIF')) ?? parseExifDate(tagValue(rec, 'DateTimeOriginal', 'XMP'))
+    : (sidecar ? parseExifDate(tagValue(sidecar, 'DateTimeOriginal', 'XMP')) : null) ??
+      parseExifDate(tagValue(rec, 'DateTimeOriginal', 'XMP')) ??
+      parseExifDate(tagValue(rec, 'DateTimeOriginal', 'EXIF'))
   if (shot) return { date: shot, source: 'shot' }
   const named = dateFromName(name)
   if (named) return { date: named, source: 'name' }
@@ -310,7 +315,7 @@ export function toPhoto(
     }
   }
   const { coords, source: coordSource } = pickCoords(rec, sidecar, opts.track)
-  const { date, source: dateSource } = pickDate(rec, name, opts.video ? { coords } : undefined)
+  const { date, source: dateSource } = pickDate(rec, name, opts.video ? { coords } : undefined, sidecar)
   const error = readError(rec, opts.video)
   const address = pickAddress(rec, sidecar)
   const altitude = pickAltitude(rec, sidecar, opts.track)

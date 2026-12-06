@@ -53,7 +53,7 @@ async function checkWritable(step: WriteStep): Promise<string | null> {
  * Runs one write; throws with the reason. A temp file left by exiftool is removed. With `agent`,
  * the XMP of the step gets the mark of the program in its edit history (tz.md, § 9.3).
  */
-async function runStep(exiftool: ExifTool, step: WriteStep, agent?: string): Promise<void> {
+export async function runStep(exiftool: ExifTool, step: WriteStep, agent?: string): Promise<void> {
   const reason = await checkWritable(step)
   if (reason) throw new Error(reason)
   let args = step.args

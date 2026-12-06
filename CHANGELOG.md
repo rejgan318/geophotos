@@ -6,6 +6,13 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Added**
+- The camera clock by a photo (author's decision 2026-12-06): drop a photo with Shift onto a photo of another camera in the strip — "taken at the same time"; the program works out how far the clocks are apart and offers to take it into account for all photos of the camera. No track is needed: the strip falls into the real order, the coordinates go as with an ordinary drop. While dragging with Shift, the photos of the same camera dim.
+- *Tools → Utilities → Write Camera Clock Corrections*: the corrections of all cameras of the project go into the files (RAW and with `save.xmpOnly` — into the XMP sidecar); before writing, a list by camera.
+
+**Changed**
+- The shooting time of a photo is read in the same order as its coordinates: the XMP sidecar, the embedded XMP, EXIF (author's decision 2026-12-06).
+
 ## 0.56.0 — zoom in the photo view — 2026-12-06
 
 **Added**

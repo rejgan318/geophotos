@@ -11,7 +11,8 @@ import { BUILTIN_SPEC, BUILTIN_UTILITIES, countOutcomes, forbiddenArg, REMOVE_AL
 import { agentName } from '@shared/xmp-history'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
-import { cameraKey, takesClock, withClock, type Clocks } from '@shared/clock'
+import { cameraKey, clockText, takesClock, withClock, type Clocks } from '@shared/clock'
+import { clockWritePlan } from '@shared/clock-write'
 import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified, refetchAfterMove } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
@@ -71,7 +72,7 @@ import { AUTO_LANGUAGE, resolveLanguage } from '@shared/language'
 import { log, setupLog } from './logger'
 import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID, utilityItemId, type MenuData } from './menu'
 import { clearOutput, removeMotionVideo, runOnFile, writeOutput, type FileResult } from './utilities'
-import { savePhotos, type SaveFailure } from './save'
+import { runStep, savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
 import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
 import { readState, writeState, type AppState, type Session } from './state'
@@ -1230,6 +1231,8 @@ function utilitySpec(ref: UtilityRef): UtilitySpec | null {
 function utilityEnabled(ref: UtilityRef): boolean {
   const spec = utilitySpec(ref)
   if (!spec || saving || runningUtility || asking) return false
+  // The clock corrections: whenever the project has photos with one (§ 9.3), with xmpOnly too.
+  if ('builtin' in ref && ref.builtin === 'writeClockCorrections') return clockWriteEntries().length > 0
   if ('builtin' in ref && !spec.readOnly && settings.save.xmpOnly) return false
   // Not when it would skip every selected photo: an iPhone live photo for Remove Motion Photo Video, say.
   const folder = current
@@ -1245,6 +1248,7 @@ function utilityTarget(source: PhotoSource): UtilityTarget {
 /** Tools → Utilities → …: the selected photos, one exiftool command each (tz.md, § 9.3). */
 async function runUtility(ref: UtilityRef): Promise<void> {
   if (!win || !current || !utilityEnabled(ref)) return
+  if ('builtin' in ref && ref.builtin === 'writeClockCorrections') return writeClocks(utilityName(ref))
   const spec = utilitySpec(ref)!
   const name = utilityName(ref)
   const user = 'user' in ref ? settings.utilities[ref.user]! : null
@@ -1354,6 +1358,93 @@ async function runUtility(ref: UtilityRef): Promise<void> {
     ...(n.changed ? [t('utility.changed', { count: n.changed })] : []),
     ...(n.unchanged ? [t('utility.unchanged', { count: n.unchanged })] : []),
     ...(n.skipped ? [t('utility.skipped', { count: n.skipped })] : []),
+    ...(errors ? [t('utility.errors', { count: errors })] : [])
+  ]
+  sendSaveState({ phase: 'utilityDone', text: t(errors ? 'utility.resultLog' : 'utility.result', { name, list: parts.join(', ') }) })
+  refreshEditState()
+}
+
+/** The photos of the project with a correction of their camera's clock (tz.md, §§ 3.9.8, 9.3). */
+function clockWriteEntries(): Entry[] {
+  const folder = current
+  if (!folder) return []
+  return entriesOf(folder).filter((e) => takesClock(e.photo) && !!folder.project.clocks[cameraKey(e.photo)])
+}
+
+/**
+ * Tools → Utilities → Write Camera Clock Corrections (tz.md, § 9.3 «Поправка часов по снимку и
+ * запись поправок в файлы»): the corrections of all cameras of the project go into the files, as
+ * the corrected times — not only the selected photos. A question lists them by camera; the files
+ * change at once, past Save, without Undo. Then the corrections leave the project: the times are
+ * in the files now, the strip stays as it was. A photo that could not be written (a video written
+ * only to a sidecar, an error) goes back to the time in its file.
+ */
+async function writeClocks(name: string): Promise<void> {
+  if (!win || !current) return
+  const clocks = current.project.clocks
+  const keys = [...new Set(clockWriteEntries().map((e) => cameraKey(e.photo)))]
+  // Unsaved changes of these photos are saved first, as for every utility that writes.
+  const dirty = clockWriteEntries().filter((e) => e.photo.modified)
+  if (dirty.length) {
+    if (!(await askBox({ title: name, message: t('clockWrite.unsaved', { count: dirty.length }), yes: t('utility.saveAndRun') }))) return
+    const failed = await save(new Set(dirty.map((e) => e.photo.id)))
+    if (failed === null || failed.length || !current) return
+  }
+  const xmpOnly = settings.save.xmpOnly
+  const plans = clockWriteEntries().map((e) => ({
+    e,
+    plan: clockWritePlan(e.source, e.photo.date!, clocks[cameraKey(e.photo)]!, { xmpOnly, live: e.source.live?.kind === 'pair' ? e.source.live.video : null })
+  }))
+  const run = plans.flatMap((x) => ('steps' in x.plan ? [{ e: x.e, steps: x.plan.steps }] : []))
+  const skipped = plans.length - run.length
+  // By camera: "+1:03 — Canon EOS 5D Mark II, photos: 48".
+  const lines = keys
+    .sort((a, b) => a.localeCompare(b))
+    .map((k) => t('clockWrite.line', { diff: clockText(clocks[k]!), camera: k || t('clockWrite.noModel'), count: plans.filter((x) => cameraKey(x.e.photo) === k).length }))
+  const detail = [lines.join('\n'), t('utility.confirmDetail'), ...(skipped ? [t('clockWrite.skipVideo', { count: skipped })] : [])].join('\n\n')
+  if (!(await askBox({ title: name, message: t('clockWrite.confirm'), detail, yes: t('clockWrite.write'), warning: true }))) return
+  if (!current || saving || runningUtility) return
+
+  runningUtility = true
+  saving = true
+  refreshEditState()
+  const started = Date.now()
+  log.info(`Utility "${name}": ${run.length} photo(s), ${keys.map((k) => `${k || '(no model)'} ${clocks[k]} s`).join(', ')}${skipped ? `, ${skipped} skipped` : ''}`)
+  const changed: string[] = []
+  let errors = 0
+  try {
+    let done = 0
+    sendSaveState({ phase: 'utility', text: t('utility.progress', { name, done, total: run.length }) })
+    for (const { e, steps } of run) {
+      try {
+        for (const step of steps) await runStep(exiftool, step)
+        changed.push(e.source.path)
+        log.info(`Utility "${name}": ${e.source.path}: ${e.photo.date} — to ${steps.map((s) => (s.create ? `${s.path} (created)` : s.path)).join(', ')}`)
+      } catch (err) {
+        errors++
+        log.error(`Utility "${name}": ${e.source.path}: ${String(err)}`)
+      }
+      done++
+      sendSaveState({ phase: 'utility', text: t('utility.progress', { name, done, total: run.length }) })
+    }
+    for (const x of plans) if ('skip' in x.plan) log.info(`Utility "${name}": ${x.e.source.path}: skipped — a video written only to a sidecar`)
+    log.info(`Utility "${name}" done in ${((Date.now() - started) / 1000).toFixed(2)} s`)
+  } finally {
+    runningUtility = false
+    saving = false
+  }
+  // The corrections leave the project: the written photos are read again with the new times in
+  // their files, the others go back to theirs.
+  if (current) {
+    const rest: Clocks = { ...current.project.clocks }
+    for (const k of keys) delete rest[k]
+    retime(rest)
+    if (changed.length) await rereadFiles(changed)
+    else storeProject()
+  }
+  const parts = [
+    ...(changed.length ? [t('utility.changed', { count: changed.length })] : []),
+    ...(skipped ? [t('utility.skipped', { count: skipped })] : []),
     ...(errors ? [t('utility.errors', { count: errors })] : [])
   ]
   sendSaveState({ phase: 'utilityDone', text: t(errors ? 'utility.resultLog' : 'utility.result', { name, list: parts.join(', ') }) })
@@ -1565,9 +1656,11 @@ function retime(clocks: Clocks): Map<number, number> {
 }
 
 /**
- * A photo dropped with Shift onto a track line (tz.md, § 3.9.8): the question whether its camera's
- * clock is that far from the track; yes — the correction for all its photos, and the photo goes to
- * the point of the drop, one Undo step. False — no (the window places the photo itself).
+ * A photo dropped with Shift onto a track line (tz.md, § 3.9.8) or onto a photo of another camera
+ * (§ 9.3 «Поправка часов по снимку»): the question whether its camera's clock is that far from the
+ * track or from that camera; yes — the correction for all its photos, and the coordinates of the
+ * drop (the point on the line; by § 4.5 for a photo), one Undo step. False — no (the window places
+ * the photos itself).
  */
 async function setClock(req: unknown): Promise<boolean> {
   if (!win || !current || saving || asking || !validSetClock(req) || req.generation !== current.data.generation) return false
@@ -1575,16 +1668,24 @@ async function setClock(req: unknown): Promise<boolean> {
   const p = asked.data.photos[req.id]
   if (!p || !takesClock(p)) return false
   const key = cameraKey(p)
+  const other = req.target === undefined ? null : asked.data.photos[req.target]
+  if (req.target !== undefined && (!other || !takesClock(other) || cameraKey(other) === key)) return false
+  const dropIds = req.drop?.ids ?? []
+  if (dropIds.some((id) => !asked.data.photos[id] || asked.data.photos[id]!.track)) return false
   const count = asked.data.photos.filter((q) => takesClock(q) && cameraKey(q) === key).length
   const had = asked.project.clocks[key] ?? 0
   if (req.seconds === had) return false
+  const name = (k: string): string => (k ? t('clock.camera', { name: k }) : t('clock.noModel'))
+  const message = other
+    ? t(req.seconds >= 0 ? 'clock.behindPhoto' : 'clock.aheadPhoto', { camera: name(key), other: name(cameraKey(other)), diff: clockDiff(req.seconds) })
+    : t(req.seconds >= 0 ? 'clock.behind' : 'clock.ahead', { camera: name(key), diff: clockDiff(req.seconds) })
   asking = true
   let yes = false
   try {
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
       title: t('clock.title'),
-      message: t(req.seconds >= 0 ? 'clock.behind' : 'clock.ahead', { camera: key ? t('clock.camera', { name: key }) : t('clock.noModel'), diff: clockDiff(req.seconds) }),
+      message,
       detail: t('clock.apply', { count }),
       buttons: [t('dialog.yes'), t('dialog.no')],
       defaultId: 0,
@@ -1599,14 +1700,15 @@ async function setClock(req: unknown): Promise<boolean> {
   const clocks: Clocks = { ...asked.project.clocks }
   if (req.seconds) clocks[key] = req.seconds
   else delete clocks[key]
-  history.recordClock([p], asked.project.clocks)
+  // The photos the coordinates go to: the one dropped onto the line, or those of the drop (§ 4.5).
+  const placed = req.coords ? { ids: [req.id], coords: req.coords } : (req.drop ?? null)
+  history.recordClock(placed ? placed.ids.map((id) => asked.data.photos[id]!) : [], asked.project.clocks)
   const moved = retime(clocks)
-  const id = moved.get(req.id)
-  if (id !== undefined) {
-    const changed = assignCoords(current.data.photos, current.fileMeta, [id], req.coords)
-    applyPhotos(changed)
+  if (placed) {
+    const ids = placed.ids.flatMap((id) => moved.get(id) ?? [])
+    if (ids.length) applyPhotos(assignCoords(current.data.photos, current.fileMeta, ids, placed.coords))
   }
-  log.info(`Clock of ${key || '(no model)'}: ${req.seconds} s for ${count} photo(s), set by ${p.path}`)
+  log.info(`Clock of ${key || '(no model)'}: ${req.seconds} s for ${count} photo(s), set by ${p.path}${other ? ` against ${other.path}` : ''}`)
   return true
 }
 

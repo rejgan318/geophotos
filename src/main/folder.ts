@@ -144,6 +144,8 @@ const SIDECAR_TAGS = [
   '-XMP:GPSImgDirection',
   '-XMP:GPSDestLatitude',
   '-XMP:GPSDestLongitude',
+  // The shooting time (tz.md, § 4.2): a sidecar's comes first, as its coordinates.
+  '-XMP:DateTimeOriginal',
   ...ADDRESS_READ_ARGS
 ]
 

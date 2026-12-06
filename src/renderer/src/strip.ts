@@ -1,5 +1,6 @@
 import type { Translate } from '@shared/i18n'
 import { liveUrl, thumbUrl } from '@shared/ipc'
+import { cameraKey, takesClock } from '@shared/clock'
 import { dropOnPhoto } from '@shared/edits'
 import { type FolderData, type LatLon, type Photo } from '@shared/photo'
 import { badgeTitles, photoTooltip } from './describe'
@@ -32,6 +33,11 @@ export interface StripHandlers {
   onDragClick(id: number, mods: { ctrl: boolean; shift: boolean }): void
   /** A drop onto a photo (§ 4.5): these photos get these coordinates. */
   onDropOnPhoto(ids: number[], coords: LatLon): void
+  /**
+   * A drop with Shift onto a photo of another camera (tz.md, § 9.3 «Поправка часов по снимку»):
+   * `grab` — the photo the drag was started by — was taken at the time of `target`.
+   */
+  onShiftDropOnPhoto(ids: number[], grab: number, target: number): void
   /** The photos being dragged right now (drag data cannot be read before the drop). */
   dragged(): number[] | null
   /** Whether some of these photos have a place on this track (tz.md, § 3.9.7). */
@@ -60,6 +66,8 @@ export class Strip {
   private dragging = false
   /** The thumbnail the drag began on, with the keys held, and whether the mouse is still over it. */
   private dragFrom: { id: number; ctrl: boolean; shift: boolean; over: boolean } | null = null
+  /** Shift is held during the drag now: the targets are those of a clock correction (§ 9.3). */
+  private shiftNow = false
   private layout: StripLayout = 'bottom'
 
   constructor(
@@ -99,6 +107,11 @@ export class Strip {
         if (!this.dragFrom) return
         const item = this.items.get(this.dragFrom.id)
         this.dragFrom.over = !!item && e.target instanceof Node && item.contains(e.target)
+        // Shift pressed or let go during the drag: other thumbnails take the drop (§ 9.3).
+        if (e.shiftKey !== this.shiftNow) {
+          this.shiftNow = e.shiftKey
+          this.markTargets(true)
+        }
       },
       true
     )
@@ -291,6 +304,17 @@ export class Strip {
     })
     item.addEventListener('drop', (e) => {
       const ids = this.h.dragged()
+      // With Shift: the clock of the dragged photo's camera by the time of this one (§ 9.3).
+      if (e.shiftKey) {
+        const grab = this.dragFrom?.id
+        const ok = ids && grab !== undefined && this.canShiftDropOn(p.id)
+        this.clearDropTarget()
+        if (!ok) return
+        e.preventDefault()
+        e.stopPropagation()
+        this.h.onShiftDropOnPhoto(ids, grab, p.id)
+        return
+      }
       const onTrack = !!this.photos[p.id]?.track
       const drop = onTrack ? null : this.dropOn(p.id)
       const ok = onTrack ? this.canDropOn(p.id) : !!drop
@@ -314,8 +338,19 @@ export class Strip {
   private canDropOn(id: number): boolean {
     const ids = this.h.dragged()
     if (!ids) return false
+    if (this.shiftNow) return this.canShiftDropOn(id)
     if (this.photos[id]?.track) return this.h.canDropOnTrack(ids, id)
     return this.dropOn(id) !== null
+  }
+
+  /**
+   * A drop with Shift (tz.md, § 9.3): onto a photo of another camera, both with a shooting time;
+   * not onto one of the same camera, a photo without a time or a track.
+   */
+  private canShiftDropOn(id: number): boolean {
+    const grab = this.dragFrom ? this.photos[this.dragFrom.id] : undefined
+    const q = this.photos[id]
+    return !!grab && !!q && takesClock(grab) && takesClock(q) && cameraKey(grab) !== cameraKey(q)
   }
 
   /**
@@ -334,6 +369,7 @@ export class Strip {
   private endDrag(e?: DragEvent): void {
     if (!this.dragging) return
     this.dragging = false
+    this.shiftNow = false
     const from = this.dragFrom
     this.dragFrom = null
     this.clearDropTarget()
@@ -346,6 +382,7 @@ export class Strip {
     const ids = this.h.onDragStart(id)
     this.dragging = true
     this.dragFrom = { id, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, over: true }
+    this.shiftNow = e.shiftKey
     // After the drag image is taken (dimming now would dim it too) — and only if the drag is still
     // on: a quick drag may be over before that frame, and the dimming would then stay.
     requestAnimationFrame(() => {
