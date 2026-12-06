@@ -416,9 +416,14 @@ export const SCENES = {
       // The tiles of the found place first, so that they do not load in the recording.
       await setView(page, STREET.place, 18)
       await setView(page, STREET.place, 17)
+      await setView(page, STREET.place, 15)
       await setView(page, { lat: 48.874, lon: 2.322 }, 13)
-      // The street photo is the earliest: first in the strip, before the track.
+      // The street photo is the earliest: first in the strip, before the track. Its image of the
+      // photo view made beforehand (main keeps it), so that the view opens at once in the recording.
       await page.locator('#work .thumb').nth(0).click()
+      await page.keyboard.press('Space')
+      await page.waitForFunction(() => (document.querySelector('#viewer img')?.naturalWidth ?? 0) > 0)
+      await page.keyboard.press('Space')
       await page.mouse.move(1110, 5)
       await page.waitForTimeout(400)
     },
@@ -429,33 +434,50 @@ export const SCENES = {
         const i = document.querySelector('#viewer img')
         return !!i && i.naturalWidth > 0 && !i.hidden
       })
-      await robot.wait(700)
+      await robot.wait(300)
       // The wheel at a point of the photo until the photo is `width` wide (the full image loads meanwhile).
       const zoomAt = async (f, width) => {
-        const p = await imagePoint(page, f)
-        await robot.move(at(p), 600)
-        await robot.wait(250)
+        await robot.move(at(await imagePoint(page, f)), 150)
         for (let n = 0; n < 10; n++) {
           if ((await page.evaluate(() => document.querySelector('#viewer img').getBoundingClientRect().width)) >= width) break
           await robot.wheel(1)
           await robot.wait(170)
         }
       }
-      await zoomAt(STREET.sign, 2600)
-      await robot.wait(1800)
-      // A double click: fitted again.
+      // A double click on the street sign: 100 % in one step, the sign stays under the cursor; then
+      // the wheel, close enough for the house number too, which is smaller than the sign.
+      await robot.move(at(await imagePoint(page, STREET.sign)), 450)
+      await robot.wait(120)
       await robot.click()
       await robot.wait(60)
       await robot.click()
-      await robot.wait(700)
-      // The number is smaller than the street sign: closer.
-      await zoomAt(STREET.number, 4200)
-      await robot.wait(2000)
+      await robot.wait(600)
+      await zoomAt(STREET.sign, 3400)
+      await robot.wait(1100)
+      // To the house number at the same zoom: the photo dragged by the mouse, in strokes of at most
+      // 900 px through the middle of the view, until the number is in the middle.
+      const mid = await page.evaluate(() => {
+        const r = document.querySelector('#viewer').getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })
+      const number = await imagePoint(page, STREET.number)
+      const d = { x: mid.x - number.x, y: mid.y - number.y }
+      const strokes = Math.ceil(Math.hypot(d.x, d.y) / 900)
+      for (let i = 0; i < strokes; i++) {
+        const sx = d.x / strokes, sy = d.y / strokes
+        await robot.move(at({ x: mid.x - sx / 2, y: mid.y - sy / 2 }), i === 0 ? 350 : 250)
+        await robot.down()
+        await robot.move(at({ x: mid.x + sx / 2, y: mid.y + sy / 2 }), 500)
+        await robot.wait(80)
+        await robot.up()
+      }
+      await robot.wait(1200)
       await press(page, robot, 'Space', ['space'], { after: 300 })
-      await robot.wait(500)
+      await robot.wait(250)
       await press(page, robot, 'Ctrl + F', ['ctrl', 'f'], { after: 200 })
       await type(robot, STREET.address)
-      await robot.wait(200)
+      // Time to read what was typed.
+      await robot.wait(700)
       await robot.key('enter', 'down'); await robot.key('enter', 'up')
       // One result goes straight to the map; several are listed, the first lit — Enter takes it.
       await until(page, () => document.querySelectorAll('.search-results li').length > 0 || !!document.querySelector('.place-mark'))
@@ -473,7 +495,7 @@ export const SCENES = {
       await drag(robot, at, await thumbAt(page, 0), { x: mark.x + 14, y: mark.y + 10 }, 700)
       await robot.wait(300)
       await robot.move(at({ x: mark.x + 170, y: mark.y + 80 }), 300)
-      await robot.wait(1200)
+      await robot.wait(900)
     }
   }
 }
