@@ -256,6 +256,11 @@ export function videoDuration(rec: ExifRecord): number | null {
   return d !== null && d >= 0 ? d : null
 }
 
+/** Whether a video has a sound track (tz.md, § 4.14). */
+export function videoHasSound(rec: ExifRecord): boolean {
+  return (num(tagValue(rec, 'AudioChannels')) ?? 0) > 0
+}
+
 /** Where the camera looked, degrees 0–360 from north (EXIF, then XMP); null — not written or not a number. */
 export function pickDirection(rec: ExifRecord, sidecar?: ExifRecord): number | null {
   // The sidecar first, as for the coordinates (tz.md, § 3.7).
@@ -332,7 +337,7 @@ export function toPhoto(
   sidecar: ExifRecord | undefined,
   opts: { video?: boolean; track?: TrackPoint | null } = {}
 ): Omit<Photo, 'id'> {
-  const video = opts.video ? { video: { duration: rec ? videoDuration(rec) : null } } : {}
+  const video = opts.video ? { video: { duration: rec ? videoDuration(rec) : null, ...(rec && videoHasSound(rec) ? { sound: true as const } : {}) } } : {}
   if (!rec) {
     const named = dateFromName(name)
     return {

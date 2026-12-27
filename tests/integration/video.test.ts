@@ -55,6 +55,10 @@ describe.skipIf(!hasVideos)('videos of the user (tz.md, §§ 3.3.6, 4.2)', () =>
     expect(folder.sources[i]).toMatchObject({ preview: 'system', write: 'xmp', previewTag: null })
   })
 
+  it('a sound track is told from a silent film (§ 4.14)', () => {
+    for (const n of ['MVI_3380.MOV', 'from_navigator.mkv', 'VID_20250426_101211.mp4', 'P7020044.MOV']) expect(photo(n)?.video?.sound, n).toBe(true)
+  })
+
   it('without the system thumbnail (outside Electron) a video cannot be shown (→ placeholder)', async () => {
     const i = folder.photos.findIndex((p) => p.name === 'MVI_3380.MOV')
     await expect(makeThumbnail(folder.sources[i]!, et)).rejects.toThrow()

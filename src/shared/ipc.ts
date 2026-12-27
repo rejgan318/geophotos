@@ -107,6 +107,8 @@ export interface InitData {
   stripPosition: StripPosition
   /** Size of the thumbnails in the grid, px (§ 4.17). */
   gridThumb: number
+  /** The sound of videos in the photo view (§ 4.14). */
+  videoSound: VideoSound
   /** Size of the thumbnails in the strip, px (§ 4.1). */
   stripThumb: number
   /** Recent folders, latest first (the start screen, § 4.18). */
@@ -306,6 +308,22 @@ export function isStripPosition(v: unknown): v is StripPosition {
   return v === 'bottom' || v === 'left'
 }
 
+/** The volume of videos in the photo view, 0–1, and whether the sound is off (tz.md, § 4.14). */
+export interface VideoSound {
+  volume: number
+  muted: boolean
+}
+
+/** Checks the sound from the window or the state file; full volume if it is not one. */
+export function validVideoSound(v: unknown): VideoSound {
+  const r = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+  const volume = r['volume']
+  return {
+    volume: typeof volume === 'number' && volume >= 0 && volume <= 1 ? volume : 1,
+    muted: r['muted'] === true
+  }
+}
+
 export interface UiState {
   ids: number[]
   /** The photo of the status bar, followed by the map and the photo view. */
@@ -325,6 +343,8 @@ export type WindowAction =
   | { type: 'openRecent'; folder: string }
   | { type: 'gridThumb'; size: number }
   | { type: 'stripThumb'; size: number }
+  /** The volume of videos was changed in the player's panel (tz.md, § 4.14): kept. */
+  | { type: 'videoSound'; sound: VideoSound }
   /** A found place was gone to, or taken out of the search history (tz.md, § 5.3). */
   | { type: 'rememberPlace'; place: Place }
   | { type: 'forgetPlace'; place: Place }
@@ -375,6 +395,8 @@ export function validWindowAction(v: unknown): WindowAction | null {
       return num(r['size']) ? { type: 'gridThumb', size: r['size'] } : null
     case 'stripThumb':
       return num(r['size']) ? { type: 'stripThumb', size: r['size'] } : null
+    case 'videoSound':
+      return { type: 'videoSound', sound: validVideoSound(r['sound']) }
     default:
       return null
   }
@@ -484,6 +506,14 @@ export function liveUrl(generation: number, id: number): string {
 }
 
 /**
+ * A video of the strip, played in the photo view (tz.md, § 4.14). `version` grows when the file was
+ * written meanwhile, so the player does not mix the old and the new one.
+ */
+export function videoUrl(generation: number, id: number, version = 0): string {
+  return `${THUMB_SCHEME}://f${generation}/${id}/video${version ? `?${version}` : ''}`
+}
+
+/**
  * The photo at its full size, for zooming in the photo view (tz.md, § 4.14.1 «Увеличение в просмотре
  * фото»); the answer is empty (204) when the image of the photo view already is the best there is.
  */
@@ -494,10 +524,10 @@ export function fullUrl(generation: number, id: number): string {
 /** Parses a thumbnail URL back; null if it is not one. */
 export function parseThumbUrl(
   url: string
-): { generation: number; id: number; large: boolean; live: boolean; full: boolean } | null {
-  const m = /^thumb:\/\/f(\d+)\/(\d+)(\/large|\/live|\/full)?\/?$/.exec(url)
+): { generation: number; id: number; large: boolean; live: boolean; full: boolean; video: boolean } | null {
+  const m = /^thumb:\/\/f(\d+)\/(\d+)(\/large|\/live|\/full|\/video)?\/?(?:\?\d+)?$/.exec(url)
   return m
-    ? { generation: Number(m[1]), id: Number(m[2]), large: m[3] === '/large', live: m[3] === '/live', full: m[3] === '/full' }
+    ? { generation: Number(m[1]), id: Number(m[2]), large: m[3] === '/large', live: m[3] === '/live', full: m[3] === '/full', video: m[3] === '/video' }
     : null
 }
 

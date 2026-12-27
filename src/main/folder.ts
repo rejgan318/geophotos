@@ -133,6 +133,8 @@ const TAGS = [
   '-Model',
   '-QuickTime:CompressorVersion',
   '-Duration',
+  // Whether a video has sound (§ 4.14): one the program cannot play is told from a silent film.
+  '-AudioChannels',
   ...COORD_TAGS,
   ...ADDRESS_READ_ARGS,
   '-EXIF:Orientation',

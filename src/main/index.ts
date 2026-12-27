@@ -34,6 +34,7 @@ import {
   type SaveState,
   type StripFilter,
   type StripPosition,
+  type VideoSound,
   type WindowAction,
   validWindowAction,
   type UiState,
@@ -74,6 +75,7 @@ import { canWriteIn, installExiftool } from './exiftool-install'
 import { checkForUpdates, installAndRestart, isInstalled } from './updates'
 import { faqUrl, releasePageUrl, REPO_URL, type UpdateState } from '@shared/updates'
 import sharp from 'sharp'
+import { byteRange, serveVideoFile } from './media'
 import { Eggs, parseEggUrl } from './eggs'
 import type { FoundEgg } from '@shared/eggs'
 
@@ -237,6 +239,8 @@ let stripPosition: StripPosition = 'bottom'
 let gridThumb: number = GRID_THUMB.normal
 /** Size of the thumbnails in the strip (tz.md, § 4.1); kept in the state file. */
 let stripThumb: number = GRID_THUMB.normal
+/** The sound of videos in the photo view (tz.md, § 4.14); kept in the state file at exit. */
+let videoSound: VideoSound = { volume: 1, muted: false }
 /** The easter eggs (tz.md, § 4.24) and those found, in the order found; kept in the state file. */
 let eggs: Eggs | null = null
 let foundEggs: FoundEgg[] = []
@@ -571,6 +575,7 @@ function initData(): Omit<InitData, 'opening'> {
     stripPosition,
     gridThumb,
     stripThumb,
+    videoSound,
     recent: recentFolders,
     places,
     favorites,
@@ -594,7 +599,7 @@ function setRecent(update: (list: string[]) => string[]): void {
 
 function saveAppState(): void {
   try {
-    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded, settingsDefaults })
+    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, addFolder, stripPosition, gridThumb, stripThumb, videoSound, places, favorites, eggs: foundEggs, settingsAdded, settingsDefaults })
   } catch (e) {
     log.warn(`Cannot save state ${paths.state}: ${String(e)}`)
   }
@@ -2476,6 +2481,10 @@ async function windowAction(a: WindowAction): Promise<void> {
     saveAppState()
     return
   }
+  if (a.type === 'videoSound') {
+    videoSound = a.sound
+    return
+  }
   if (a.type === 'gridThumb') {
     gridThumb = validGridThumb(a.size)
     saveAppState()
@@ -2574,11 +2583,10 @@ async function serveLive(source: PhotoSource, range: string | null): Promise<Res
   try {
     const all = await p
     const headers = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'no-store' }
-    const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null
-    if (m && (m[1] || m[2])) {
-      const start = m[1] ? Number(m[1]) : Math.max(0, all.length - Number(m[2]))
-      const end = m[1] && m[2] ? Math.min(Number(m[2]), all.length - 1) : all.length - 1
-      if (start >= all.length || start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${all.length}` } })
+    const part = byteRange(range, all.length)
+    if (part) {
+      if (part === 'bad') return new Response(null, { status: 416, headers: { 'content-range': `bytes */${all.length}` } })
+      const { start, end } = part
       return new Response(new Uint8Array(all.subarray(start, end + 1)), {
         status: 206,
         headers: { ...headers, 'content-range': `bytes ${start}-${end}/${all.length}`, 'content-length': String(end - start + 1) }
@@ -2588,6 +2596,18 @@ async function serveLive(source: PhotoSource, range: string | null): Promise<Res
   } catch (e) {
     liveVideos.delete(source.path)
     log.verbose(`No live video for ${source.path}: ${String(e)}`)
+    return new Response(null, { status: 404 })
+  }
+}
+
+/** A video for the photo view (tz.md, § 4.14); while files are being written, it waits. */
+async function serveVideo(source: PhotoSource, range: string | null): Promise<Response> {
+  try {
+    return await serveVideoFile(source.path, range, async () => {
+      while (saving) await sleep(100)
+    })
+  } catch (e) {
+    log.verbose(`Cannot read the video ${source.path}: ${String(e)}`)
     return new Response(null, { status: 404 })
   }
 }
@@ -2621,6 +2641,7 @@ function serveThumbnails(): void {
     // Of a RAW+JPEG pair the JPEG is shown (tz.md, § 3.4).
     const source = shownSource(item)
     if (ref.live) return serveLive(item.live ? item : source, req.headers.get('range'))
+    if (ref.video) return serveVideo(source, req.headers.get('range'))
     if (ref.full) {
       try {
         const full = await thumbnails.getFull(source)
@@ -2983,6 +3004,7 @@ void app.whenReady().then(async () => {
   stripPosition = saved.stripPosition
   gridThumb = saved.gridThumb
   stripThumb = saved.stripThumb
+  videoSound = saved.videoSound
   places = saved.places
   favorites = saved.favorites
   foundEggs = saved.eggs
