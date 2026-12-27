@@ -6,6 +6,8 @@
 
 ## В работе
 
+## 0.59.0 — плагин для Lightroom Classic — 2026-12-27
+
 **Добавлено**
 - Плагин для Lightroom Classic (решение автора 2026-12-27): «File → Plug-in Extras → Open in GeoPhotos» открывает снимки, которые видны в ленте Lightroom, или выделенные — без Проводника. Поставляется с программой, в `resources\lightroom`; как подключить — в FAQ.
 
