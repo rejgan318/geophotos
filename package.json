@@ -1,7 +1,7 @@
 {
   "name": "geophotos",
   "productName": "GeoPhotos",
-  "version": "0.58.0",
+  "version": "0.59.0",
   "private": true,
   "description": "Manual geotagging of photos on a map",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "electron": "45.2.3",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
+    "fengari": "^0.1.5",
     "leaflet": "1.9.4",
     "leaflet.markercluster": "1.5.3",
     "playwright-core": "1.65.2",

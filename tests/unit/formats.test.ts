@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pathsFromArgv } from '@shared/argv'
+import { currentFromArgv, pathsFromArgv } from '@shared/argv'
 import { baseNameOf, formatOf, isSidecar, isSupported, sidecarNameOf, sidecarOwners } from '@shared/formats'
 import { fullUrl, liveUrl, parseThumbUrl, thumbUrl } from '@shared/ipc'
 
@@ -76,6 +76,12 @@ describe('launch parameters: folders and files', () => {
   it('skips the app folder and dots (development)', () => {
     expect(pathsFromArgv(['.', 'D:\\dev\\geophotos'], exists, 'D:\\dev\\geophotos')).toEqual([])
     expect(pathsFromArgv(['D:\\Nope'], exists)).toEqual([])
+    // The file of --current is not one to open: it is to be selected.
+    const args = ['--current', 'E:\\IMG_2.jpg', 'D:\\Trip\\IMG_1.jpg']
+    expect(pathsFromArgv(args, exists)).toEqual(['D:\\Trip\\IMG_1.jpg'])
+    expect(currentFromArgv(args)).toBe('E:\\IMG_2.jpg')
+    expect(currentFromArgv(['D:\\Trip'])).toBeNull()
+    expect(currentFromArgv(['D:\\Trip', '--current'])).toBeNull()
   })
 })
 
