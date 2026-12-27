@@ -22,7 +22,7 @@ Two ways, both on the page of the [latest release](https://github.com/rejgan318/
 
 **Which one.** It is the same program either way. Beyond the zip, the installer does only three things: puts the program into a folder in your profile, adds it to the Start menu (and, if you like, to the desktop), and registers it in Windows *Apps*, where you can uninstall it. No services, no system libraries, no administrator rights. In return, the installed program **updates itself**. The zip is for those who keep programs in a folder of their own: it tells you about a new version, but you update it yourself by unpacking the new zip.
 
-**Installer** (from 0.30.0) — `GeoPhotos-Setup-<version>.exe`:
+**Installer** — `GeoPhotos-Setup-<version>.exe`:
 1. Run it. It installs for you only, without administrator rights, into `%LOCALAPPDATA%\Programs\GeoPhotos` (the folder can be changed), adds GeoPhotos to the Start menu and, if you leave the box ticked, a shortcut to the desktop.
    The program is not signed, so Windows may show *"Windows protected your PC"*: click *More info → Run anyway*.
 2. GeoPhotos uses [ExifTool](https://exiftool.org/) to read and write coordinates. If ExifTool is not on the computer, GeoPhotos says so at the first start: click **Install for GeoPhotos** — it downloads the official ExifTool (about 11 MB) from exiftool.org, checks it and puts it into `%LOCALAPPDATA%\GeoPhotos\exiftool`. Other ways are under [Requirements](#requirements).
@@ -38,7 +38,7 @@ Two ways, both on the page of the [latest release](https://github.com/rejgan318/
 3. The zip version does not update itself, but tells about a newer version in the status bar: click it to open the release page. **Update:** unpack the new zip over the old folder (or into a new one). Settings, recent folders and logs are kept in `%APPDATA%\GeoPhotos` and stay. If ExifTool was installed next to the old `GeoPhotos.exe` and you use a new folder, copy `exiftool.exe` and `exiftool_files` over, or click **Install for GeoPhotos** again.
 4. **Uninstall:** delete the `GeoPhotos` folder; to remove the settings and logs too, delete `%APPDATA%\GeoPhotos`.
 
-**Checking the download** (optional). The SHA-256 on the release page tells that a file came intact. From 0.29.0 the releases are built by GitHub Actions from this public repository, and GitHub attests each file: with [GitHub CLI](https://cli.github.com/), `gh attestation verify <file> --repo rejgan318/geophotos` checks that it was built from this repository's code and not changed afterwards. Or build the program yourself: [Building from source](#building-from-source).
+**Checking the download** (optional). The SHA-256 on the release page tells that a file came intact. The releases are built by GitHub Actions from this public repository, and GitHub attests each file: with [GitHub CLI](https://cli.github.com/), `gh attestation verify <file> --repo rejgan318/geophotos` checks that it was built from this repository's code and not changed afterwards. Or build the program yourself: [Building from source](#building-from-source).
 
 ## Quick start
 
@@ -85,7 +85,7 @@ How to do things — in [questions and answers](FAQ.md).
 - **Shooting direction** — a sector as wide as the real angle of the lens; from an iPhone at once, for a camera set with the mouse.
 - **Address and altitude** — from the coordinates, for any number of photos.
 - **Place search**, recent and favorite places; back and forward through the places the map has been.
-- **Undo** of any number of steps until saving.
+- **Undo** of any number of steps, also after saving.
 - **Saving** into the files themselves or into XMP next to them (RAW files are never changed); a log of the old and new coordinates.
 - **ExifTool utilities** for the selected photos — all metadata, removing metadata except place and date, removing the Motion Photo video; your own in the settings.
 - **Batch mode** — addresses and altitudes for whole folders from the command line (see below).
@@ -127,7 +127,7 @@ You do not have to trust the zip: the program can be built from this repository,
 ```bash
 git clone https://github.com/rejgan318/geophotos.git
 cd geophotos
-git checkout v0.29.0     # the version you want; skip it for the latest code
+git checkout v<version>  # the version you want; skip it for the latest code
 npm ci                   # the exact versions of the components from package-lock.json
 npm test                 # optional: unit tests
 npm run build            # the program: dist\win-unpacked\GeoPhotos.exe, and the installer dist\GeoPhotos-Setup-<version>.exe

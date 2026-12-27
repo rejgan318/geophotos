@@ -1,3 +1,4 @@
+import { clockWritePlan, type ClockPlan } from '@shared/clock-write'
 import { isModified } from '@shared/edits'
 import { baseNameOf, extensionOf, formatOf } from '@shared/formats'
 import type { FileMeta, Photo } from '@shared/photo'
@@ -41,6 +42,15 @@ export function pathsOf(e: Pick<Entry, 'photo' | 'source'>): string[] {
 export function filesOfItem(photo: Photo, source: PhotoSource): { photo: Photo; source: PhotoSource }[] {
   const { pair, ...own } = source
   return pair ? [{ photo: pair.raw, source: own }, { photo: pair.jpeg, source: pair.source }] : [{ photo, source }]
+}
+
+/** The corrected time of a photo into its files (§ 6.10): both of a RAW+JPEG pair get the same (§ 3.4). */
+export function clockPlanOf(e: Entry, seconds: number, xmpOnly: boolean): ClockPlan {
+  const plans = filesOfItem(e.photo, e.source).map(({ source }) =>
+    clockWritePlan(source, e.photo.date!, seconds, { xmpOnly, live: source.live?.kind === 'pair' ? source.live.video : null })
+  )
+  const steps = plans.flatMap((p) => ('steps' in p ? p.steps : []))
+  return steps.length ? { steps } : { skip: 'video' }
 }
 
 /** The file that is shown and opened: the JPEG of a pair (§ 3.4). */

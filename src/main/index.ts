@@ -12,7 +12,6 @@ import { agentName } from '@shared/xmp-history'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
 import { cameraKey, clockText, takesClock, withClock, type Clocks } from '@shared/clock'
-import { clockWritePlan, type ClockPlan } from '@shared/clock-write'
 import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified, refetchAfterMove, shiftCoords } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
@@ -56,7 +55,7 @@ import { afterRemoval, displayName, EMPTY_PROJECT, isEmptyProject, parentOf, ren
 import { mapSources, type Settings } from '@shared/settings'
 import { windowOnScreen } from '@shared/window-place'
 import { ExifTool, exiftoolVersion, workersFor } from './exiftool'
-import { fileMetaOf, filesOfItem, itemName, joinPairs, pathsOf, shownSource, splitPair, type Entry } from './raw-jpeg'
+import { clockPlanOf, fileMetaOf, filesOfItem, itemName, joinPairs, pathsOf, shownSource, splitPair, type Entry } from './raw-jpeg'
 import { hasSubfolders, scanFiles, scanFolder, type PhotoSource, type ScannedFolder } from './folder'
 import { listLanguages, loadStrings } from './locales'
 import { AUTO_LANGUAGE, resolveLanguage } from '@shared/language'
@@ -1519,15 +1518,6 @@ async function writeClocks(name: string): Promise<void> {
   ]
   sendSaveState({ phase: 'utilityDone', text: t(errors ? 'utility.resultLog' : 'utility.result', { name, list: parts.join(', ') }) })
   refreshEditState()
-}
-
-/** The corrected time of a photo into its files (§ 6.10): both of a RAW+JPEG pair get the same (§ 3.4). */
-function clockPlanOf(e: Entry, seconds: number, xmpOnly: boolean): ClockPlan {
-  const plans = filesOfItem(e.photo, e.source).map(({ source }) =>
-    clockWritePlan(source, e.photo.date!, seconds, { xmpOnly, live: source.live?.kind === 'pair' ? source.live.video : null })
-  )
-  const steps = plans.flatMap((p) => ('steps' in p ? p.steps : []))
-  return steps.length ? { steps } : { skip: 'video' }
 }
 
 /** A question with "yes" and Cancel; true — yes. */
