@@ -56,7 +56,8 @@ export function clockWritePlan(
   opts: { xmpOnly?: boolean; live?: WriteInfo | null } = {}
 ): ClockPlan {
   const time = exifTime(wall)
-  const xmpSet = XMP_DATES.map((t) => `-${t}=${time}`)
+  // With the fraction of the second, by which Lightroom orders a burst; EXIF keeps its own (SubSec tags).
+  const xmpSet = XMP_DATES.map((t) => `-${t}=${time}${info.subSec ? `.${info.subSec}` : ''}`)
   const sidecarStep = (s: { path: string; exists: boolean }, create = false): WriteStep => ({
     path: s.path,
     kind: 'sidecar',

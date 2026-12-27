@@ -56,6 +56,11 @@ describe.skipIf(!hasMaster)('a RAW file: only its sidecar (tz.md, § 9.3)', () =
     const { before, after } = await correct(tmp.dir, 'cr2-no-xmp.CR2', 3600)
     expect(after).toBe(shiftWall(before, 3600))
     expect(existsSync(join(tmp.dir, 'cr2-no-xmp.xmp'))).toBe(true)
+    // With the fraction of the second from the RAW (a burst); a second correction keeps it.
+    const time = async (): Promise<string> => String((await et.json(['-XMP:DateTimeOriginal', join(tmp.dir, 'cr2-no-xmp.xmp')]))[0]?.['DateTimeOriginal'])
+    expect(await time()).toMatch(/:41\.63$/)
+    await correct(tmp.dir, 'cr2-no-xmp.CR2', -60)
+    expect(await time()).toMatch(/:41\.63$/)
   })
 })
 

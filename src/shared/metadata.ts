@@ -210,6 +210,22 @@ export function pickDate(
   return { date: parseExifDate(tagValue(rec, 'FileModifyDate', 'File')), source: 'file' }
 }
 
+/**
+ * Digits after the second of the shooting time `pickDate` takes from a photo ("89" of 15:35:10.89);
+ * undefined — not known. They keep the order of a burst (tz.md, § 9.3): XMP has them in the time
+ * itself, EXIF — in SubSecTimeOriginal, which also serves an XMP time of the same second without them.
+ */
+export function pickSubSec(rec: ExifRecord, sidecar?: ExifRecord): string | undefined {
+  const exif = parseExifDate(tagValue(rec, 'DateTimeOriginal', 'EXIF'))
+  const sub = /^\d+$/.exec(String(tagValue(rec, 'SubSecTimeOriginal', 'EXIF') ?? '').trim())?.[0]
+  for (const r of [sidecar, rec]) {
+    const v = r ? tagValue(r, 'DateTimeOriginal', 'XMP') : undefined
+    const wall = parseExifDate(v)
+    if (wall) return /:\d\d\.(\d+)/.exec(String(v))?.[1] ?? (wall === exif ? sub : undefined)
+  }
+  return exif ? sub : undefined
+}
+
 /** Read error: reported by exiftool, or the file is not what its name says (e.g. text with .jpg). */
 export function readError(rec: ExifRecord, video = false): string | undefined {
   const e = tagValue(rec, 'Error', 'ExifTool') ?? rec['Error']

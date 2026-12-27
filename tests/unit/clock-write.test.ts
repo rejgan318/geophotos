@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { clockWritePlan, exifTime, shiftArg } from '@shared/clock-write'
 import { wallDiff } from '@shared/clock'
 import { validSetClock } from '@shared/ipc'
-import { pickDate } from '@shared/metadata'
+import { pickDate, pickSubSec } from '@shared/metadata'
 import type { WriteInfo } from '@shared/write-plan'
 
 const jpeg: WriteInfo = { path: 'C:/p/IMG_1.JPG', write: 'file', xmpCoords: false, sidecar: { path: 'C:/p/IMG_1.xmp', exists: false, coords: false } }
@@ -55,6 +55,25 @@ describe('writing the clock corrections (tz.md, § 9.3)', () => {
     expect('steps' in r && r.steps.map((s) => [s.path, s.kind, s.create])).toEqual([['C:/p/IMG_2.xmp', 'sidecar', true]])
     const x = clockWritePlan(jpeg, '2010-10-11 16:38:36', 3780, { xmpOnly: true })
     expect('steps' in x && x.steps.map((s) => [s.path, s.kind, s.create])).toEqual([['C:/p/IMG_1.JPG.xmp', 'sidecar', true]])
+  })
+
+  it('a sidecar keeps the fraction of the second, the file has its own', () => {
+    const r = clockWritePlan({ ...raw, subSec: '05' }, '2010-10-11 16:38:36', 3780)
+    expect('steps' in r && r.steps[0]!.args).toContain('-XMP-exif:DateTimeOriginal=2010:10:11 16:38:36.05')
+    const f = clockWritePlan({ ...jpeg, subSec: '05' }, '2010-10-11 16:38:36', 3780)
+    expect('steps' in f && f.steps[0]!.args).toContain('-EXIF:DateTimeOriginal=2010:10:11 16:38:36')
+  })
+
+  it('the fraction is of the time that is read: the sidecar, the embedded XMP, EXIF', () => {
+    const exif = { 'EXIF:DateTimeOriginal': '2010:10:11 15:35:36', 'EXIF:SubSecTimeOriginal': 63 }
+    expect(pickSubSec(exif)).toBe('63')
+    expect(pickSubSec({ ...exif, 'EXIF:SubSecTimeOriginal': '05' })).toBe('05')
+    expect(pickSubSec({ ...exif, 'EXIF:SubSecTimeOriginal': '  ' })).toBeUndefined()
+    expect(pickSubSec({ ...exif, 'XMP:DateTimeOriginal': '2010:10:11 15:35:36.615+02:00' })).toBe('615')
+    expect(pickSubSec(exif, { 'XMP:DateTimeOriginal': '2010:10:11 16:35:36.89' })).toBe('89')
+    // An XMP time without a fraction: EXIF's only if it is the same second.
+    expect(pickSubSec(exif, { 'XMP:DateTimeOriginal': '2010:10:11 15:35:36' })).toBe('63')
+    expect(pickSubSec(exif, { 'XMP:DateTimeOriginal': '2010:10:11 16:35:36' })).toBeUndefined()
   })
 
   it('a video: its QuickTime dates moved, keeping the file time; not written into — skipped', () => {
