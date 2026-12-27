@@ -54,7 +54,7 @@ On the first start GeoPhotos opens its demo folder (*Pictures\GeoPhotos Demo*; i
 How to do things — in [questions and answers](FAQ.md).
 
 - **Photos, videos and tracks** from one or several folders — the camera's and the phone's together; the strip of each folder is remembered.
-- **Photos rejected in Lightroom** (the X flag, rejected) are not loaded when a folder is opened. If you need such a photo, open it by itself or drag it into the window.
+- **Photos rejected in Lightroom** (the X flag, rejected) are not loaded when a folder is opened. After culling, save the flags into the files by hand, Ctrl+S in the Lightroom grid, **even if writing changes into XMP automatically is on**: [why and how](FAQ.md). If you need such a photo, open it by itself or drag it into the window.
 - **Placing on the map** — by dragging from the strip, with a right click, a photo onto a photo, through the clipboard (coordinates and links of Google Maps, OpenStreetMap, Wikipedia, Plus Codes), by moving a marker.
 - **Tracks** GPX, KML, KMZ, FIT, TCX, GeoJSON — from watches, navigators, phones: lines with waypoints on the map; hovering shows the time, altitude, heart rate, speed; Space — the summary and altitude profile.
 
