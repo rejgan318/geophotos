@@ -151,7 +151,7 @@ export function dropOnPhoto(
   target: number
 ): { ids: number[]; coords: LatLon } | null {
   const t = photos[target]
-  // Dropping onto a track comes with 0.27.0 (tz.md, § 9.3); tracks are never dragged.
+  // A drop onto a track goes by the times (tz.md, § 3.9.7); tracks are never dragged.
   if (!t || t.track || dragged.some((id) => photos[id]?.track) || !dragged.length || (dragged.length === 1 && dragged[0] === target)) return null
   if (t.coords) return { ids: [...dragged], coords: t.coords }
   const first = photos[dragged[0]!]?.coords

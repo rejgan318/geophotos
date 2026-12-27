@@ -35,7 +35,7 @@ export interface Settings {
   save: { xmpOnly: boolean }
   /** Colours of tracks, in their order in the strip; zoom from which waypoint names show (tz.md, § 3.9.5). */
   tracks: { colors: string[]; labelZoom: number }
-  /** Own exiftool commands of Tools → Utilities (tz.md, § 9.3). */
+  /** Own exiftool commands of Tools → Utilities (tz.md, § 6.10). */
   utilities: UserUtility[]
 }
 

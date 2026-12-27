@@ -35,7 +35,7 @@ export interface BatchDeps {
   retryDelayMs?: number
   /** save.xmpOnly (tz.md, § 6.4): no file is changed, only XMP sidecars. */
   xmpOnly?: boolean
-  /** The program as it marks itself in the XMP edit history (tz.md, § 9.3). */
+  /** The program as it marks itself in the XMP edit history (tz.md, § 6.11). */
   agent?: string
 }
 

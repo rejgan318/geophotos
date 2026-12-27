@@ -25,7 +25,7 @@ async function correct(dir: string, name: string, seconds: number, xmpOnly = fal
   return { before, after: again.photos.find((p) => p.name === name)?.date ?? null }
 }
 
-describe('the clock corrections written into the files (tz.md, § 9.3)', () => {
+describe('the clock corrections written into the files (tz.md, § 6.10)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
@@ -47,7 +47,7 @@ describe('the clock corrections written into the files (tz.md, § 9.3)', () => {
   })
 })
 
-describe.skipIf(!hasMaster)('a RAW file: only its sidecar (tz.md, § 9.3)', () => {
+describe.skipIf(!hasMaster)('a RAW file: only its sidecar (tz.md, § 6.10)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
@@ -70,7 +70,7 @@ async function dataHash(path: string): Promise<string> {
   return String(rec?.['ImageDataHash'] ?? '')
 }
 
-describe.skipIf(!hasMaster)('real files of other formats: the time moves, the picture does not change (tz.md, § 9.3)', () => {
+describe.skipIf(!hasMaster)('real files of other formats: the time moves, the picture does not change (tz.md, § 6.10)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
@@ -89,7 +89,7 @@ describe.skipIf(!hasMaster)('real files of other formats: the time moves, the pi
   })
 })
 
-describe.skipIf(!hasVideos)('real videos: the time moves, the film does not change (tz.md, § 9.3)', () => {
+describe.skipIf(!hasVideos)('real videos: the time moves, the film does not change (tz.md, § 6.10)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 

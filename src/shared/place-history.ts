@@ -1,7 +1,7 @@
 import type { LatLon } from './photo'
 
 /**
- * Back and forward through places (tz.md, § 9.3; Alt+← / Alt+→): where one was before a jump of the
+ * Back and forward through places (tz.md, § 4.23; Alt+← / Alt+→): where one was before a jump of the
  * map, as in a browser. Data never change: it is not Undo (§ 6.6).
  */
 

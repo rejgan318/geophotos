@@ -1,4 +1,4 @@
--- GeoPhotos plug-in for Lightroom Classic (tz.md, § 9.3): one command that opens photos in GeoPhotos.
+-- GeoPhotos plug-in for Lightroom Classic (tz.md, § 2.7): one command that opens photos in GeoPhotos.
 
 return {
 	LrSdkVersion = 14.0,

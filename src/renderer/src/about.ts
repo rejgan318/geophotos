@@ -3,7 +3,7 @@ import type { Translate } from '@shared/i18n'
 import type { AboutTarget } from '@shared/ipc'
 import { formatInstant } from '@shared/date-format'
 
-/** The easter eggs for About (tz.md, § 9.3): how many there are and those found, in the order found. */
+/** The easter eggs for About (tz.md, § 4.24): how many there are and those found, in the order found. */
 export interface EggList {
   readonly total: number
   list(): { id: number; title: string; date: string }[]
@@ -59,7 +59,7 @@ export class AboutView {
   }
 
   /**
-   * "Found N of 14 ▸" after the first egg (tz.md, § 9.3); a click opens the list of found places
+   * "Found N of 14 ▸" after the first egg (tz.md, § 4.24); a click opens the list of found places
    * here, the date of each in its hint. A place: About closes, the map goes to the egg.
    */
   private eggsBlock(): HTMLElement[] {

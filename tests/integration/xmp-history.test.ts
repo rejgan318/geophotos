@@ -59,7 +59,7 @@ const LR = {
   When: '2026:11:01 12:00:00+02:00'
 }
 
-describe('the GeoPhotos mark in the XMP edit history (tz.md, § 9.3)', () => {
+describe('the GeoPhotos mark in the XMP edit history (tz.md, § 6.11)', () => {
   it('a JPEG without XMP gets one: "saved /metadata" by GeoPhotos with the local time; no creator tool', async () => {
     const { dir, file } = await jpeg(['-EXIF:Software=Camera 1.0'])
     const before = Date.now()

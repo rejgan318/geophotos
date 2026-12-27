@@ -53,7 +53,7 @@ async function checkWritable(step: WriteStep): Promise<string | null> {
 
 /**
  * Runs one write; throws with the reason. A temp file left by exiftool is removed. With `agent`,
- * the XMP of the step gets the mark of the program in its edit history (tz.md, § 9.3). `log` hears of
+ * the XMP of the step gets the mark of the program in its edit history (tz.md, § 6.11). `log` hears of
  * a repaired file (§ 6.3).
  */
 export async function runStep(exiftool: ExifTool, step: WriteStep, agent?: string, log?: Pick<SaveLog, 'info'>): Promise<void> {
@@ -110,7 +110,7 @@ async function writeRepaired(exiftool: ExifTool, args: readonly string[], path: 
  * Writes the coordinates of the photos one by one (tz.md, § 6): each file by its plan; a photo
  * whose write fails is reported and keeps its unsaved coordinates. The written photos are read
  * again (§ 6.8). Each write goes to the log with old and new coordinates (§ 6.9). `agent` — the
- * program as it marks itself in the XMP edit history (§ 9.3, "GeoPhotos <version>"); none — no mark.
+ * program as it marks itself in the XMP edit history (§ 6.11, "GeoPhotos <version>"); none — no mark.
  */
 export async function savePhotos(
   exiftool: ExifTool,

@@ -42,7 +42,7 @@ export interface AppState {
   places: Place[]
   /** Favourite places, in the order they were added (§ 5.3). */
   favorites: Place[]
-  /** The easter eggs found, in the order found, with the date (§ 9.3). */
+  /** The easter eggs found, in the order found, with the date (§ 4.24). */
   eggs: FoundEgg[]
   /**
    * Settings a newer version added to the user settings file ("save", "map.directionZoom"), with

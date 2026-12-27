@@ -1,4 +1,4 @@
--- File > Plug-in Extras > Open in GeoPhotos (tz.md, § 9.3): passes the paths of the original files
+-- File > Plug-in Extras > Open in GeoPhotos (tz.md, § 2.7): passes the paths of the original files
 -- to GeoPhotos. The catalog and the files are not changed.
 
 local LrApplication = import 'LrApplication'

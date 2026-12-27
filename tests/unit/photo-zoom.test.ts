@@ -4,7 +4,7 @@ import { largestPreviewTag } from '@shared/metadata'
 
 const view = { w: 1000, h: 600 }
 
-describe('photo view zoom (tz.md, § 9.3)', () => {
+describe('photo view zoom (tz.md, § 4.14.1)', () => {
   it('fits a photo whole, never enlarging it', () => {
     expect(fitWidth({ w: 2560, h: 1707 }, view)).toBeCloseTo(600 * (2560 / 1707))
     expect(fitWidth({ w: 1707, h: 2560 }, view)).toBeCloseTo((600 * 1707) / 2560)

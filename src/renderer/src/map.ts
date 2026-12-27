@@ -141,7 +141,7 @@ export interface MapHandlers {
   onTarget(ids: number[] | null, target: LatLon): void
   /** Alt+press on a photo's marker (§ 4.21): it becomes the current photo; the selection stays if it is in it. */
   onAimPhoto(id: number): void
-  /** The map is about to go to a found or favourite place (tz.md, § 9.3): where it was is kept for Alt+←. */
+  /** The map is about to go to a found or favourite place (tz.md, § 4.23): where it was is kept for Alt+←. */
   onJump(): void
 }
 
@@ -522,7 +522,7 @@ export class MapView {
     if (!m) return
     this.markers.set(id, m)
     this.cluster.addLayer(m)
-    // Event animation (tz.md, § 9.3): a photo that has got coordinates lands; one moved slides.
+    // Event animation (tz.md, § 4.22): a photo that has got coordinates lands; one moved slides.
     // On the next frame: the selection redraws the icons right after this, and the element with them.
     const landed = !old
     const from = old && was && !dragged ? was : null

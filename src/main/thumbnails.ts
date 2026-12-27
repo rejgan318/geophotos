@@ -77,7 +77,7 @@ export async function makeImage(
   throw new Error('no embedded preview')
 }
 
-/** The photo at its full size (zooming in the photo view, tz.md, § 9.3): bytes and their type. */
+/** The photo at its full size (zooming in the photo view, tz.md, § 4.14.1): bytes and their type. */
 export interface FullImage {
   data: Buffer
   type: string
@@ -94,7 +94,7 @@ const longest = (meta: { width?: number; height?: number }): number => Math.max(
 const fullJpeg = async (img: Sharp): Promise<FullImage> => ({ data: await img.jpeg({ quality: 90 }).toBuffer(), type: 'image/jpeg' })
 
 /**
- * The largest image of the photo there is, for zooming in the photo view (tz.md, § 9.3
+ * The largest image of the photo there is, for zooming in the photo view (tz.md, § 4.14.1
  * «Увеличение в просмотре фото»): JPEG and PNG — the file itself; RAW and DNG — the largest
  * embedded image; HEIC — the decoded picture. Null when the image of the photo view
  * (`LARGE_SIZE`) already is all there is, and for videos. Throws when the photo cannot be read.
@@ -171,7 +171,7 @@ export class ThumbnailService {
     return p
   }
 
-  /** The full image of the photo view's zoom (tz.md, § 9.3); null — the large image is all there is. */
+  /** The full image of the photo view's zoom (tz.md, § 4.14.1); null — the large image is all there is. */
   getFull(source: PhotoSource): Promise<FullImage | null> {
     let p = this.full.get(source.path)
     if (p) {

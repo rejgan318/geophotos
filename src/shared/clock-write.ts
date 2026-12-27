@@ -1,8 +1,8 @@
 import type { WriteInfo, WriteStep } from './write-plan'
 
 /**
- * Writing the corrections of the cameras' clocks into the files (tz.md, § 9.3 «Поправка часов по
- * снимку и запись поправок в файлы»; Tools → Utilities): what one photo needs, by its format.
+ * Writing the corrections of the cameras' clocks into the files (tz.md, § 6.10; Tools →
+ * Utilities): what one photo needs, by its format.
  */
 
 /** One shift of a date tag by whole seconds, as exiftool takes it: "-EXIF:ModifyDate+=1:03:00". */
@@ -37,7 +37,7 @@ const VIDEO_DATES = [
 export type ClockPlan = { steps: WriteStep[] } | { skip: 'video' }
 
 /**
- * Where the corrected time of a photo goes (tz.md, § 9.3):
+ * Where the corrected time of a photo goes (tz.md, § 6.10):
  * - a photo the program writes into (JPEG, HEIC, PNG, TIFF, DNG): EXIF — the shooting and
  *   digitising time set to the corrected one, the modification time and the dates of the embedded
  *   XMP moved by the correction (moving touches only dates that are there);

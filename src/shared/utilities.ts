@@ -1,7 +1,7 @@
 import { ADDRESS_TAGS } from './metadata'
 
 /**
- * exiftool utilities (tz.md, § 9.3, 0.52.0): Tools → Utilities — commands of exiftool for the
+ * exiftool utilities (tz.md, § 6.10, 0.52.0): Tools → Utilities — commands of exiftool for the
  * selected photos. The program adds the paths of the files to the arguments and nothing else.
  */
 
@@ -31,7 +31,7 @@ export const BUILTIN_SPEC: Record<BuiltinUtility, UtilitySpec> = {
   showAllMetadata: { readOnly: true, showOutput: true },
   removeAllExceptLocation: { readOnly: false, showOutput: false },
   removeMotionVideo: { readOnly: false, showOutput: false },
-  // The corrections of the cameras' clocks into the files (§ 9.3): all photos of the project with
+  // The corrections of the cameras' clocks into the files (§ 6.10): all photos of the project with
   // a correction, not the selected ones; its own question and plan (clock-write.ts).
   writeClockCorrections: { readOnly: false, showOutput: false }
 }
@@ -43,7 +43,7 @@ export const SHOW_ALL_ARGS = ['-a', '-u', '-g1', '-s']
 const ADDRESS_KEEP = [...Object.values(ADDRESS_TAGS.xmp), ...Object.values(ADDRESS_TAGS.iptc)]
 
 /**
- * Remove All Metadata Except Location (tz.md, § 9.3; author's decision 2026-12-02): everything goes
+ * Remove All Metadata Except Location (tz.md, § 6.10; author's decision 2026-12-02): everything goes
  * but the place — coordinates, altitude, direction, subject (all of EXIF GPS and its XMP), the
  * address — the date and time of shooting, the orientation and the colour profile (without them
  * the picture itself changes), and what is the content of the photo, not data about it: the HDR
@@ -126,7 +126,7 @@ export interface ContainerItem {
 }
 
 /**
- * Where the video of a Motion Photo starts (tz.md, § 9.3: Remove Motion Photo Video): it is the
+ * Where the video of a Motion Photo starts (tz.md, § 6.10: Remove Motion Photo Video): it is the
  * last part of the file, so it starts its length before the end. Google Motion Photo gives the
  * length in the Container directory (the MotionPhoto item, which must be the last); the older
  * MicroVideo — as MicroVideoOffset. The items that stay are the directory without the video.
@@ -201,7 +201,7 @@ export function motionXmpArgs(keep: readonly ContainerItem[] | null): string[] {
   return ['-overwrite_original', ...marks, ...dir]
 }
 
-/** Why a built-in utility leaves a photo alone (tz.md, § 9.3). */
+/** Why a built-in utility leaves a photo alone (tz.md, § 6.10). */
 export type SkipReason = 'raw' | 'video' | 'noVideo'
 
 /** What the skip rules need to know of a photo. */

@@ -46,7 +46,7 @@ body.strip-left #work {
   flex-direction: row-reverse;
 }
 
-/* The main area: the map, or the photo view over it (tz.md, § 9.3). */
+/* The main area: the map, or the photo view over it (tz.md, § 4.14.1). */
 #main {
   position: relative;
   flex: 1;
@@ -74,7 +74,7 @@ body.strip-left #work {
   display: none;
 }
 
-/* Placed by the zoom (viewer.ts, tz.md, § 9.3): fitted, or zoomed and moved. */
+/* Placed by the zoom (viewer.ts, tz.md, § 4.14.1): fitted, or zoomed and moved. */
 #viewer img {
   position: absolute;
   max-width: none;
@@ -1473,7 +1473,7 @@ body.grid #strip-edge {
   z-index: 70000 !important;
 }
 
-/* Easter eggs (tz.md, § 9.3): a found egg on the map — a round thumbnail with a bag, not a photo. */
+/* Easter eggs (tz.md, § 4.24): a found egg on the map — a round thumbnail with a bag, not a photo. */
 .egg-marker {
   background: none;
   border: none;
@@ -1598,7 +1598,7 @@ body.grid #strip-edge {
   margin: 2px 0;
 }
 
-/* ——— Event animation (tz.md, § 9.3 "Анимация событий") ———
+/* ——— Event animation (tz.md, § 4.22 "Анимация событий") ———
    A badge come from an action, or hovered: its colour and its short joke (up to 0.4 s), then back
    to quiet grey (about 0.5 s). --pop is the colour of the moment, --rest the colour it settles to. */
 .thumb .badge-coords { --pop: var(--marker-color); --rest: var(--badge); }

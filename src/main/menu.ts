@@ -58,7 +58,7 @@ export const MENU_ID = {
   filter: 'view.filter'
 } as const
 
-/** Id of an item of Tools → Utilities (tz.md, § 9.3): enabled by the selection. */
+/** Id of an item of Tools → Utilities (tz.md, § 6.10): enabled by the selection. */
 export function utilityItemId(ref: UtilityRef): string {
   return 'builtin' in ref ? `tools.utility.${ref.builtin}` : `tools.utility.user.${ref.user}`
 }
@@ -221,7 +221,7 @@ export function buildMenu(
       ...devItems
     ]
   })
-  // Tools: the language, the utilities, the settings file and the log folder (tz.md, §§ 2.3, 9.3, 8.2, 6.9).
+  // Tools: the language, the utilities, the settings file and the log folder (tz.md, §§ 2.3, 6.10, 8.2, 6.9).
   // Addresses and altitudes are in the context menu of a photo since 0.49.0 (§§ 5.5, 5.6).
   template.push({
     label: t('menu.tools'),
@@ -236,7 +236,7 @@ export function buildMenu(
           click: () => h.setLanguage(code)
         }))
       },
-      // exiftool utilities for the selected photos (tz.md, § 9.3): the built-in ones, then those of
+      // exiftool utilities for the selected photos (tz.md, § 6.10): the built-in ones, then those of
       // the settings, named as written there ("&" doubled: not an access key).
       {
         label: t('menu.utilities'),

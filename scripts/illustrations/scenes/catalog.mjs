@@ -302,7 +302,7 @@ export const SCENES = {
     }
   },
 
-  // 19. The clock by a photo (tz.md, 9.3 «Поправка часов по снимку»): the camera stayed on another
+  // 19. The clock by a photo (tz.md, 3.9.9 «Поправка часов по снимку»): the camera stayed on another
   // time, 3 hours behind; the Louvre was taken by a phone (iPhone 4: the right time and the place),
   // right where the camera took the chairs. The strip is out of order: the camera's photos come
   // first. Shift + the chairs onto the Louvre — the photos of the same camera dim; Yes — the strip
@@ -449,7 +449,7 @@ export const SCENES = {
     }
   },
 
-  // 20. Street and house number (tz.md, 9.3 «Увеличение в просмотре фото»): the author's photo of a
+  // 20. Street and house number (tz.md, 4.14.1 «Увеличение в просмотре фото»): the author's photo of a
   // street (not in the repository: its path in GEOPHOTOS_CLIP_STREET), without coordinates in the
   // copy. Space; the wheel at the street sign; a double click back; the wheel at the house number;
   // Space; Ctrl+F, the address; the photo dropped on the mark.

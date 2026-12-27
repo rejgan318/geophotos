@@ -9,7 +9,7 @@ const jpeg: WriteInfo = { path: 'C:/p/IMG_1.JPG', write: 'file', xmpCoords: fals
 const raw: WriteInfo = { path: 'C:/p/IMG_2.CR2', write: 'xmp', xmpCoords: false, sidecar: { path: 'C:/p/IMG_2.xmp', exists: false, coords: false } }
 const mov: WriteInfo = { path: 'C:/p/MVI_3.MOV', write: 'file', xmpCoords: false, sidecar: null, video: true }
 
-describe('the clock by a photo (tz.md, § 9.3)', () => {
+describe('the clock by a photo (tz.md, § 3.9.9)', () => {
   it('the difference of two wall times, seconds', () => {
     expect(wallDiff('2010-10-11 15:35:36', '2010-10-11 16:35:36')).toBe(-3600)
     expect(wallDiff('2010-10-12 00:00:10', '2010-10-11 23:59:50')).toBe(20)
@@ -29,7 +29,7 @@ describe('the clock by a photo (tz.md, § 9.3)', () => {
   })
 })
 
-describe('writing the clock corrections (tz.md, § 9.3)', () => {
+describe('writing the clock corrections (tz.md, § 6.10)', () => {
   it('shifts as exiftool takes them', () => {
     expect(shiftArg('EXIF:ModifyDate', 3780)).toBe('-EXIF:ModifyDate+=1:03:00')
     expect(shiftArg('QuickTime:CreateDate', -95415)).toBe('-QuickTime:CreateDate-=26:30:15')

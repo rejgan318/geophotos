@@ -34,7 +34,7 @@ export interface StripHandlers {
   /** A drop onto a photo (§ 4.5): these photos get these coordinates. */
   onDropOnPhoto(ids: number[], coords: LatLon): void
   /**
-   * A drop with Shift onto a photo of another camera (tz.md, § 9.3 «Поправка часов по снимку»):
+   * A drop with Shift onto a photo of another camera (tz.md, § 3.9.9 «Поправка часов по снимку»):
    * `grab` — the photo the drag was started by — was taken at the time of `target`.
    */
   onShiftDropOnPhoto(ids: number[], grab: number, target: number): void
@@ -66,7 +66,7 @@ export class Strip {
   private dragging = false
   /** The thumbnail the drag began on, with the keys held, and whether the mouse is still over it. */
   private dragFrom: { id: number; ctrl: boolean; shift: boolean; over: boolean } | null = null
-  /** Shift is held during the drag now: the targets are those of a clock correction (§ 9.3). */
+  /** Shift is held during the drag now: the targets are those of a clock correction (§ 3.9.9). */
   private shiftNow = false
   private layout: StripLayout = 'bottom'
 
@@ -75,7 +75,7 @@ export class Strip {
     private readonly t: Translate,
     private readonly h: StripHandlers
   ) {
-    // Hovering a badge plays its animation, with its tooltip (tz.md, § 9.3).
+    // Hovering a badge plays its animation, with its tooltip (tz.md, § 4.22).
     hoverBadges(el)
     // Mouse wheel scrolls the strip at the bottom sideways; on the left and in the grid it scrolls
     // down as usual.
@@ -107,7 +107,7 @@ export class Strip {
         if (!this.dragFrom) return
         const item = this.items.get(this.dragFrom.id)
         this.dragFrom.over = !!item && e.target instanceof Node && item.contains(e.target)
-        // Shift pressed or let go during the drag: other thumbnails take the drop (§ 9.3).
+        // Shift pressed or let go during the drag: other thumbnails take the drop (§ 3.9.9).
         if (e.shiftKey !== this.shiftNow) {
           this.shiftNow = e.shiftKey
           this.markTargets(true)
@@ -261,7 +261,7 @@ export class Strip {
       v.className = 'badge-video'
       v.title = badgeTitles(p, this.t).video ?? ''
       // Each film its own mask: with one id for all, every badge would show the first one's holes,
-      // and the run of the hovered one would not be seen (§ 9.3).
+      // and the run of the hovered one would not be seen (§ 4.22).
       v.innerHTML = VIDEO_SVG.replaceAll('film-holes', `film-holes-${p.id}`)
       item.append(v)
     }
@@ -304,7 +304,7 @@ export class Strip {
     })
     item.addEventListener('drop', (e) => {
       const ids = this.h.dragged()
-      // With Shift: the clock of the dragged photo's camera by the time of this one (§ 9.3).
+      // With Shift: the clock of the dragged photo's camera by the time of this one (§ 3.9.9).
       if (e.shiftKey) {
         const grab = this.dragFrom?.id
         const ok = ids && grab !== undefined && this.canShiftDropOn(p.id)
@@ -344,7 +344,7 @@ export class Strip {
   }
 
   /**
-   * A drop with Shift (tz.md, § 9.3): onto a photo of another camera, both with a shooting time;
+   * A drop with Shift (tz.md, § 3.9.9): onto a photo of another camera, both with a shooting time;
    * not onto one of the same camera, a photo without a time or a track.
    */
   private canShiftDropOn(id: number): boolean {
@@ -415,7 +415,7 @@ export class Strip {
 
   /**
    * Marks of a photo (§ 4.3): has coordinates, modified and not saved; tooltip (§ 4.13). `changed`
-   * — the photo changed by an action: a badge that comes now comes to life (§ 9.3).
+   * — the photo changed by an action: a badge that comes now comes to life (§ 4.22).
    */
   private decorate(item: HTMLElement, p: Photo, changed = false): void {
     item.title = photoTooltip(p, this.t)

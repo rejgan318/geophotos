@@ -79,7 +79,7 @@ import type { FoundEgg } from '@shared/eggs'
 
 // Must happen before `ready`: thumbnails are served to the window by this scheme.
 protocol.registerSchemesAsPrivileged([
-  // corsEnabled: the window fetches the full image of the photo view's zoom (tz.md, § 9.3).
+  // corsEnabled: the window fetches the full image of the photo view's zoom (tz.md, § 4.14.1).
   { scheme: THUMB_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
 ])
 
@@ -237,7 +237,7 @@ let stripPosition: StripPosition = 'bottom'
 let gridThumb: number = GRID_THUMB.normal
 /** Size of the thumbnails in the strip (tz.md, § 4.1); kept in the state file. */
 let stripThumb: number = GRID_THUMB.normal
-/** The easter eggs (tz.md, § 9.3) and those found, in the order found; kept in the state file. */
+/** The easter eggs (tz.md, § 4.24) and those found, in the order found; kept in the state file. */
 let eggs: Eggs | null = null
 let foundEggs: FoundEgg[] = []
 /** Settings groups once added to the user settings file (AppState.settingsAdded). */
@@ -396,7 +396,7 @@ async function startup(): Promise<boolean> {
   if (!found) return false
   settings = { ...settings, exiftoolPath: found.path }
   exiftoolVer = found.version
-  // The output files of the utilities of the last run go (tz.md, § 9.3).
+  // The output files of the utilities of the last run go (tz.md, § 6.10).
   void clearOutput()
   exiftool = new ExifTool(settings.exiftoolPath)
   // As many thumbnails at once as there are exiftool processes (previews of RAW come from them), at least 3.
@@ -647,7 +647,7 @@ function rememberSession(): void {
 }
 
 /**
- * The demo photos (tz.md, § 9.3): the zip carries them next to the program (`Demo`), the installer
+ * The demo photos (tz.md, § 2.8): the zip carries them next to the program (`Demo`), the installer
  * puts them into Pictures (`GeoPhotos Demo`) when its box is ticked. Null — there are none.
  */
 function demoFolder(): string | null {
@@ -714,7 +714,7 @@ async function openPaths(list: readonly string[], select: string | null = null):
   if (files.length) await addFiles(files, select)
 }
 
-/** A link to a Wikipedia article: its coordinates from Wikipedia (tz.md, § 9.3); null offline or without them. */
+/** A link to a Wikipedia article: its coordinates from Wikipedia (tz.md, § 4.12.1); null offline or without them. */
 async function articleCoords(text: string): Promise<LatLon | null> {
   const url = wikipediaRequest(text)
   if (!url) return null
@@ -821,7 +821,7 @@ async function openFolder(folder: string, selectPath?: string, more: readonly st
 /**
  * The photos of a project: the chosen files of its folder (or the whole folder without the files
  * taken off), and the added files. `skipRejected` — the whole folder is being opened: without the
- * photos rejected in Lightroom (tz.md, § 9.3); those chosen by themselves are always taken. `folders` —
+ * photos rejected in Lightroom (tz.md, § 3.2.1); those chosen by themselves are always taken. `folders` —
  * whole folders opened with it (§ 3.1): their files are given back in `more`, to join the added ones.
  */
 async function scanProject(
@@ -1274,7 +1274,7 @@ function editData(kind: 'address' | 'altitude'): void {
   else getFor(kind, pickedItems())
 }
 
-/** A utility of Tools → Utilities runs (tz.md, § 9.3): another one, Save and edits wait. */
+/** A utility of Tools → Utilities runs (tz.md, § 6.10): another one, Save and edits wait. */
 let runningUtility = false
 
 /** The name of a utility in the menu and the status bar. */
@@ -1296,7 +1296,7 @@ function utilitySpec(ref: UtilityRef): UtilitySpec | null {
 function utilityEnabled(ref: UtilityRef): boolean {
   const spec = utilitySpec(ref)
   if (!spec || saving || runningUtility || asking) return false
-  // The clock corrections: whenever the project has photos with one (§ 9.3), with xmpOnly too.
+  // The clock corrections: whenever the project has photos with one (§ 6.10), with xmpOnly too.
   if ('builtin' in ref && ref.builtin === 'writeClockCorrections') return clockWriteEntries().length > 0
   if ('builtin' in ref && !spec.readOnly && settings.save.xmpOnly) return false
   // Not when it would skip every selected photo: an iPhone live photo for Remove Motion Photo Video, say.
@@ -1304,13 +1304,13 @@ function utilityEnabled(ref: UtilityRef): boolean {
   return !!folder && pickedItems().some((p) => !p.track && filesOfItem(p, folder.sources[p.id]!).some((f) => !skipReason(ref, utilityTarget(f.source))))
 }
 
-/** What the skip rules of the utilities need to know of a file (tz.md, § 9.3). */
+/** What the skip rules of the utilities need to know of a file (tz.md, § 6.10). */
 function utilityTarget(source: PhotoSource): UtilityTarget {
   const f = formatOf(source.path)
   return { raw: !!f?.raw, video: !!f?.video, live: source.live?.kind ?? null }
 }
 
-/** Tools → Utilities → …: the selected photos, one exiftool command each (tz.md, § 9.3). */
+/** Tools → Utilities → …: the selected photos, one exiftool command each (tz.md, § 6.10). */
 async function runUtility(ref: UtilityRef): Promise<void> {
   if (!win || !current || !utilityEnabled(ref)) return
   if ('builtin' in ref && ref.builtin === 'writeClockCorrections') return writeClocks(utilityName(ref))
@@ -1355,7 +1355,7 @@ async function runUtility(ref: UtilityRef): Promise<void> {
     return
   }
   if (!spec.readOnly) {
-    // Remove All breaks an iPhone pair (tz.md, § 9.3): the question says so.
+    // Remove All breaks an iPhone pair (tz.md, § 6.10): the question says so.
     const pairs = 'builtin' in ref && ref.builtin === 'removeAllExceptLocation' ? run.filter((x) => x.pair).length : 0
     const detail = [
       t('utility.confirmDetail'),
@@ -1391,7 +1391,7 @@ async function runUtility(ref: UtilityRef): Promise<void> {
       for (let p = queue.shift(); p !== undefined; p = queue.shift()) results.push(await one(p))
     })
     await Promise.all(workers)
-    // The output always goes to the log (tz.md, §§ 6.9, 9.3).
+    // The output always goes to the log (tz.md, §§ 6.9, 6.10).
     for (const r of results) {
       const head = `Utility "${name}": ${r.path}: ${r.outcome}${r.message ? ` — ${r.message}` : ''}`
       if (r.outcome === 'error') log.error(head)
@@ -1414,7 +1414,7 @@ async function runUtility(ref: UtilityRef): Promise<void> {
     runningUtility = false
     saving = false
   }
-  // The changed files are read again: thumbnails, coordinates, live photos (§ 9.3).
+  // The changed files are read again: thumbnails, coordinates, live photos (§ 6.10).
   const changed = results.filter((r) => r.outcome === 'changed').map((r) => r.path)
   if (!spec.readOnly && changed.length) await rereadFiles(changed)
   const n = countOutcomes([...results.map((r) => r.outcome), ...skipped.map(() => 'skipped' as const)])
@@ -1430,7 +1430,7 @@ async function runUtility(ref: UtilityRef): Promise<void> {
   refreshEditState()
 }
 
-/** The photos of the project with a correction of their camera's clock (tz.md, §§ 3.9.8, 9.3). */
+/** The photos of the project with a correction of their camera's clock (tz.md, §§ 3.9.8, 6.10). */
 function clockWriteEntries(): Entry[] {
   const folder = current
   if (!folder) return []
@@ -1438,10 +1438,9 @@ function clockWriteEntries(): Entry[] {
 }
 
 /**
- * Tools → Utilities → Write Camera Clock Corrections (tz.md, § 9.3 «Поправка часов по снимку и
- * запись поправок в файлы»): the corrections of all cameras of the project go into the files, as
- * the corrected times — not only the selected photos. A question lists them by camera; the files
- * change at once, past Save, without Undo. Then the corrections leave the project: the times are
+ * Tools → Utilities → Write Camera Clock Corrections (tz.md, § 6.10): the corrections of all
+ * cameras of the project go into the files, as the corrected times — not only the selected photos.
+ * A question lists them by camera; the files change at once, past Save, without Undo. Then the corrections leave the project: the times are
  * in the files now, the strip stays as it was. A photo that could not be written (a video written
  * only to a sidecar, an error) goes back to the time in its file.
  */
@@ -1517,7 +1516,7 @@ async function writeClocks(name: string): Promise<void> {
   refreshEditState()
 }
 
-/** The corrected time of a photo into its files (§ 9.3): both of a RAW+JPEG pair get the same (§ 3.4). */
+/** The corrected time of a photo into its files (§ 6.10): both of a RAW+JPEG pair get the same (§ 3.4). */
 function clockPlanOf(e: Entry, seconds: number, xmpOnly: boolean): ClockPlan {
   const plans = filesOfItem(e.photo, e.source).map(({ source }) =>
     clockWritePlan(source, e.photo.date!, seconds, { xmpOnly, live: source.live?.kind === 'pair' ? source.live.video : null })
@@ -1548,7 +1547,7 @@ async function askBox(o: { title: string; message: string; detail?: string; yes:
 }
 
 /**
- * Files changed outside of Save (Tools → Utilities, tz.md, § 9.3) are read again: their photos
+ * Files changed outside of Save (Tools → Utilities, tz.md, § 6.10) are read again: their photos
  * on the strip get what the files hold now; the rest of the strip, the selection, the filter,
  * the map stay. Undo starts again, as after Save.
  */
@@ -1566,7 +1565,7 @@ async function rereadFiles(paths: readonly string[]): Promise<void> {
   const fresh = new Map(entriesOfScan(scanned).map((e) => [e.photo.path.toLowerCase(), { ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }]))
   // File by file: a utility may have changed only one of a RAW+JPEG pair (§ 3.4); joined again below.
   let before = entriesOf(current).flatMap(splitPair)
-  // An iPhone pair the utility broke (Remove All, § 9.3): its MOV, hidden with the photo till now,
+  // An iPhone pair the utility broke (Remove All, § 6.10): its MOV, hidden with the photo till now,
   // joins the strip as a video of its own.
   const broken = before.flatMap((e) =>
     e.source.live?.kind === 'pair' && fresh.has(e.photo.path.toLowerCase()) && fresh.get(e.photo.path.toLowerCase())!.source.live?.kind !== 'pair' ? [e.source.live.video.path] : []
@@ -1734,7 +1733,7 @@ function retime(clocks: Clocks): Map<number, number> {
 
 /**
  * A photo dropped with Shift onto a track line (tz.md, § 3.9.8) or onto a photo of another camera
- * (§ 9.3 «Поправка часов по снимку»): the question whether its camera's clock is that far from the
+ * (§ 3.9.9 «Поправка часов по снимку»): the question whether its camera's clock is that far from the
  * track or from that camera; yes — the correction for all its photos, and the coordinates of the
  * drop (the point on the line; by § 4.5 for a photo), one Undo step. False — no (the window places
  * the photos itself).
@@ -1847,7 +1846,7 @@ function refreshEditState(): void {
   enable(MENU_ID.address, address.enabled)
   enable(MENU_ID.altitude, altitude.enabled)
   enable(MENU_ID.setDirection, !saving && picked.length === 1 && !!currentPhoto?.coords && !currentPhoto.track)
-  // Tools → Utilities (§ 9.3).
+  // Tools → Utilities (§ 6.10).
   for (const id of BUILTIN_UTILITIES) enable(utilityItemId({ builtin: id }), utilityEnabled({ builtin: id }))
   settings.utilities.forEach((_, i) => enable(utilityItemId({ user: i }), utilityEnabled({ user: i })))
 
@@ -2938,7 +2937,7 @@ void app.whenReady().then(async () => {
     else if (target === 'faq') await shell.openExternal(faqUrl(settings.language))
     else if (target === 'github') await shell.openExternal(REPO_URL)
   })
-  // Ctrl+V (tz.md, §§ 4.10, 9.3): files copied in Explorer are added like a drop into the window;
+  // Ctrl+V (tz.md, §§ 4.10, 4.12.1): files copied in Explorer are added like a drop into the window;
   // otherwise the text, read in the language of the program (Wikipedia hemisphere words).
   ipcMain.handle(IPC.clipboardRead, async (): Promise<PasteData> => {
     const files = await clipboardFiles()
@@ -3002,7 +3001,7 @@ void app.whenReady().then(async () => {
       log.warn(`Cannot add setting ${name} to ${paths.user}: ${String(e)}`)
     }
   }
-  // Recordings of illustrations (scripts/illustrations) never show an egg (tz.md, § 9.3); dev only.
+  // Recordings of illustrations (scripts/illustrations) never show an egg (tz.md, § 4.24); dev only.
   eggs = dev && process.env['GEOPHOTOS_NO_EGGS'] ? null : new Eggs(paths.eggs)
   updateJumpList()
   ui = { ...ui, mapMode: mapState?.thumbnails ? 'thumbs' : 'pins' }

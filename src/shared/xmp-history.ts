@@ -1,5 +1,5 @@
 /**
- * The mark of GeoPhotos in the XMP edit history (tz.md, § 9.3 "XMP history mark"): on saving,
+ * The mark of GeoPhotos in the XMP edit history (tz.md, § 6.11 "XMP history mark"): on saving,
  * every XMP the program changes gets an `xmpMM:History` event "saved /metadata" by
  * "GeoPhotos <version>" at the local time with its offset; if the last event is already the
  * program's, it is updated instead of a new one added. An XMP sidecar the program creates also

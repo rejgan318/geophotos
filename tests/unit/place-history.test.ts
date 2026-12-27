@@ -3,7 +3,7 @@ import { PLACE_HISTORY_SIZE, PlaceHistory, type Place } from '@shared/place-hist
 
 const at = (n: number, current: string | null = `p${n}.jpg`): Place => ({ center: { lat: 48 + n / 100, lon: 2 }, zoom: 15, current, selected: current ? [current] : [] })
 
-describe('back and forward through places (tz.md, § 9.3)', () => {
+describe('back and forward through places (tz.md, § 4.23)', () => {
   it('back returns the places before the jumps, forward goes again, as in a browser', () => {
     const h = new PlaceHistory()
     h.jumped(at(1))

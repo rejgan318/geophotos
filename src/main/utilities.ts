@@ -12,7 +12,7 @@ export interface FileResult {
   output: string
 }
 
-/** Runs the arguments of a utility on one file (tz.md, § 9.3): the path is added, nothing else. */
+/** Runs the arguments of a utility on one file (tz.md, § 6.10): the path is added, nothing else. */
 export async function runOnFile(exiftool: ExifTool, args: readonly string[], path: string, readOnly: boolean): Promise<FileResult> {
   try {
     const { stdout, stderr } = await exiftool.run([...args, path])
@@ -52,7 +52,7 @@ async function readTail(path: string, offset: number, length: number): Promise<B
 }
 
 /**
- * Remove Motion Photo Video (tz.md, § 9.3; author's decision 2026-12-02). exiftool cannot delete
+ * Remove Motion Photo Video (tz.md, § 6.10; author's decision 2026-12-02). exiftool cannot delete
  * only the video: `-trailer:all=` takes the HDR gain map before it too. So the video is cut off
  * the end of the file, but only when exiftool agrees where it is:
  * 1. its length comes from the XMP directory exiftool reads, and it is the last part of the file;
@@ -108,7 +108,7 @@ export async function removeMotionVideo(exiftool: ExifTool, path: string): Promi
   }
 }
 
-/** Where the output of utilities is put to be opened (tz.md, § 9.3); emptied at the next start. */
+/** Where the output of utilities is put to be opened (tz.md, § 6.10); emptied at the next start. */
 export function outputFolder(): string {
   return join(tmpdir(), 'GeoPhotos', 'utilities')
 }
@@ -128,7 +128,7 @@ export async function writeOutput(title: string, results: readonly FileResult[])
   return file
 }
 
-/** The output files of an earlier run go (tz.md, § 9.3). */
+/** The output files of an earlier run go (tz.md, § 6.10). */
 export async function clearOutput(): Promise<void> {
   const dir = outputFolder()
   const names = await readdir(dir).catch(() => [] as string[])

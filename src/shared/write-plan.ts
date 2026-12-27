@@ -19,7 +19,7 @@ export interface WriteInfo {
   fullSidecar?: { path: string; exists: boolean; coords: boolean }
   /** The file itself has coordinates (EXIF, its XMP, QuickTime): `save.xmpOnly` cannot remove them. */
   innerCoords?: boolean
-  /** Digits after the second of the shooting time, if known: a sidecar's time is written with them (§ 9.3). */
+  /** Digits after the second of the shooting time, if known: a sidecar's time is written with them (§ 6.10). */
   subSec?: string
   /** A video (tz.md, § 3.3.6): written into QuickTime, not EXIF. */
   video?: boolean

@@ -1,5 +1,5 @@
 /**
- * The context menu of a photo (tz.md, § 9.3, 0.34.0): which items it has and which of them are
+ * The context menu of a photo (tz.md, § 4.19, 0.34.0): which items it has and which of them are
  * available. The same conditions as the Edit and View menus (§ 4.9); a track has only the items
  * that make sense for it.
  */

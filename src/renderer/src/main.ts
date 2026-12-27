@@ -233,8 +233,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
 
   /**
-   * Ctrl+V: files copied in Explorer are added to the project (main does it, § 9.3); otherwise
-   * coordinates from the clipboard (copied from a photo, a map link, Wikipedia…, §§ 4.12, 9.3)
+   * Ctrl+V: files copied in Explorer are added to the project (main does it, § 4.12.1); otherwise
+   * coordinates from the clipboard (copied from a photo, a map link, Wikipedia…, §§ 4.12, 4.12.1)
    * for all selected photos; the map pans to them if they are off screen.
    */
   const pasteCoords = async (): Promise<void> => {
@@ -270,11 +270,11 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   /** The one place where the selection changes: strip, map, status and main follow it. */
   /** `pan` false: the map stays where it is (a photo picked up to be dragged, tz.md, § 4.5). */
   /**
-   * `streak` — the arrow keys (§ 9.3): steps one after another that take the map along are one
+   * `streak` — the arrow keys (§ 4.23): steps one after another that take the map along are one
    * jump of the back and forward history.
    */
   const select = (next: Selection, pan = true, streak: string | null = null): void => {
-    // If the map goes to the new current photo, where it was is kept for Alt+← (§ 9.3).
+    // If the map goes to the new current photo, where it was is kept for Alt+← (§ 4.23).
     if (pan) jumpFrom(sel, streak)
     if (streak === null) visited.breakStreak()
     sel = next
@@ -447,7 +447,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     if (rest.length && newTrack !== undefined) await dropOnTrack(rest, newTrack)
   }
   /**
-   * A drop with Shift onto a photo of another camera in the strip (tz.md, § 9.3 «Поправка часов по
+   * A drop with Shift onto a photo of another camera in the strip (tz.md, § 3.9.9 «Поправка часов по
    * снимку»): `grab` was taken at the time of `target`; the difference is how far its camera's clock
    * is. Main asks whether to take it for all photos of that camera; the coordinates go by § 4.5 in
    * any case — with the correction in one Undo step, or (no) as an ordinary drop.
@@ -491,7 +491,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
 
   /** Double click, C, View → Show on Map: the current photo on the map (tz.md, § 4.4.2). */
   /**
-   * Back and forward through places (tz.md, § 9.3; Alt+← / Alt+→, the side buttons of the mouse):
+   * Back and forward through places (tz.md, § 4.23; Alt+← / Alt+→, the side buttons of the mouse):
    * where one was before the map jumped (a click on a photo, C, search, favourites, Undo) — the
    * map view with the current photo and the selection. Moves by hand are never kept: a jump is a
    * move of the map that starts while one is expected (`jumpFrom`).
@@ -542,7 +542,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     goingToPlace = true
     try {
       toMap()
-      // The photos still in the strip and shown; one that is not — only the map view (§ 9.3).
+      // The photos still in the strip and shown; one that is not — only the map view (§ 4.23).
       const shown = new Map(order.map((id) => [folder!.photos[id]!.path, id] as const))
       const cur = place.current === null ? undefined : shown.get(place.current)
       if (cur !== undefined) {
@@ -628,7 +628,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     reportState()
   }
 
-  /** Space and View menu: the map or the current photo (tz.md, § 9.3); in the grid, the grid or the photo. */
+  /** Space and View menu: the map or the current photo (tz.md, § 4.14.1); in the grid, the grid or the photo. */
   const toggleView = (): void => {
     view = view === 'map' ? 'photo' : 'map'
     applyLayout()
@@ -824,7 +824,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     onAimPhoto: (id) => select(single(id), false),
     onJump: () => jumpFrom()
   })
-  // A move of the map that starts while a jump is expected is the jump (§ 9.3).
+  // A move of the map that starts while a jump is expected is the jump (§ 4.23).
   map.leaflet.on('movestart', () => {
     if (!expected) return
     visited.jumped(expected.place, expected.streak)
@@ -915,7 +915,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     track: init.tracks.colors[0] ?? '#2979FF',
     pinSize: init.map.markers.size
   })
-  // The easter eggs (tz.md, § 9.3): found only on the working map, never while a photo is dragged.
+  // The easter eggs (tz.md, § 4.24): found only on the working map, never while a photo is dragged.
   const eggs = new EggView(map.leaflet, init.eggs, t, init.map.thumbSize, mapMode === 'thumbs', {
     busy: () => dragged !== null,
     mapShown: () => view === 'map' && !grid && !summary.visible && !help.visible && !about.visible,
@@ -938,7 +938,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     window.geophotos.reportModal(open)
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
   new ResizeObserver(() => map.invalidateSize()).observe(byId('map'))
-  // The side buttons of the mouse: back and forward through places, as Alt+← / Alt+→ (tz.md, § 9.3).
+  // The side buttons of the mouse: back and forward through places, as Alt+← / Alt+→ (tz.md, § 4.23).
   window.addEventListener('mouseup', (e) => {
     if (e.button !== 3 && e.button !== 4) return
     e.preventDefault()
@@ -959,7 +959,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         window.geophotos.action({ type: 'cancelSaveWait' })
         return
       }
-      // The card of an easter egg is on top of everything (tz.md, § 9.3): Esc or Enter closes it.
+      // The card of an easter egg is on top of everything (tz.md, § 4.24): Esc or Enter closes it.
       if (eggs.cardVisible) {
         e.preventDefault()
         e.stopPropagation()
@@ -1006,7 +1006,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         }
         return
       }
-      // Alt+← / Alt+→: back and forward through places (tz.md, § 9.3), also from the search field.
+      // Alt+← / Alt+→: back and forward through places (tz.md, § 4.23), also from the search field.
       if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         e.preventDefault()
         e.stopPropagation()
@@ -1128,7 +1128,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       // «+» / «−» (also of the number pad): the map zooms whatever has the focus, not only the map
-      // itself (tz.md, § 4.4.1); in the photo view — the photo (§ 9.3); in the grid — nothing.
+      // itself (tz.md, § 4.4.1); in the photo view — the photo (§ 4.14.1); in the grid — nothing.
       if (!e.ctrlKey && !e.altKey && !e.metaKey && ['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'].includes(e.code)) {
         e.preventDefault()
         e.stopPropagation()
@@ -1141,7 +1141,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       // Ctrl + arrows: the map moves (tz.md, § 4.4.1); in the photo view — the zoomed photo
-      // (§ 9.3); in the grid — nothing.
+      // (§ 4.14.1); in the grid — nothing.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.startsWith('Arrow')) {
         e.preventDefault()
         e.stopPropagation()
@@ -1248,7 +1248,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     // Nothing open: no grid either.
     if (!folder && grid) leaveGrid()
     // Refresh keeps the selection and the filter (tz.md, § 3.8); any other opening starts afresh,
-    // and so does the history of places (§ 9.3); added files keep it.
+    // and so does the history of places (§ 4.23); added files keep it.
     const keep = data.keep
     if (!keep && !data.show) visited.clear()
     expected = null
@@ -1339,7 +1339,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       return
     }
     saveWaiting = false
-    // Tools → Utilities (tz.md, § 9.3): the same overlay; edits wait until the files are written.
+    // Tools → Utilities (tz.md, § 6.10): the same overlay; edits wait until the files are written.
     if (s.phase === 'utility') {
       saving = true
       progressText.textContent = s.text

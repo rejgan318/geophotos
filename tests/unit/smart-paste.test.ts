@@ -8,7 +8,7 @@ const near = (text: string, lat: number, lon: number, lang = 'en', digits = 4): 
   expect(c!.lon, text).toBeCloseTo(lon, digits)
 }
 
-describe('smart paste: map links (tz.md, § 9.3)', () => {
+describe('smart paste: map links (tz.md, § 4.12.1)', () => {
   it('Google: the place pin before the view, the view alone, a query', () => {
     near(
       'https://www.google.com/maps/place/Some+Place/@12.3456789,65.4300000,17z/data=!3m1!4b1!4m6!3m5!1s0x1234567890abcdef:0xfedcba0987654321!8m2!3d12.3456789!4d65.4321098',

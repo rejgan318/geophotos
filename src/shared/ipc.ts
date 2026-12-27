@@ -69,7 +69,7 @@ export const IPC = {
   /** send, batch window → main: the height its content needs — the window fits it (no empty space). */
   batchFit: 'batch:fit',
   /**
-   * invoke, window → main: what Ctrl+V pastes (tz.md, § 9.3, 0.48.0) — files copied in Explorer
+   * invoke, window → main: what Ctrl+V pastes (tz.md, § 4.12.1, 0.48.0) — files copied in Explorer
    * (main adds them to the project), or the text and the coordinates read from it.
    */
   clipboardRead: 'clipboard:read',
@@ -115,7 +115,7 @@ export interface InitData {
   places: Place[]
   /** Favourite places, in the order they were added (§ 5.3). */
   favorites: Place[]
-  /** The easter eggs (tz.md, § 9.3) and those already found, in the order found. */
+  /** The easter eggs (tz.md, § 4.24) and those already found, in the order found. */
   eggs: { list: EggForMap[]; found: FoundEgg[] }
   /**
    * Something opens right after the start (launch parameters or the last session, § 7.1): the
@@ -220,7 +220,7 @@ export function validSetDirection(v: unknown): v is SetDirectionRequest {
 /**
  * A correction of a camera's clock, set by a drop with Shift (tz.md, § 3.9.8): the photo `id`
  * belongs where it was dropped — onto a track line (`coords`, where it goes on the line), or onto
- * the photo `target` of another camera (§ 9.3: taken at its time; `drop` — the coordinates the drop
+ * the photo `target` of another camera (§ 3.9.9: taken at its time; `drop` — the coordinates the drop
  * gives by § 4.5, if any). `seconds` — the correction that puts it there.
  */
 export interface SetClockRequest {
@@ -337,7 +337,7 @@ export type WindowAction =
   | { type: 'redo' }
   /** Esc while saving waits for addresses and altitudes (tz.md, § 5.5, 0.49.0): saving is cancelled. */
   | { type: 'cancelSaveWait' }
-  /** An easter egg was found (tz.md, § 9.3): kept with the date. */
+  /** An easter egg was found (tz.md, § 4.24): kept with the date. */
   | { type: 'eggFound'; id: number }
 
 /** Checks an action coming from the window; null if it is not one. */
@@ -438,7 +438,7 @@ export type SaveState =
   /** The wait was cancelled by Esc (§ 5.5, 0.49.0): nothing was saved. */
   | { phase: 'cancelled' }
   | { phase: 'done'; saved: number; failed: number }
-  /** A utility of Tools → Utilities runs (tz.md, § 9.3): the overlay says what; the window waits. */
+  /** A utility of Tools → Utilities runs (tz.md, § 6.10): the overlay says what; the window waits. */
   | { phase: 'utility'; text: string }
   /** The utility ended: the result in the status bar. */
   | { phase: 'utilityDone'; text: string }
@@ -484,7 +484,7 @@ export function liveUrl(generation: number, id: number): string {
 }
 
 /**
- * The photo at its full size, for zooming in the photo view (tz.md, § 9.3 «Увеличение в просмотре
+ * The photo at its full size, for zooming in the photo view (tz.md, § 4.14.1 «Увеличение в просмотре
  * фото»); the answer is empty (204) when the image of the photo view already is the best there is.
  */
 export function fullUrl(generation: number, id: number): string {
