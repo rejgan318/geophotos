@@ -6,6 +6,9 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Added**
+- A plug-in for Lightroom Classic (author's decision 2026-12-27): *File → Plug-in Extras → Open in GeoPhotos* opens the photos you see in the filmstrip, or the selected ones, without File Explorer. It comes with the program, in `resources\lightroom`; how to add it — in the FAQ.
+
 ## 0.58.0 — photos rejected in Lightroom are not loaded — 2026-12-27
 
 **Added**

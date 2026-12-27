@@ -26,6 +26,10 @@ extraResources:
   - from: eggs
     to: eggs
     filter: ['**/*.bin']
+  # The plug-in for Lightroom Classic (tz.md, § 9.3): it finds GeoPhotos.exe by its own place.
+  - from: lightroom
+    to: lightroom
+    filter: ['**/*.lua']
 # Next to GeoPhotos.exe: the program's license and the licenses of the components it includes
 # (THIRD-PARTY-NOTICES.txt is made by scripts/third-party-notices.mjs during the build).
 extraFiles:
