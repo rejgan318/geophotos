@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, destination, roundDirection } from '@shared/aim'
-import { assignAddress, assignAltitude, assignCoords, assignTarget, dropOnPhoto, isModified, normalizeCoords, pastePhotoData, photoCounts, photosAt, photosToSave, refetchAfterMove } from '@shared/edits'
+import { assignAddress, assignAltitude, assignCoords, assignTarget, dropOnPhoto, isModified, normalizeCoords, pastePhotoData, photoCounts, photosAt, photosToSave, refetchAfterMove, shiftCoords } from '@shared/edits'
 import { validSetCoords, validSetDirection } from '@shared/ipc'
 import type { Address, FileMeta, LatLon, Photo } from '@shared/photo'
+import { distance } from '@shared/track'
 
 function photo(id: number, coords: LatLon | null, modified = false): Photo {
   return {
@@ -13,6 +14,47 @@ function photo(id: number, coords: LatLon | null, modified = false): Photo {
 
 const A = { lat: 49.84, lon: 24.03 }
 const B = { lat: -33.8568, lon: 151.2153 }
+
+describe('a group dragged on the map (tz.md, § 4.7)', () => {
+  const near = { lat: 49.84002, lon: 24.03004 }
+  const photos = [photo(0, A), photo(1, null), photo(2, A), photo(3, near), photo(4, B)]
+  const file = photos.map((p) => ({ coords: p.coords, address: p.address, altitude: p.altitude }))
+
+  it('photos at one point go exactly to the point of the drop; others are not touched', () => {
+    // The point of the group is an average: with the noise of floating point.
+    const changed = shiftCoords(photos, file, [0, 1, 2], { lat: A.lat + 1e-14, lon: A.lon - 1e-14 }, B)
+    expect(changed.map((p) => p.id)).toEqual([0, 2])
+    for (const p of changed) {
+      expect(p.coords).toEqual(B)
+      expect(p.modified).toBe(true)
+    }
+  })
+
+  it('photos a few metres apart stay as far apart, also at another latitude', () => {
+    const to = { lat: 10, lon: 20 }
+    const [a, b] = shiftCoords(photos, file, [0, 3], A, to)
+    expect(a!.coords).toEqual(to)
+    expect(distance(a!.coords!, b!.coords!)).toBeCloseTo(distance(A, near), 1)
+  })
+
+  it('a group on the 180th meridian does not fall apart', () => {
+    const pair = [photo(0, { lat: 0, lon: 179.99999 }), photo(1, { lat: 0, lon: -179.99999 })]
+    const [a, b] = shiftCoords(pair, pair.map((p) => ({ coords: p.coords, address: null, altitude: null })), [0, 1], { lat: 0, lon: 180 }, { lat: 0, lon: 10 })
+    expect(a!.coords).toEqual({ lat: 0, lon: 9.99999 })
+    expect(b!.coords).toEqual({ lat: 0, lon: 10.00001 })
+  })
+
+  it('dropped where it was: nothing changes', () => {
+    expect(shiftCoords(photos, file, [0, 2, 3], A, A)).toEqual([])
+  })
+
+  it('the request is checked', () => {
+    expect(validSetCoords({ ids: [0], coords: B, from: A })).toBe(true)
+    expect(validSetCoords({ ids: [0], coords: B, from: { lat: 95, lon: 0 } })).toBe(false)
+    expect(validSetCoords({ ids: [0], coords: B, from: null })).toBe(false)
+    expect(validSetCoords({ ids: [0], coords: null, from: A })).toBe(false)
+  })
+})
 
 describe('assigning coordinates (tz.md, §§ 4.5, 4.7)', () => {
   const photos = [photo(0, A), photo(1, null), photo(2, A), photo(3, B)]

@@ -1,5 +1,6 @@
 import { constants, existsSync, rmSync } from 'node:fs'
-import { access } from 'node:fs/promises'
+import { access, readFile, rename, writeFile } from 'node:fs/promises'
+import { missingEoiAt, NO_EOI } from '@shared/jpeg-eoi'
 import { addressText, formatCoords, type LatLon, type Photo } from '@shared/photo'
 import { writePlan, writeResult, type WriteStep } from '@shared/write-plan'
 import { historyArgs, historyOf, historyWhen } from '@shared/xmp-history'
@@ -51,9 +52,10 @@ async function checkWritable(step: WriteStep): Promise<string | null> {
 
 /**
  * Runs one write; throws with the reason. A temp file left by exiftool is removed. With `agent`,
- * the XMP of the step gets the mark of the program in its edit history (tz.md, § 9.3).
+ * the XMP of the step gets the mark of the program in its edit history (tz.md, § 9.3). `log` hears of
+ * a repaired file (§ 6.3).
  */
-export async function runStep(exiftool: ExifTool, step: WriteStep, agent?: string): Promise<void> {
+export async function runStep(exiftool: ExifTool, step: WriteStep, agent?: string, log?: Pick<SaveLog, 'info'>): Promise<void> {
   const reason = await checkWritable(step)
   if (reason) throw new Error(reason)
   let args = step.args
@@ -61,15 +63,45 @@ export async function runStep(exiftool: ExifTool, step: WriteStep, agent?: strin
     const existing = step.create ? [] : historyOf((await exiftool.json(['-n', '-struct', '-XMP-xmpMM:History', step.path]))[0])
     args = [...args, ...historyArgs(existing, agent, historyWhen(new Date()), step.create)]
   }
-  const tmp = `${step.path}_exiftool_tmp`
+  const res = await writeFileTags(exiftool, args, step.path)
+  if (res.ok) return
+  if (!step.create && res.error.includes(NO_EOI) && (await writeRepaired(exiftool, args, step.path))) {
+    log?.info(`Repaired: ${step.path}: the missing end-of-image marker (FF D9) was added before the Samsung block; the picture is the same`)
+    return
+  }
+  throw new Error(res.error)
+}
+
+/** Writes by exiftool; a temp file left by it is removed. */
+async function writeFileTags(exiftool: ExifTool, args: readonly string[], path: string): Promise<ReturnType<typeof writeResult>> {
+  const tmp = `${path}_exiftool_tmp`
   // Left by an earlier failure: exiftool refuses to write while it exists.
   if (existsSync(tmp)) rmSync(tmp, { force: true })
   try {
-    const { stdout, stderr } = await exiftool.run([...args, step.path])
-    const res = writeResult(stdout.toString('utf8'), stderr)
-    if (!res.ok) throw new Error(res.error)
+    const { stdout, stderr } = await exiftool.run([...args, path])
+    return writeResult(stdout.toString('utf8'), stderr)
   } finally {
     if (existsSync(tmp)) rmSync(tmp, { force: true })
+  }
+}
+
+/**
+ * A Samsung JPEG without the end-of-image marker (tz.md, § 6.3): the marker is added in a copy, the
+ * copy is written, and only then takes the place of the file. False — not such a file; it stays.
+ */
+async function writeRepaired(exiftool: ExifTool, args: readonly string[], path: string): Promise<boolean> {
+  const data = await readFile(path)
+  const at = missingEoiAt(data)
+  if (at === null) return false
+  const copy = `${path}_geophotos_tmp`
+  try {
+    await writeFile(copy, Buffer.concat([data.subarray(0, at), Buffer.from([0xff, 0xd9]), data.subarray(at)]))
+    const res = await writeFileTags(exiftool, args, copy)
+    if (!res.ok) throw new Error(res.error)
+    await rename(copy, path)
+    return true
+  } finally {
+    if (existsSync(copy)) rmSync(copy, { force: true })
   }
 }
 
@@ -115,7 +147,7 @@ export async function savePhotos(
         ...writePlan(source, photo.coords, photo.address, photo.altitude, write),
         ...(source.live?.kind === 'pair' ? writePlan(source.live.video, photo.coords, photo.address, photo.altitude, write) : [])
       ]
-      for (const step of steps) await runStep(exiftool, step, opts.agent)
+      for (const step of steps) await runStep(exiftool, step, opts.agent, log)
       written.push(item)
       log.info(
         `${photo.coords ? 'Coordinates written' : 'Coordinates removed'}: ${photo.path}; old: ${coordsText(item.old)}; new: ${coordsText(photo.coords)}; ` +

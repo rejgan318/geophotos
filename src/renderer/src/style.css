@@ -921,6 +921,12 @@ body.grid.grid-photo #strip {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
+/* A group that can be dragged as a marker (tz.md, § 4.7): the only sign that tells it from others. */
+.photo-cluster.leaflet-marker-draggable,
+.photo-group.leaflet-marker-draggable {
+  cursor: move;
+}
+
 .photo-cluster.selected div {
   background: var(--marker-selected);
 }

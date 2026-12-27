@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { assignAddress, assignAltitude, assignCoords } from '@shared/edits'
 import type { LatLon, Photo } from '@shared/photo'
 import { scanFolder, type ScannedFolder } from '../../src/main/folder'
 import { savePhotos, type SaveLog, type SaveOutcome } from '../../src/main/save'
+import { samsungTrailer } from '../unit/samsung-trailer'
 import { copyMaster, hasMaster, makeJpeg, newExifTool, tempDir, writeTags } from './helpers'
 
 const et = newExifTool()
@@ -282,6 +283,39 @@ describe('saving generated cases', () => {
     expect(outcome.saved.map((s) => s.photo.altitude).sort()).toEqual([-430.5, 1801].sort())
     const again = await scanFolder(dir, et)
     expect(again.photos.map((p) => p.altitude).sort()).toEqual([-430.5, 1801].sort())
+  })
+
+  it('a Samsung JPEG without the end-of-image marker is repaired and written; with a damaged Samsung block it is not (§ 6.3)', async () => {
+    const t = tempDir()
+    try {
+      const good = join(t.dir, 'pano.jpg')
+      const bad = join(t.dir, 'bad.jpg')
+      await makeJpeg(good)
+      const jpeg = readFileSync(good)
+      const open = jpeg.subarray(0, jpeg.length - 2)
+      writeFileSync(good, Buffer.concat([open, samsungTrailer()]))
+      const block = samsungTrailer()
+      block[block.indexOf('SEFH') + 16]! ^= 1
+      const broken = Buffer.concat([open, block])
+      writeFileSync(bad, broken)
+      const folder = await scanFolder(t.dir, et)
+      const at = { lat: 49.5, lon: 36.25 }
+      const lines: string[] = []
+      const items = folder.photos.map((p, i) => ({ photo: { ...p, coords: at, modified: true }, source: folder.sources[i]!, old: null }))
+      const out = await savePhotos(et, items, { info: (m) => lines.push(m), error: () => {} })
+      expect(out.saved.map((s) => s.photo.name)).toEqual(['pano.jpg'])
+      expect(out.saved[0]!.photo.coords).toEqual(at)
+      expect(out.failed.map((f) => f.name)).toEqual(['bad.jpg'])
+      expect(lines.some((l) => l.startsWith('Repaired: ') && l.includes('pano.jpg'))).toBe(true)
+      expect(readFileSync(bad).equals(broken)).toBe(true)
+      // The picture data is byte for byte the same, now with its end marker; the block is kept.
+      const after = readFileSync(good)
+      const sos = jpeg.indexOf(Buffer.from([0xff, 0xda]))
+      expect(after.includes(Buffer.concat([jpeg.subarray(sos), samsungTrailer()]))).toBe(true)
+      expect(readdirSync(t.dir).sort()).toEqual(['bad.jpg', 'pano.jpg'])
+    } finally {
+      t.remove()
+    }
   })
 
   it('a leftover exiftool temp file does not block writing and is removed', async () => {
