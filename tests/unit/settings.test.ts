@@ -5,7 +5,7 @@ import { parse, type ParseError } from 'jsonc-parser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { makeTranslate } from '@shared/i18n'
 import { mapSources, mergeSettings, type Settings } from '@shared/settings'
-import { addUserSetting, removeUserSetting, ensureUserSettingsFile, loadSettings, setUserSetting } from '../../src/main/settings'
+import { addUserSetting, defaultSettings, refreshDefaults, removeUserSetting, ensureUserSettingsFile, loadSettings, setUserSetting } from '../../src/main/settings'
 import { helpTextKeys } from '../../src/renderer/src/help-content'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -221,5 +221,41 @@ describe('localization (tz.md, § 2.3)', () => {
     const t = makeTranslate({ a: 'Total: {n} of {m}' })
     expect(t('a', { n: 1, m: 2 })).toBe('Total: 1 of 2')
     expect(t('missing')).toBe('missing')
+  })
+})
+
+describe('defaults changed by a new version (tz.md, § 8.3)', () => {
+  type Tree = Record<string, any>
+  const setUp = (): { paths: { defaults: string; schema: string; user: string }; before: Tree } => {
+    const user = userFile(null)
+    ensureUserSettingsFile(user, schemaPath, defaultsPath)
+    return { paths: { defaults: defaultsPath, schema: schemaPath, user }, before: structuredClone(defaultSettings(defaultsPath)) as Tree }
+  }
+  const read = (file: string): Tree => parse(readFileSync(file, 'utf8')) as Tree
+
+  it('an untouched old default gives way to the new one, comments stay', () => {
+    const { paths, before } = setUp()
+    const [source] = Object.keys(before['map'].tileSources)
+    before['map'].tileSources[source!].url = 'https://old.example/{z}/{x}/{y}.png'
+    before['map'].markers.size = 40
+    setUserSetting(paths.user, schemaPath, defaultsPath, ['map', 'tileSources', source!, 'url'], 'https://old.example/{z}/{x}/{y}.png')
+    setUserSetting(paths.user, schemaPath, defaultsPath, ['map', 'markers', 'size'], 55)
+    const comments = (t: string): number => t.split('\n').filter((l) => l.trim().startsWith('//')).length
+    const had = comments(readFileSync(paths.user, 'utf8'))
+    expect(refreshDefaults(paths, before)).toEqual([`map.tileSources.${source}.url`])
+    const after = read(paths.user)
+    expect(after['map'].tileSources[source!].url).toBe((defaultSettings(defaultsPath) as Tree)['map'].tileSources[source!].url)
+    // The user's own value stays.
+    expect(after['map'].markers.size).toBe(55)
+    expect(comments(readFileSync(paths.user, 'utf8'))).toBe(had)
+  })
+
+  it('nothing to compare with, nothing changed, or no file: nothing is written', () => {
+    const { paths, before } = setUp()
+    const text = readFileSync(paths.user, 'utf8')
+    expect(refreshDefaults(paths, null)).toEqual([])
+    expect(refreshDefaults(paths, before)).toEqual([])
+    expect(readFileSync(paths.user, 'utf8')).toBe(text)
+    expect(refreshDefaults({ ...paths, user: `${paths.user}.none` }, before)).toEqual([])
   })
 })

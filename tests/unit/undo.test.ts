@@ -103,11 +103,35 @@ describe('Undo of a correction of a camera clock (tz.md, § 3.9.8)', () => {
     expect(redo.states[0]!.coords).toEqual({ lat: 5, lon: 10 })
   })
 
-  it('the steps follow their photos when the strip takes a new order', () => {
+  it('the steps know their photos by path: the strip may take a new order', () => {
     const h = new UndoHistory()
-    h.record('place', [photo(0, null), photo(3, null)])
-    h.remap(new Map([[0, 2], [3, 0]]))
-    const step = h.undo([photo(0, 7), photo(1, 7), photo(2, 7)])!
-    expect(step.states.map((s) => s.id)).toEqual([2, 0])
+    h.record('place', [photo(0, null), photo(3, 1)])
+    const moved = [{ ...photo(3, 7), id: 0 }, { ...photo(0, 7), id: 1 }]
+    expect(h.undo(moved)!.states.map((s) => s.path)).toEqual(['D:\\p0.jpg', 'D:\\p3.jpg'])
+    expect(h.redo(moved)!.states.map((s) => s.coords?.lat)).toEqual([7, 7])
+  })
+})
+
+describe('Undo of taking off the strip (Del, tz.md, § 6.6)', () => {
+  it('a step among the others; Redo takes off again and records it anew', () => {
+    const h = new UndoHistory<string>()
+    h.record('place', [photo(0, 1)])
+    h.recordRemoval(2, 'first')
+    expect(h.next().undo).toEqual({ kind: 'removal', count: 2 })
+    expect(h.undo([photo(0, 5)])!.removal!.data).toBe('first')
+    expect(h.undo([photo(0, 5)])!.kind).toBe('place')
+    expect(h.redo([photo(0, 1)])!.kind).toBe('place')
+    expect(h.redo([photo(0, 5)])!.removal!.data).toBe('first')
+    h.recordRemoval(2, 'again', true)
+    expect(h.next()).toEqual({ undo: { kind: 'removal', count: 2 }, redo: null })
+    expect(h.undo([photo(0, 5)])!.removal!.data).toBe('again')
+  })
+
+  it('a MOV that joined its photo leaves its steps; an empty step goes', () => {
+    const h = new UndoHistory()
+    h.record('place', [photo(0, 1), photo(1, 1)])
+    h.record('place', [photo(1, 2)])
+    h.forget(['d:\\P1.jpg'])
+    expect(h.next().undo).toEqual({ kind: 'place', count: 1 })
   })
 })

@@ -136,14 +136,13 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
     return recent.filter((p) => !now || !samePlace(p, now)).slice(0, RECENT_SHOWN)
   }
 
-  /** An empty field: the places gone to lately, then under a line the favourite ones. */
   /**
-   * `digit` — the field holds just this digit (§ 5.3): the list stays with that place of the
-   * history lit; otherwise the field must be empty, and the first row is lit (Enter goes there).
+   * An empty field: the places gone to lately, then under a line the favourite ones; the first row
+   * is lit (Enter goes there).
    */
-  const showList = (digit?: number): void => {
-    if ((digit === undefined && input.value.trim()) || busy || (!recent.length && !favorites.length)) return
-    const keep = digit !== undefined ? digit - 1 : active >= 0 ? active : 0
+  const showList = (): void => {
+    if (input.value.trim() || busy || (!recent.length && !favorites.length)) return
+    const keep = Math.max(active, 0)
     hideResults()
     history = true
     const past = shownRecent()
@@ -153,17 +152,12 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
     rows.forEach((r, i) => {
       const li = L.DomUtil.create('li', '', list)
       if (r.kind === 'favorite' && i === past.length && past.length) li.classList.add('search-first-favorite')
-      // Numbers: the history — underlined, Alt + digit while the list is open; the first nine
-      // favourites — plain, Ctrl + digit anywhere (§ 5.3).
-      const n = r.kind === 'recent' ? i + 1 : i - past.length + 1
-      const num = L.DomUtil.create('span', 'search-num', li)
-      if (r.kind === 'recent' || n <= FAVORITE_KEYS) num.textContent = String(n)
       const name = L.DomUtil.create('span', 'search-name', li)
       name.textContent = r.place.name
-      li.title =
-        r.kind === 'favorite'
-          ? [r.place.name, ...(n <= FAVORITE_KEYS ? [`Ctrl+${n}`] : []), t('search.renameHint')].join('\n')
-          : `${r.place.name}\nAlt+${n}`
+      li.title = r.kind === 'favorite' ? `${r.place.name}\n${t('search.renameHint')}` : r.place.name
+      // The key of the first nine favourites, as in a menu (§ 5.3): it works anywhere.
+      const n = i - past.length + 1
+      if (r.kind === 'favorite' && n <= FAVORITE_KEYS) L.DomUtil.create('span', 'search-key', li).textContent = `Ctrl+${n}`
       if (r.kind === 'recent') {
         button(li, 'search-star', '☆', t('search.star'), () => {
           recent = removeRecentPlace(recent, r.place)
@@ -255,11 +249,6 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
     } else if (e.key === 'ArrowUp' && rows.length) {
       e.preventDefault()
       setActive(Math.max(active - 1, 0))
-    } else if (e.altKey && !e.ctrlKey && history && /^Digit[1-9]$/.test(e.code)) {
-      // Alt + digit: the place of the history with this number (§ 5.3); none — nothing.
-      e.preventDefault()
-      const i = Number(e.code.slice(5)) - 1
-      if (rows[i]?.kind === 'recent') choose(i)
     } else if (e.key === 'F2' && history && active >= 0) {
       e.preventDefault()
       renameInList(active)
@@ -284,11 +273,6 @@ export function addSearchBox(map: MapView, t: Translate, recentInit: Place[], fa
   input.addEventListener('input', () => {
     hideResults()
     show('')
-    // Just a digit of a place of the history: the list stays with it lit — Enter goes there; more
-    // typing is a query as usual (§ 5.3).
-    const m = /^\s*([1-9])\s*$/.exec(input.value)
-    const n = m ? Number(m[1]) : 0
-    if (n && n <= shownRecent().length) showList(n)
   })
   // Only the typed text: the mark stays (§ 5.3).
   clear.addEventListener('click', () => {

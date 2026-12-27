@@ -124,6 +124,25 @@ export function withRemoved(project: Project, paths: readonly string[]): Project
 }
 
 /**
+ * The project after files taken off the strip came back (Ctrl+Z after Del, § 6.6): each to where it
+ * was in the project before (`before`); what has changed since — added files, clocks — stays.
+ * `now` null — nothing was left on the strip.
+ */
+export function withReturned(now: Project | null, before: Project, paths: readonly string[]): Project {
+  if (!now) return before
+  // The strip had been emptied and begun again with added files: it is the project of the folder again.
+  const base = now.folder || !before.folder ? now : { ...now, folder: before.folder, subfolders: before.subfolders, picked: before.picked ? [] : null }
+  const ofFolder = paths.filter((p) => !!before.picked && has(before.picked, p))
+  const rest = paths.filter((p) => !ofFolder.includes(p))
+  if (!base.picked) return withAdded(base, paths)
+  return {
+    ...base,
+    picked: [...base.picked, ...without(ofFolder, base.picked)],
+    added: [...without(base.added, ofFolder), ...without(rest, base.added)]
+  }
+}
+
+/**
  * Photos of the strip in time order (tz.md, § 4.2) with their ids renumbered from 0: after
  * files were added or taken off. What goes with each photo (`T`) keeps its place by it.
  */

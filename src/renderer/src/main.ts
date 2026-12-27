@@ -385,14 +385,20 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   }
   /**
    * Photos onto a track (its thumbnail in the strip, or the map in the track view): each to its place
-   * by its time (tz.md, § 3.9.7); photos with no place there do not change. One Undo step (§ 6.6).
+   * by its time (tz.md, § 3.9.7); photos with no place there do not change — the status bar says how
+   * many were placed. One Undo step (§ 6.6).
    */
   const dropOnTrack = async (ids: readonly number[], track: number): Promise<void> => {
     const group = Date.now()
-    for (const id of ids) {
+    const photos = ids.filter((id) => !isTrackId(id))
+    let placed = 0
+    for (const id of photos) {
       const at = placeOn(id, track)
-      if (at) await setCoords([id], at, undefined, group)
+      if (!at) continue
+      await setCoords([id], at, undefined, group)
+      placed++
     }
+    if (placed < photos.length) shortNote(t('track.placed', { placed, count: photos.length }))
     // The track view shows the photos at their new places.
     const data = tracks.onlyId === track ? tracks.data(track) : null
     if (data) showTrackPhotos(data)
@@ -706,6 +712,18 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     window.geophotos.action({ type: 'contextMenu', x, y })
   }
 
+  /**
+   * A right click on a group (tz.md, § 4.19): its photos become selected — unless they all are, then
+   * the selection stays — and the usual menu opens. Neither the map nor the fan moves.
+   */
+  const openGroupMenu = (ids: number[], x: number, y: number): void => {
+    if (!folder) return
+    const first = ids[0]!
+    const all = ids.every((id) => sel.ids.has(id))
+    select({ ids: all ? sel.ids : new Set(ids), current: first, anchor: all ? sel.anchor : first }, false)
+    window.geophotos.action({ type: 'contextMenu', x, y })
+  }
+
   /** The Menu key or Shift+F10: the context menu of the current photo, at its thumbnail or mid-window. */
   const contextMenuFromKeyboard = (): void => {
     if (sel.current === null) return
@@ -741,6 +759,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   // Photo ids are their positions in the strip, so they double as indexes.
   const map = new MapView(byId('map'), init.map, {
     onMarkerContextMenu: (id, x, y) => openContextMenu(id, x, y),
+    onGroupContextMenu: (ids, x, y) => openGroupMenu(ids, x, y),
     onMarkerClick: (id, mods) =>
       // Shift adds or takes away like Ctrl: no range on the map (tz.md, § 4.5).
       select(mods.ctrl || mods.shift ? clickSelect(sel, id, { ctrl: true, shift: false }, order) : single(id)),

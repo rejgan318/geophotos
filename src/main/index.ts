@@ -51,18 +51,7 @@ import { canShowOnMap, contextItems, dataItem, hasData, GRID_THUMB, validGridThu
 import { UndoHistory, type UndoKind } from '@shared/undo'
 import { addRecentPlace, addressName, removeRecentPlace, type Place } from '@shared/search'
 import { addRecent, idsByPath, removeRecent, samePath } from '@shared/recent'
-import {
-  afterRemoval,
-  displayName,
-  EMPTY_PROJECT,
-  isEmptyProject,
-  parentOf,
-  renumber,
-  titleFolder,
-  withAdded,
-  withRemoved,
-  type Project
-} from '@shared/project'
+import { afterRemoval, displayName, EMPTY_PROJECT, isEmptyProject, parentOf, renumber, titleFolder, type Project, withAdded, withRemoved, withReturned } from '@shared/project'
 import { mapSources, type Settings } from '@shared/settings'
 import { windowOnScreen } from '@shared/window-place'
 import { ExifTool, exiftoolVersion, workersFor } from './exiftool'
@@ -74,7 +63,7 @@ import { buildContextMenu, buildMenu, buildPlaceMenu, MENU_ID, utilityItemId, ty
 import { clearOutput, removeMotionVideo, runOnFile, writeOutput, type FileResult } from './utilities'
 import { runStep, savePhotos, type SaveFailure } from './save'
 import { PlaceSearch } from './search'
-import { addUserSetting, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, removeUserSetting, setUserSetting } from './settings'
+import { addUserSetting, defaultSettings, DefaultSettingsError, ensureUserSettingsFile, formatProblem, loadSettings, refreshDefaults, removeUserSetting, setUserSetting } from './settings'
 import { readState, writeState, type AppState, type Session } from './state'
 import { runBatch, type BatchOptions } from './batch'
 import { ElevationService } from './elevation'
@@ -242,8 +231,16 @@ let ui: UiState = { ids: [], current: null, filter: 'all', view: 'map', mapMode:
 let places: Place[] = []
 /** Favourite places (tz.md, § 5.3), in the order they were added; kept in the state file. */
 let favorites: Place[] = []
-/** Undo and Redo of coordinate changes until Save (tz.md, § 6.6). */
-const history = new UndoHistory()
+/** Photos taken off the strip (Del, tz.md, § 6.6), with their unsaved changes: Ctrl+Z gives them back. */
+interface Removal {
+  gone: Entry[]
+  /** The strip's order, the project and the current photo before it. */
+  order: string[]
+  project: Project
+  current: string | null
+}
+/** Undo and Redo of the open project (tz.md, § 6.6). */
+const history = new UndoHistory<Removal>()
 /** Where the strip is (tz.md, § 4.1); kept in the state file. */
 let stripPosition: StripPosition = 'bottom'
 /** Size of the thumbnails in the grid (tz.md, § 4.17); kept in the state file. */
@@ -255,6 +252,8 @@ let eggs: Eggs | null = null
 let foundEggs: FoundEgg[] = []
 /** Settings groups once added to the user settings file (AppState.settingsAdded). */
 let settingsAdded: string[] = []
+/** The default settings of the last run (AppState.settingsDefaults, tz.md, § 8.3). */
+let settingsDefaults: Record<string, unknown> | null = null
 /** Started with --batch (tz.md, § 10): no main window, the batch and the exit code. */
 const batchArgs = isBatch(process.argv.slice(1)) ? parseBatchArgs(process.argv.slice(1), app.getAppPath()) : null
 /** The batch window is running: the program state of the main window is not touched. */
@@ -343,6 +342,13 @@ async function startup(): Promise<boolean> {
     } catch (e) {
       removed.push(`Cannot remove setting ${name} from ${paths.user}: ${String(e)}`)
     }
+  }
+  // Defaults a newer version changed replace the old ones still standing in the user file (tz.md,
+  // § 8.3); values the user changed stay.
+  try {
+    for (const name of refreshDefaults(paths, readState(paths.state).settingsDefaults)) removed.push(`New default in ${paths.user}: ${name}`)
+  } catch (e) {
+    removed.push(`Cannot renew the defaults in ${paths.user}: ${String(e)}`)
   }
   try {
     ;({ settings, userProblems } = loadSettings(paths))
@@ -598,7 +604,7 @@ function setRecent(update: (list: string[]) => string[]): void {
 
 function saveAppState(): void {
   try {
-    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded })
+    writeState(paths.state, { recentFolders, lastSession, projects, window: windowState, map: mapState, addFolder, stripPosition, gridThumb, stripThumb, places, favorites, eggs: foundEggs, settingsAdded, settingsDefaults })
   } catch (e) {
     log.warn(`Cannot save state ${paths.state}: ${String(e)}`)
   }
@@ -707,15 +713,14 @@ async function restoreProject(s: Session, atStart: boolean): Promise<boolean> {
 }
 
 /**
- * Folders and files dropped from Explorer or given at start (tz.md, § 3.1): the first folder
- * opens (a new project; other folders are not taken), then the files are added to the strip.
+ * Folders and files dropped from Explorer or given at start (tz.md, § 3.1): the folders open as a
+ * new project named by the first one, then the files are added to the strip.
  * `select` — the photo to select, alone (`--current`).
  */
 async function openPaths(list: readonly string[], select: string | null = null): Promise<void> {
   const dirs = list.filter(isDirectory)
   const files = list.filter((p) => kindOf(p) === 'file')
-  if (dirs.length > 1) log.info(`Several folders given, only the first opens: ${dirs.join('; ')}`)
-  if (dirs[0] && !(await openFolder(dirs[0], select ?? undefined))) return
+  if (dirs[0] && !(await openFolder(dirs[0], select ?? undefined, dirs.slice(1)))) return
   if (files.length) await addFiles(files, select)
 }
 
@@ -727,10 +732,10 @@ async function articleCoords(text: string): Promise<LatLon | null> {
     const res = await net.fetch(url, { headers: { 'User-Agent': userAgent() }, signal: AbortSignal.timeout(10_000) })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const c = wikipediaCoords(await res.json())
-    log.info(`Ctrl+V: a Wikipedia article link → ${c ? formatCoords(c) : 'no coordinates'}`)
+    log.info(`A Wikipedia article link → ${c ? formatCoords(c) : 'no coordinates'}`)
     return c
   } catch (e) {
-    log.warn(`Ctrl+V: coordinates of a Wikipedia article: ${String(e)}`)
+    log.warn(`Coordinates of a Wikipedia article: ${String(e)}`)
     return null
   }
 }
@@ -790,17 +795,18 @@ async function folderMissing(folder: string): Promise<void> {
 
 /**
  * Whether to load photos from the subfolders too (tz.md, § 3.2): by the setting `folders.subfolders`
- * (yes / no in the settings file), or by asking when the folder has any.
+ * (yes / no in the settings file), or by asking when a folder has any — once for all given (§ 3.1).
  */
-async function askSubfolders(folder: string): Promise<boolean> {
+async function askSubfolders(folders: readonly string[]): Promise<boolean> {
   const mode = settings.folders.subfolders
   if (mode !== 'ask') return mode === 'yes'
-  if (!win || !(await hasSubfolders(folder).catch(() => false))) return false
+  const deep = await Promise.all(folders.map((f) => hasSubfolders(f).catch(() => false)))
+  if (!win || !deep.includes(true)) return false
   const res = await dialog.showMessageBox(win, {
     type: 'question',
     title: t('subfolders.title'),
-    message: t('subfolders.question'),
-    detail: folder,
+    message: t(folders.length > 1 ? 'subfolders.questionMany' : 'subfolders.question'),
+    detail: folders.join('\n'),
     buttons: [t('dialog.yes'), t('dialog.no')],
     defaultId: 0,
     cancelId: 1,
@@ -812,22 +818,29 @@ async function askSubfolders(folder: string): Promise<boolean> {
 /**
  * Opens a folder (tz.md, § 3.1): a new project — the strip is the whole folder; unsaved changes
  * and the subfolders are asked about first (§§ 6.5, 3.2). `selectPath`: the photo to select.
+ * `more` — other folders given with it: their files join the project as added ones (§ 3.1).
  * False if it did not open (cancelled, cannot be read).
  */
-async function openFolder(folder: string, selectPath?: string): Promise<boolean> {
+async function openFolder(folder: string, selectPath?: string, more: readonly string[] = []): Promise<boolean> {
   if (!win || saving) return false
   if (!(await confirmDiscard())) return false
-  const subfolders = await askSubfolders(folder)
-  return loadProject({ ...EMPTY_PROJECT, folder, subfolders }, { selectPath, skipRejected: true })
+  const subfolders = await askSubfolders([folder, ...more])
+  return loadProject({ ...EMPTY_PROJECT, folder, subfolders }, { selectPath, skipRejected: true, more })
 }
 
 /**
  * The photos of a project: the chosen files of its folder (or the whole folder without the files
  * taken off), and the added files. `skipRejected` — the whole folder is being opened: without the
- * photos rejected in Lightroom (tz.md, § 9.3); those chosen by themselves are always taken.
+ * photos rejected in Lightroom (tz.md, § 9.3); those chosen by themselves are always taken. `folders` —
+ * whole folders opened with it (§ 3.1): their files are given back in `more`, to join the added ones.
  */
-async function scanProject(project: Project, skipRejected = false): Promise<{ entries: Entry[]; unreadable: string[]; rejected: number }> {
+async function scanProject(
+  project: Project,
+  skipRejected = false,
+  folders: readonly string[] = []
+): Promise<{ entries: Entry[]; unreadable: string[]; rejected: number; more: string[] }> {
   const unreadable: string[] = []
+  const more: string[] = []
   let rejected = 0
   const entries: Entry[] = []
   if (project.folder && project.picked) {
@@ -846,8 +859,25 @@ async function scanProject(project: Project, skipRejected = false): Promise<{ en
     const have = filesOf(entries)
     entries.push(...entriesOfScan(scanned).filter((e) => !have.has(e.photo.path.toLowerCase())))
   }
+  for (const dir of folders) {
+    let scanned: ScannedFolder
+    try {
+      scanned = await scanFolder(dir, exiftool, { subfolders: project.subfolders, skipRejected })
+    } catch (e) {
+      // The others still open; this one is in the log.
+      unreadable.push(`${dir} (${String(e)})`)
+      continue
+    }
+    unreadable.push(...scanned.unreadable)
+    rejected += scanned.rejected ?? 0
+    // One of the folders may be inside another.
+    const have = filesOf(entries)
+    const fresh = entriesOfScan(scanned).filter((e) => !have.has(e.photo.path.toLowerCase()))
+    more.push(...fresh.map((e) => e.photo.path))
+    entries.push(...fresh.map((e) => ({ ...e, photo: { ...e.photo, name: displayName(project.folder, e.photo.path) } })))
+  }
   // The corrections of the cameras' clocks (tz.md, § 3.9.8): the times on the strip with them.
-  return { entries: renumber(withClocks(entries, project.clocks)), unreadable, rejected }
+  return { entries: renumber(withClocks(entries, project.clocks)), unreadable, rejected, more }
 }
 
 /**
@@ -856,7 +886,7 @@ async function scanProject(project: Project, skipRejected = false): Promise<{ en
  */
 async function loadProject(
   opened: Project,
-  opts: { selectPath?: string; skipRejected?: boolean; restored?: { scroll: number }; keep?: { paths: string[]; filter: StripFilter } } = {}
+  opts: { selectPath?: string; skipRejected?: boolean; more?: readonly string[]; restored?: { scroll: number }; keep?: { paths: string[]; filter: StripFilter } } = {}
 ): Promise<boolean> {
   const { selectPath, restored, keep } = opts
   if (!win) return false
@@ -868,7 +898,7 @@ async function loadProject(
   const started = Date.now()
   let scanned
   try {
-    scanned = await scanProject(project, opts.skipRejected)
+    scanned = await scanProject(project, opts.skipRejected, opts.more)
   } catch (e) {
     log.error(`Cannot open folder ${folder}: ${String(e)}`)
     await dialog.showMessageBox(win, {
@@ -884,6 +914,7 @@ async function loadProject(
     return false
   }
 
+  if (scanned.more.length) project = { ...project, added: [...project.added, ...scanned.more] }
   // A whole folder becomes the list of its files: files that appear in it later do not join (§ 3.1).
   if (project.folder && !project.picked) {
     const extra = new Set(project.added.map((p) => p.toLowerCase()))
@@ -892,7 +923,6 @@ async function loadProject(
   generation++
   thumbnails.clear()
   liveVideos.clear()
-  lastRemoval = null
   const photos = scanned.entries.map((e) => e.photo)
   const chosen = selectPath ? photos.find((p) => samePath(p.path, selectPath)) : undefined
   current = projectOf(scanned.entries, project, chosen?.id ?? null)
@@ -919,6 +949,7 @@ async function loadProject(
   const withCoords = photos.filter((p) => p.coords).length
   const parts = [
     name ? `folder ${name}${project.subfolders ? ' (with subfolders)' : ''}${opened.picked ? `, files chosen: ${opened.picked.length}` : ''}` : 'no folder',
+    ...(opts.more?.length ? [`with folders ${opts.more.join(', ')}`] : []),
     ...(project.added.length ? [`added files: ${project.added.length}`] : []),
     ...(project.removed.length ? [`taken off the strip: ${project.removed.length}`] : []),
     ...(scanned.rejected ? [`rejected in Lightroom, not loaded: ${scanned.rejected}`] : [])
@@ -1000,8 +1031,6 @@ async function addFilesNow(list: readonly string[], select: string | null): Prom
   // Saving changes the photos it writes: they are merged after it.
   while (saving) await sleep(200)
   if (!win) return
-  // The project changes: a Del before it is not given back any more (tz.md, § 6.6).
-  lastRemoval = null
 
   // The strip as it is now: it may have changed meanwhile.
   const kept = entriesOf(current)
@@ -1044,7 +1073,8 @@ async function addFilesNow(list: readonly string[], select: string | null): Prom
   const chosen = only !== undefined ? [only] : photoIds.length ? photoIds : ids.slice(0, 1)
   current = projectOf(entries, next, chosen[0] ?? null)
   selection = new Set(chosen)
-  clearHistory()
+  // What was changed before can still be undone (§ 6.6); a MOV that joined its photo is no photo now.
+  history.forget([...paired])
   win.webContents.send(IPC.folderLoaded, { ...current.data, keep: { ids: chosen, filter: ui.filter }, show: ids })
   refreshEditState()
   kickQueues()
@@ -1093,16 +1123,25 @@ async function removePhotos(req: unknown): Promise<void> {
     }
   }
   // The strip may have changed while the question was open.
+  if (current !== asked || saving) return
+  takeOff(askedIds, false)
+}
+
+/** Takes photos or tracks off the strip: Del, or Redo of it (`redone`). */
+function takeOff(ids: ReadonlySet<number>, redone: boolean): void {
   const folder = current
-  if (!win || !folder || folder !== asked || saving) return
-  const ids = askedIds
+  if (!win || !folder) return
   const gone = folder.data.photos.filter((p) => ids.has(p.id))
-  lastRemoval = {
-    gone: entriesOf(folder).filter((e) => ids.has(e.photo.id)),
-    order: folder.data.photos.map((p) => p.path),
-    project: folder.project,
-    current: ui.current === null ? null : (folder.data.photos[ui.current]?.path ?? null)
-  }
+  history.recordRemoval(
+    gone.length,
+    {
+      gone: entriesOf(folder).filter((e) => ids.has(e.photo.id)),
+      order: folder.data.photos.map((p) => p.path),
+      project: folder.project,
+      current: ui.current === null ? null : (folder.data.photos[ui.current]?.path ?? null)
+    },
+    redone
+  )
   const nextOld = afterRemoval(folder.data.photos.map((p) => p.id), ids)
   const nextPath = nextOld === null ? null : folder.data.photos[nextOld]!.path
   const entries = renumber(entriesOf(folder).filter((e) => !ids.has(e.photo.id)))
@@ -1118,7 +1157,6 @@ async function removePhotos(req: unknown): Promise<void> {
   const data: FolderData = current
     ? { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids: [...selection], filter: ui.filter } }
     : { folder: '', photos: [], generation, selected: null }
-  clearHistory()
   win.webContents.send(IPC.folderLoaded, data)
   refreshEditState()
   kickQueues()
@@ -1126,35 +1164,43 @@ async function removePhotos(req: unknown): Promise<void> {
 }
 
 /**
- * The last Del, for Ctrl+Z (tz.md, § 6.6): the items taken off with their unsaved changes, the
- * strip's order and the project before it. Null — nothing to give back (a folder was opened or
- * refreshed, files were added, or it was given back already).
+ * Ctrl+Z after Del (tz.md, § 6.6): the items come back to their places in the strip, selected.
+ * Those added again meanwhile are there already.
  */
-let lastRemoval: { gone: Entry[]; order: string[]; project: Project; current: string | null } | null = null
-
-/** Ctrl+Z after Del: the items come back to their places in the strip, selected. */
-function restoreRemoval(): void {
-  const r = lastRemoval
-  if (!r || !win || saving) return
-  lastRemoval = null
+function restoreRemoval(r: Removal): void {
+  if (!win) return
   const now = entriesOf(current)
+  const have = filesOf(now)
+  const gone = r.gone.filter((e) => !have.has(e.photo.path.toLowerCase()))
+  const project = withReturned(current?.project ?? null, r.project, gone.map((e) => e.photo.path))
   const rank = new Map(r.order.map((p, i) => [p.toLowerCase(), i]))
   const pos = (e: Entry, i: number): number => rank.get(e.photo.path.toLowerCase()) ?? r.order.length + i
-  const all = [...now, ...r.gone].map((e, i) => ({ e, at: pos(e, i) }))
+  const all = [...now, ...withClocks(gone, project.clocks)]
+    .map((e) => ({ ...e, photo: { ...e.photo, name: displayName(project.folder, e.photo.path) } }))
+    .map((e, i) => ({ e, at: pos(e, i) }))
   const entries = renumber(all.sort((a, b) => a.at - b.at).map((x) => x.e))
-  const back = new Set(r.gone.map((e) => e.photo.path))
-  const ids = entries.filter((e) => back.has(e.photo.path)).map((e) => e.photo.id)
-  const cur = entries.find((e) => e.photo.path === r.current && back.has(e.photo.path))?.photo.id ?? ids[0] ?? null
+  const back = new Set(r.gone.map((e) => e.photo.path.toLowerCase()))
+  const returned = entries.filter((e) => back.has(e.photo.path.toLowerCase()))
+  const ids = returned.map((e) => e.photo.id)
+  const cur = returned.find((e) => e.photo.path === r.current)?.photo.id ?? ids[0] ?? null
   generation++
-  current = projectOf(entries, r.project, cur)
+  current = projectOf(entries, project, cur)
   selection = new Set(ids)
-  clearHistory()
-  log.info(`Undo: back in the strip: ${r.gone.length}: ${r.gone.map((e) => e.photo.path).join(', ')}`)
+  log.info(`Undo: back in the strip: ${gone.length}: ${gone.map((e) => e.photo.path).join(', ')}`)
   win.webContents.send(IPC.folderLoaded, { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids, filter: ui.filter } })
   win.webContents.send(IPC.command, { type: 'showPhotos', ids, note: t('undo.done', { what: t('undo.removal', { count: ids.length }) }) })
   refreshEditState()
   kickQueues()
   fitWorkers()
+}
+
+/** Ctrl+Y after it: the same items leave the strip again. */
+function redoRemoval(r: Removal): void {
+  const back = new Set(r.gone.map((e) => e.photo.path.toLowerCase()))
+  const ids = new Set((current?.data.photos ?? []).filter((p) => back.has(p.path.toLowerCase())).map((p) => p.id))
+  if (!ids.size) return refreshEditState()
+  takeOff(ids, true)
+  win?.webContents.send(IPC.command, { type: 'showPhotos', ids: [...selection], note: t('undo.redone', { what: t('undo.removal', { count: ids.size }) }) })
 }
 
 /** The file dialog of Open Folder… and Add Files… (§ 3.1): filtered to photos and videos. */
@@ -1534,7 +1580,6 @@ async function rereadFiles(paths: readonly string[]): Promise<void> {
     liveVideos.delete(p)
   }
   generation++
-  lastRemoval = null
   const cur = curPath ? (entries.find((e) => samePath(e.photo.path, curPath))?.photo.id ?? null) : null
   current = projectOf(entries, project, cur)
   selection = new Set(entries.filter((e) => pickedPaths.has(e.photo.path.toLowerCase())).map((e) => e.photo.id))
@@ -1598,7 +1643,7 @@ function undoWhat(kind: UndoKind, count: number): string {
   return t(`undo.${kind}`, { count })
 }
 
-/** The history starts again (Save, Refresh, the strip read anew): ids may change, the files did. */
+/** The history starts again: another project, or a utility has rewritten files (tz.md, § 6.6). */
 function clearHistory(): void {
   history.clear()
   refreshEditState()
@@ -1612,11 +1657,8 @@ function undoRedo(dir: 'undo' | 'redo'): void {
   if (saving) return
   const photos = current?.data.photos ?? []
   const step = dir === 'undo' ? history.undo(photos, favorites, current?.project.clocks) : history.redo(photos, favorites, current?.project.clocks)
-  // Nothing left to undo since the last Del: it is undone itself (tz.md, § 6.6).
-  if (!step) {
-    if (dir === 'undo') restoreRemoval()
-    return
-  }
+  if (!step) return
+  if (step.removal) return dir === 'undo' ? restoreRemoval(step.removal.data) : redoRemoval(step.removal.data)
   // The favourite places (§ 5.3): the list as it was; the window shows it.
   if (step.favorites) {
     favorites = step.favorites
@@ -1628,12 +1670,15 @@ function undoRedo(dir: 'undo' | 'redo'): void {
     return
   }
   if (!current) return
+  const byPath = new Map(photos.map((p) => [p.path.toLowerCase(), p]))
   const restored = step.states.flatMap((s) => {
-    const p = photos[s.id]
+    const p = byPath.get(s.path.toLowerCase())
     if (!p) return []
     // The direction comes back too, or goes if the photo had none then (§ 4.21).
     const { direction: _now, target: _at, ...base } = p
-    return [{ ...base, ...s, modified: isModified(s, current!.fileMeta[s.id]) }]
+    const { path: _path, ...state } = s
+    // Saved since: what the file holds now differs, so the photo is modified again (§ 6.6).
+    return [{ ...base, ...state, modified: isModified(state, current!.fileMeta[p.id]) }]
   })
   const what = undoWhat(step.kind, restored.length)
   log.verbose(`${dir === 'undo' ? 'Undo' : 'Redo'}: ${step.kind}, ${restored.length} photo(s): ${restored.map((p) => p.name).join(', ')}`)
@@ -1650,7 +1695,7 @@ function undoRedo(dir: 'undo' | 'redo'): void {
 
 /**
  * The corrections of the cameras' clocks change (tz.md, § 3.9.8): the times of their photos move,
- * the strip takes its new order (the selection, the Undo steps follow their photos), the window
+ * the strip takes its new order (the selection follows its photos), the window
  * shows it as it was otherwise. Returns old id → new id.
  */
 function retime(clocks: Clocks): Map<number, number> {
@@ -1664,8 +1709,6 @@ function retime(clocks: Clocks): Map<number, number> {
   generation++
   current = projectOf(entries, { ...folder.project, clocks }, cur)
   selection = new Set([...selection].flatMap((id) => moved.get(id) ?? []))
-  history.remap(moved)
-  lastRemoval = null
   log.info(`Clocks of the cameras: ${Object.entries(clocks).map(([k, s]) => `${k || '(no model)'} ${s} s`).join(', ') || 'none'}`)
   win?.webContents.send(IPC.folderLoaded, { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids: [...selection], filter: ui.filter } })
   refreshEditState()
@@ -1775,7 +1818,7 @@ function refreshEditState(): void {
   enable(MENU_ID.copyCoords, !!currentPhoto?.coords && !currentPhoto.track)
   // Undo / Redo wait while saving (§ 6.6).
   const next = history.next()
-  enable(MENU_ID.undo, !saving && (!!next.undo || !!lastRemoval))
+  enable(MENU_ID.undo, !saving && !!next.undo)
   enable(MENU_ID.redo, !saving && !!next.redo)
   enable(MENU_ID.pasteCoords, !saving && pickedPhotos.length > 0)
   enable(MENU_ID.clearCoords, !saving && pickedPhotos.some((p) => p.coords))
@@ -2229,8 +2272,6 @@ async function save(only?: ReadonlySet<number>, opts: { askPending?: boolean } =
     }
     saving = false
     if (current === folder) applyPhotos(outcome.saved.map((s) => s.photo))
-    // Saved: what is written is not undone (§ 6.6).
-    clearHistory()
     sendSaveState({ phase: 'done', saved: outcome.saved.length, failed: failed.length })
     log.info(`Saved: ${outcome.saved.length}, failed: ${failed.length}`)
   } catch (e) {
@@ -2895,6 +2936,12 @@ void app.whenReady().then(async () => {
   })
   ipcMain.handle(IPC.search, async (_e, query: unknown) => {
     if (typeof query !== 'string' || !query.trim()) return { ok: true, places: [] }
+    // Coordinates in any form Ctrl+V takes (tz.md, § 5.3): that point itself, without the service.
+    const at = parsePaste(query, settings.language) ?? (await articleCoords(query))
+    if (at) {
+      log.info(`Place search: coordinates ${formatCoords(at)}`)
+      return { ok: true, places: [{ name: formatCoords(at), lat: at.lat, lon: at.lon }] }
+    }
     const res = await placeSearch.search(query.trim())
     if (res.ok) log.info(`Place search "${query.trim()}": ${res.places.length} result(s)`)
     else log.warn(`Place search "${query.trim()}" failed: ${res.error}`)
@@ -2915,6 +2962,8 @@ void app.whenReady().then(async () => {
   favorites = saved.favorites
   foundEggs = saved.eggs
   settingsAdded = saved.settingsAdded
+  // What the next version compares the user file with (§ 8.3).
+  settingsDefaults = defaultSettings(paths.defaults)
   // Settings that came with a newer version go into an existing user file once, with their
   // comments, so they can be found there (tz.md, §§ 4.20, 6.4).
   for (const name of ['save']) {

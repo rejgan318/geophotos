@@ -12,6 +12,7 @@ import {
   titleFolder,
   withAdded,
   withRemoved,
+  withReturned,
   type Project
 } from '@shared/project'
 
@@ -138,5 +139,22 @@ describe('project: the strip after a change', () => {
     expect(afterRemoval(order, new Set([1, 4]))).toBe(3)
     expect(afterRemoval(order, new Set([0, 1, 2, 3, 4]))).toBeNull()
     expect(afterRemoval(order, new Set())).toBeNull()
+  })
+})
+
+describe('Ctrl+Z after Del (tz.md, § 6.6)', () => {
+  const before: Project = { ...EMPTY_PROJECT, folder: TRIP, picked: [`${TRIP}\\a.jpg`, `${TRIP}\\b.jpg`], added: ['E:\\c.jpg'] }
+  const gone = [`${TRIP}\\b.jpg`, 'E:\\c.jpg']
+
+  it('the files return to where they were; those added since stay', () => {
+    const now = withAdded(withRemoved(before, gone), ['E:\\new.jpg'])
+    expect(withReturned(now, before, gone)).toEqual({ ...before, added: ['E:\\new.jpg', 'E:\\c.jpg'] })
+  })
+
+  it('an emptied strip: the project as it was; begun again with added files, it is of the folder again', () => {
+    expect(withReturned(null, before, gone)).toBe(before)
+    const now = withAdded(EMPTY_PROJECT, ['E:\\new.jpg'])
+    const all = [...before.picked!, ...before.added]
+    expect(withReturned(now, before, all)).toEqual({ ...before, added: ['E:\\new.jpg', 'E:\\c.jpg'] })
   })
 })

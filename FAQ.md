@@ -10,7 +10,7 @@
 
 ![The demo: three photos onto the track with one drop; the last one found with Ctrl+F and dropped on the mark](docs/img/try-demo.webp)
 
-**How else can I add photos?** *File → Add Photos…* (Ctrl+Shift+O), drag files from Explorer into the window, or copy them in Explorer (Ctrl+C) and press Ctrl+V in GeoPhotos — they are added to the open ones. A folder dropped or pasted the same way opens whole, in place of the open photos.
+**How else can I add photos?** *File → Add Photos…* (Ctrl+Shift+O), drag files from Explorer into the window, or copy them in Explorer (Ctrl+C) and press Ctrl+V in GeoPhotos — they are added to the open ones. A folder dropped or pasted the same way (or several at once) opens whole, in place of the open photos.
 
 **Lightroom puts photos on a map too. Why GeoPhotos?** GeoPhotos takes photos, videos and GPS tracks together and puts a hundred photos on a track with a single drop — each by the time it was taken. No catalog: open the photos and get to work.
 
@@ -40,7 +40,7 @@
   ![Coordinates copied in Google Maps (right click, then the coordinates), Ctrl+V on the photo; then the address of the Google Maps page, Ctrl+C, Ctrl+V](docs/img/google-maps.webp)
 
 
-**I dragged it to the wrong place.** Drag the marker to the right spot. If the photo is in a group, click the group — it fans out or the map zooms in — and pull out the marker you need. A group of photos taken at one point can be dragged as a whole. Or press Ctrl+Z — as many steps back as you like, until you save. Not only placing is undone, but most other actions too. Changed your mind — Ctrl+Y brings back what was undone.
+**I dragged it to the wrong place.** Drag the marker to the right spot. If the photo is in a group, click the group — it fans out or the map zooms in — and pull out the marker you need. A group of photos taken at one point can be dragged as a whole. Or press Ctrl+Z — as many steps back as you like, even after saving: the photo returns to its old place, and you save once more. Not only placing is undone, but most other actions too. Changed your mind — Ctrl+Y brings back what was undone.
 
 ![The marker slips into a pond, Ctrl+Z brings it back, the thumbnail is dropped where the photo was taken](docs/img/marker-move.webp)
 
