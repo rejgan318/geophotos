@@ -53,6 +53,11 @@ export interface PhotoSource extends WriteInfo {
    * the tooltip and the summary). Null for a track file that could not be read; absent for photos.
    */
   track?: { data: TrackData; zone: string | null } | null
+  /**
+   * The RAW of a RAW+JPEG pair (tz.md, § 3.4, `raw-jpeg.ts`): both files as they were read, and the
+   * source of the JPEG (HEIC) — it is shown, and written together with the RAW. Absent for others.
+   */
+  pair?: { raw: Photo; jpeg: Photo; source: PhotoSource }
 }
 
 export interface ScannedFolder {

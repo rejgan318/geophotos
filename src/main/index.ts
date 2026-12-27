@@ -12,7 +12,7 @@ import { agentName } from '@shared/xmp-history'
 import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from '@shared/track'
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
 import { cameraKey, clockText, takesClock, withClock, type Clocks } from '@shared/clock'
-import { clockWritePlan } from '@shared/clock-write'
+import { clockWritePlan, type ClockPlan } from '@shared/clock-write'
 import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified, refetchAfterMove, shiftCoords } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
@@ -55,6 +55,7 @@ import { afterRemoval, displayName, EMPTY_PROJECT, isEmptyProject, parentOf, ren
 import { mapSources, type Settings } from '@shared/settings'
 import { windowOnScreen } from '@shared/window-place'
 import { ExifTool, exiftoolVersion, workersFor } from './exiftool'
+import { fileMetaOf, filesOfItem, itemName, joinPairs, pathsOf, shownSource, splitPair, type Entry } from './raw-jpeg'
 import { hasSubfolders, scanFiles, scanFolder, type PhotoSource, type ScannedFolder } from './folder'
 import { listLanguages, loadStrings } from './locales'
 import { AUTO_LANGUAGE, resolveLanguage } from '@shared/language'
@@ -104,27 +105,9 @@ interface OpenFolder {
   project: Project
 }
 
-/** A photo with what main keeps about it: the unit the strip is rebuilt of. */
-interface Entry {
-  photo: Photo
-  source: PhotoSource
-  fileMeta: FileMeta
-}
-
 function entriesOf(folder: OpenFolder | null): Entry[] {
   if (!folder) return []
   return folder.data.photos.map((photo, id) => ({ photo, source: folder.sources[id]!, fileMeta: folder.fileMeta[id]! }))
-}
-
-/** What the files of a photo hold, as just read (tz.md, § 4.3). */
-function fileMetaOf(photo: Photo): FileMeta {
-  return {
-    coords: photo.coords,
-    address: photo.address,
-    altitude: photo.altitude,
-    ...(photo.direction !== undefined ? { direction: photo.direction } : {}),
-    ...(photo.target !== undefined ? { target: photo.target } : {})
-  }
 }
 
 function entriesOfScan(scanned: ScannedFolder): Entry[] {
@@ -140,14 +123,21 @@ function withClocks(entries: readonly Entry[], clocks: Clocks): Entry[] {
   return entries.map((e) => ({ ...e, photo: withClock(e.photo, clocks) }))
 }
 
-/** Lower-case paths of the files on the strip, with the MOV of live pairs (§ 3.3.7). */
+/** Lower-case paths of the files on the strip, with both of RAW+JPEG pairs (§ 3.4) and the MOV of live ones (§ 3.3.7). */
 function filesOf(entries: readonly Entry[]): Set<string> {
   const set = new Set<string>()
   for (const e of entries) {
-    set.add(e.source.path.toLowerCase())
-    if (e.source.live?.kind === 'pair') set.add(e.source.live.video.path.toLowerCase())
+    for (const { source } of filesOfItem(e.photo, e.source)) {
+      set.add(source.path.toLowerCase())
+      if (source.live?.kind === 'pair') set.add(source.live.video.path.toLowerCase())
+    }
   }
   return set
+}
+
+/** Whether the item is of this file, or has it in its pair (§ 3.4). */
+function hasFile(e: Entry, path: string): boolean {
+  return pathsOf(e).some((p) => samePath(p, path))
 }
 
 /**
@@ -877,7 +867,7 @@ async function scanProject(
     entries.push(...fresh.map((e) => ({ ...e, photo: { ...e.photo, name: displayName(project.folder, e.photo.path) } })))
   }
   // The corrections of the cameras' clocks (tz.md, § 3.9.8): the times on the strip with them.
-  return { entries: renumber(withClocks(entries, project.clocks)), unreadable, rejected, more }
+  return { entries: renumber(withClocks(joinPairs(entries), project.clocks)), unreadable, rejected, more }
 }
 
 /**
@@ -918,13 +908,13 @@ async function loadProject(
   // A whole folder becomes the list of its files: files that appear in it later do not join (§ 3.1).
   if (project.folder && !project.picked) {
     const extra = new Set(project.added.map((p) => p.toLowerCase()))
-    project = { ...project, picked: scanned.entries.map((e) => e.photo.path).filter((p) => !extra.has(p.toLowerCase())), removed: [] }
+    project = { ...project, picked: scanned.entries.flatMap(pathsOf).filter((p) => !extra.has(p.toLowerCase())), removed: [] }
   }
   generation++
   thumbnails.clear()
   liveVideos.clear()
   const photos = scanned.entries.map((e) => e.photo)
-  const chosen = selectPath ? photos.find((p) => samePath(p.path, selectPath)) : undefined
+  const chosen = selectPath ? scanned.entries.find((e) => hasFile(e, selectPath))?.photo : undefined
   current = projectOf(scanned.entries, project, chosen?.id ?? null)
   for (const dir of scanned.unreadable) log.warn(`Folder skipped, cannot be read: ${dir}`)
   // A new project: nothing is asked for yet, and every point may be asked again (tz.md, § 5.5).
@@ -1003,7 +993,7 @@ async function addFilesNow(list: readonly string[], select: string | null): Prom
   const fresh = unique.filter((p) => !present.has(p.toLowerCase()))
   if (!fresh.length) {
     log.info(`Nothing to add: ${list.length} file(s), on the strip already or not photos or videos`)
-    const there = select ? current?.data.photos.find((p) => samePath(p.path, select)) : undefined
+    const there = select ? entriesOf(current).find((e) => hasFile(e, select))?.photo : undefined
     if (current && there) {
       selection = new Set([there.id])
       win.webContents.send(IPC.folderLoaded, { ...keptView(current), selected: there.id, keep: { ids: [there.id], filter: ui.filter } })
@@ -1052,8 +1042,10 @@ async function addFilesNow(list: readonly string[], select: string | null): Prom
   const paired = new Set(added.flatMap((e) => (e.source.live?.kind === 'pair' ? [e.source.live.video.path.toLowerCase()] : [])))
   const stays = kept.filter((e) => !paired.has(e.source.path.toLowerCase()))
   const addedPaths = new Set(added.map((e) => e.photo.path.toLowerCase()))
-  const entries = renumber([...stays, ...added])
-  const ids = entries.filter((e) => addedPaths.has(e.photo.path.toLowerCase())).map((e) => e.photo.id)
+  // The other file of a RAW+JPEG pair joins the one on the strip (§ 3.4), with its unsaved changes.
+  const entries = renumber(withClocks(joinPairs([...stays, ...added]), project.clocks))
+  const isAdded = (e: Entry): boolean => pathsOf(e).some((p) => addedPaths.has(p.toLowerCase()))
+  const ids = entries.filter(isAdded).map((e) => e.photo.id)
   // In the order they were given: the title names the folder of the first one (§ 4.13).
   const given = fresh.map((p) => p.toLowerCase())
   const rank = (p: string): number => given.indexOf(p.toLowerCase())
@@ -1069,12 +1061,19 @@ async function addFilesNow(list: readonly string[], select: string | null): Prom
   // The added photos become selected; a track is selected alone (tz.md, § 3.9.4): only tracks
   // added — the first of them. The map shows all that was added.
   const photoIds = ids.filter((id) => !entries[id]!.photo.track)
-  const only = select ? entries.find((e) => samePath(e.photo.path, select))?.photo.id : undefined
+  const only = select ? entries.find((e) => hasFile(e, select))?.photo.id : undefined
   const chosen = only !== undefined ? [only] : photoIds.length ? photoIds : ids.slice(0, 1)
   current = projectOf(entries, next, chosen[0] ?? null)
   selection = new Set(chosen)
   // What was changed before can still be undone (§ 6.6); a MOV that joined its photo is no photo now.
   history.forget([...paired])
+  // A JPEG that joined its RAW goes by the path of the RAW now.
+  for (const e of entries.filter(isAdded)) {
+    const jpeg = e.source.pair?.source.path
+    if (!jpeg || addedPaths.has(jpeg.toLowerCase())) continue
+    history.rename(jpeg, e.photo.path)
+    for (const paths of [wanted.address, wanted.altitude]) if (paths.delete(jpeg)) paths.add(e.photo.path)
+  }
   win.webContents.send(IPC.folderLoaded, { ...current.data, keep: { ids: chosen, filter: ui.filter }, show: ids })
   refreshEditState()
   kickQueues()
@@ -1145,7 +1144,7 @@ function takeOff(ids: ReadonlySet<number>, redone: boolean): void {
   const nextOld = afterRemoval(folder.data.photos.map((p) => p.id), ids)
   const nextPath = nextOld === null ? null : folder.data.photos[nextOld]!.path
   const entries = renumber(entriesOf(folder).filter((e) => !ids.has(e.photo.id)))
-  const project = withRemoved(folder.project, gone.map((p) => p.path))
+  const project = withRemoved(folder.project, entriesOf(folder).filter((e) => ids.has(e.photo.id)).flatMap(pathsOf))
   const nextId = nextPath === null ? null : (entries.find((e) => e.photo.path === nextPath)?.photo.id ?? null)
   generation++
   current = isEmptyProject(project) ? null : projectOf(entries, project, nextId)
@@ -1171,12 +1170,15 @@ function restoreRemoval(r: Removal): void {
   if (!win) return
   const now = entriesOf(current)
   const have = filesOf(now)
-  const gone = r.gone.filter((e) => !have.has(e.photo.path.toLowerCase()))
-  const project = withReturned(current?.project ?? null, r.project, gone.map((e) => e.photo.path))
+  // One file of a RAW+JPEG pair may have been added again: the other comes back to it (§ 3.4).
+  const gone = r.gone
+    .flatMap((e) => (pathsOf(e).some((p) => have.has(p.toLowerCase())) ? splitPair(e) : [e]))
+    .filter((e) => !have.has(e.photo.path.toLowerCase()))
+  const project = withReturned(current?.project ?? null, r.project, gone.flatMap(pathsOf))
   const rank = new Map(r.order.map((p, i) => [p.toLowerCase(), i]))
   const pos = (e: Entry, i: number): number => rank.get(e.photo.path.toLowerCase()) ?? r.order.length + i
-  const all = [...now, ...withClocks(gone, project.clocks)]
-    .map((e) => ({ ...e, photo: { ...e.photo, name: displayName(project.folder, e.photo.path) } }))
+  const all = withClocks(joinPairs([...now, ...gone]), project.clocks)
+    .map((e) => ({ ...e, photo: { ...e.photo, name: itemName(project.folder, e) } }))
     .map((e, i) => ({ e, at: pos(e, i) }))
   const entries = renumber(all.sort((a, b) => a.at - b.at).map((x) => x.e))
   const back = new Set(r.gone.map((e) => e.photo.path.toLowerCase()))
@@ -1299,7 +1301,7 @@ function utilityEnabled(ref: UtilityRef): boolean {
   if ('builtin' in ref && !spec.readOnly && settings.save.xmpOnly) return false
   // Not when it would skip every selected photo: an iPhone live photo for Remove Motion Photo Video, say.
   const folder = current
-  return !!folder && pickedItems().some((p) => !p.track && !skipReason(ref, utilityTarget(folder.sources[p.id]!)))
+  return !!folder && pickedItems().some((p) => !p.track && filesOfItem(p, folder.sources[p.id]!).some((f) => !skipReason(ref, utilityTarget(f.source))))
 }
 
 /** What the skip rules of the utilities need to know of a file (tz.md, § 9.3). */
@@ -1342,7 +1344,8 @@ async function runUtility(ref: UtilityRef): Promise<void> {
   const targets = paths.flatMap((p) => {
     const e = byPath.get(p.toLowerCase())
     if (!e) return []
-    return [{ path: e.source.path, skip: skipReason(ref, utilityTarget(e.source)), pair: e.source.live?.kind === 'pair' }]
+    // Both files of a RAW+JPEG pair, each by its own rules (§ 3.4).
+    return filesOfItem(e.photo, e.source).map(({ source }) => ({ path: source.path, skip: skipReason(ref, utilityTarget(source)), pair: source.live?.kind === 'pair' }))
   })
   const run = targets.filter((x) => !x.skip)
   const skipped = targets.filter((x) => x.skip)
@@ -1456,7 +1459,7 @@ async function writeClocks(name: string): Promise<void> {
   const xmpOnly = settings.save.xmpOnly
   const plans = clockWriteEntries().map((e) => ({
     e,
-    plan: clockWritePlan(e.source, e.photo.date!, clocks[cameraKey(e.photo)]!, { xmpOnly, live: e.source.live?.kind === 'pair' ? e.source.live.video : null })
+    plan: clockPlanOf(e, clocks[cameraKey(e.photo)]!, xmpOnly)
   }))
   const run = plans.flatMap((x) => ('steps' in x.plan ? [{ e: x.e, steps: x.plan.steps }] : []))
   const skipped = plans.length - run.length
@@ -1481,7 +1484,7 @@ async function writeClocks(name: string): Promise<void> {
     for (const { e, steps } of run) {
       try {
         for (const step of steps) await runStep(exiftool, step, undefined, log)
-        changed.push(e.source.path)
+        changed.push(...pathsOf(e))
         log.info(`Utility "${name}": ${e.source.path}: ${e.photo.date} — to ${steps.map((s) => (s.create ? `${s.path} (created)` : s.path)).join(', ')}`)
       } catch (err) {
         errors++
@@ -1512,6 +1515,15 @@ async function writeClocks(name: string): Promise<void> {
   ]
   sendSaveState({ phase: 'utilityDone', text: t(errors ? 'utility.resultLog' : 'utility.result', { name, list: parts.join(', ') }) })
   refreshEditState()
+}
+
+/** The corrected time of a photo into its files (§ 9.3): both of a RAW+JPEG pair get the same (§ 3.4). */
+function clockPlanOf(e: Entry, seconds: number, xmpOnly: boolean): ClockPlan {
+  const plans = filesOfItem(e.photo, e.source).map(({ source }) =>
+    clockWritePlan(source, e.photo.date!, seconds, { xmpOnly, live: source.live?.kind === 'pair' ? source.live.video : null })
+  )
+  const steps = plans.flatMap((p) => ('steps' in p ? p.steps : []))
+  return steps.length ? { steps } : { skip: 'video' }
 }
 
 /** A question with "yes" and Cancel; true — yes. */
@@ -1551,10 +1563,9 @@ async function rereadFiles(paths: readonly string[]): Promise<void> {
     return
   }
   if (!current) return
-  const fresh = new Map(
-    withClocks(entriesOfScan(scanned), current.project.clocks).map((e) => [e.photo.path.toLowerCase(), { ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }])
-  )
-  let before = entriesOf(current)
+  const fresh = new Map(entriesOfScan(scanned).map((e) => [e.photo.path.toLowerCase(), { ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }]))
+  // File by file: a utility may have changed only one of a RAW+JPEG pair (§ 3.4); joined again below.
+  let before = entriesOf(current).flatMap(splitPair)
   // An iPhone pair the utility broke (Remove All, § 9.3): its MOV, hidden with the photo till now,
   // joins the strip as a video of its own.
   const broken = before.flatMap((e) =>
@@ -1565,7 +1576,7 @@ async function rereadFiles(paths: readonly string[]): Promise<void> {
     try {
       const movs = await scanFiles(base.folder, broken, exiftool)
       if (!current) return
-      before = [...entriesOf(current), ...withClocks(entriesOfScan(movs), current.project.clocks).map((e) => ({ ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }))]
+      before = [...entriesOf(current).flatMap(splitPair), ...entriesOfScan(movs).map((e) => ({ ...e, photo: { ...e.photo, name: displayName(current!.project.folder, e.photo.path) } }))]
       project = withAdded(current.project, broken)
       log.info(`Live pairs broken by a utility, their videos on the strip: ${broken.join(', ')}`)
     } catch (e) {
@@ -1574,7 +1585,7 @@ async function rereadFiles(paths: readonly string[]): Promise<void> {
   }
   const pickedPaths = new Set(pickedItems().map((p) => p.path.toLowerCase()))
   const curPath = ui.current === null ? null : (current.data.photos[ui.current]?.path ?? null)
-  const entries = renumber(before.map((e) => fresh.get(e.photo.path.toLowerCase()) ?? e))
+  const entries = renumber(withClocks(joinPairs(before.map((e) => fresh.get(e.photo.path.toLowerCase()) ?? e)), project.clocks))
   for (const p of paths) {
     thumbnails.forget(p)
     liveVideos.delete(p)
@@ -1587,7 +1598,7 @@ async function rereadFiles(paths: readonly string[]): Promise<void> {
   win.webContents.send(IPC.folderLoaded, { ...current.data, restored: { scroll: viewState?.scroll ?? 0 }, keep: { ids: [...selection], filter: ui.filter } })
   storeProject()
   log.info(`Read again after a utility: ${paths.length} file(s)`)
-  reportReadErrors(entries.filter((e) => fresh.has(e.photo.path.toLowerCase())).map((e) => e.photo))
+  reportReadErrors(entries.filter((e) => pathsOf(e).some((p) => fresh.has(p.toLowerCase()))).map((e) => e.photo))
 }
 
 function updateMenu(recent: string[]): void {
@@ -1682,6 +1693,12 @@ function undoRedo(dir: 'undo' | 'redo'): void {
   })
   const what = undoWhat(step.kind, restored.length)
   log.verbose(`${dir === 'undo' ? 'Undo' : 'Redo'}: ${step.kind}, ${restored.length} photo(s): ${restored.map((p) => p.name).join(', ')}`)
+  // The address and altitude came back with the point: none are to be got for it any more. Else an
+  // altitude of 0 would be checked (§ 5.6) and replaced, and the photo would never be as in its file.
+  for (const p of restored) {
+    if (p.address) wanted.address.delete(p.path)
+    if (p.altitude !== null) wanted.altitude.delete(p.path)
+  }
   applyPhotos(restored)
   let ids = restored.map((p) => p.id)
   // A correction of a camera's clock comes back (or goes) with it (tz.md, § 3.9.8).
@@ -2177,7 +2194,7 @@ async function confirmExit(): Promise<'stay' | 'exit' | 'background'> {
  */
 async function finishInBackground(w: BrowserWindow): Promise<void> {
   const pending = pendingPhotos()
-  const paths = pending.map((p) => p.path)
+  const paths = pending.flatMap((p) => filesOfItem(p, current!.sources[p.id]!).map((f) => f.source.path))
   const opts: BatchOptions = {
     address: pending.some((p) => wanted.address.has(p.path)),
     altitude: pending.some((p) => wanted.altitude.has(p.path)),
@@ -2478,7 +2495,7 @@ function showContextMenu(x: number, y: number): void {
   if (!win || !photo) return
   const picked = [...selection].map((id) => photos[id]).filter((p): p is Photo => !!p)
   const menu = buildContextMenu(t, contextItems(photo, picked, saving), (item) => {
-    if (item === 'showInExplorer') shell.showItemInFolder(photo.path)
+    if (item === 'showInExplorer') shell.showItemInFolder(shownPath(photo))
     else if (item === 'openDefault') void openDefault(photo)
     else if (item === 'openGoogleMaps') void openGoogleMaps(photo.coords)
     else if (item === 'getAddress' || item === 'getAltitude') getFor(item === 'getAddress' ? 'address' : 'altitude', picked)
@@ -2510,11 +2527,18 @@ async function openGoogleMaps(coords: LatLon | null): Promise<void> {
 
 /** The photo, video or track file in the program Windows opens it with (tz.md, § 4.19). */
 async function openDefault(photo: Photo): Promise<void> {
-  const err = await shell.openPath(photo.path)
+  const path = shownPath(photo)
+  const err = await shell.openPath(path)
   if (err) {
-    log.error(`Cannot open ${photo.path}: ${err}`)
-    if (win) void dialog.showMessageBox(win, { type: 'error', message: `${err}\n${photo.path}`, buttons: [t('dialog.ok')] })
-  } else log.info(`Opened in the default program: ${photo.path}`)
+    log.error(`Cannot open ${path}: ${err}`)
+    if (win) void dialog.showMessageBox(win, { type: 'error', message: `${err}\n${path}`, buttons: [t('dialog.ok')] })
+  } else log.info(`Opened in the default program: ${path}`)
+}
+
+/** The file of the photo that is shown: the JPEG of a RAW+JPEG pair (tz.md, § 3.4). */
+function shownPath(photo: Photo): string {
+  const source = current?.sources[photo.id]
+  return source ? shownSource(source).path : photo.path
 }
 
 async function openInPlayer(id: unknown): Promise<void> {
@@ -2593,9 +2617,11 @@ function serveThumbnails(): void {
       return jpeg ? new Response(new Uint8Array(jpeg), { headers: { 'content-type': 'image/jpeg' } }) : new Response(null, { status: 404 })
     }
     const ref = parseThumbUrl(req.url)
-    const source = ref && current?.data.generation === ref.generation ? current.sources[ref.id] : undefined
-    if (!ref || !source) return new Response(null, { status: 404 })
-    if (ref.live) return serveLive(source, req.headers.get('range'))
+    const item = ref && current?.data.generation === ref.generation ? current.sources[ref.id] : undefined
+    if (!ref || !item) return new Response(null, { status: 404 })
+    // Of a RAW+JPEG pair the JPEG is shown (tz.md, § 3.4).
+    const source = shownSource(item)
+    if (ref.live) return serveLive(item.live ? item : source, req.headers.get('range'))
     if (ref.full) {
       try {
         const full = await thumbnails.getFull(source)
