@@ -6,6 +6,11 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.63.2 — folders by Ctrl+V: hints — 2026-12-27
+
+**Changed**
+- The start screen and the help (F1) say that folders and photos can be copied in Explorer and pasted with Ctrl+V: it works like dropping them onto the window, several folders at once too (author's decision 2026-12-27).
+
 ## 0.63.1 — Electron and libraries updated — 2026-12-27
 
 **Changed**
