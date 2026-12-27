@@ -6,6 +6,9 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+**Added**
+- Photos rejected in Lightroom (the X flag, rejected) are not loaded when a whole folder is opened; of a RAW+JPEG pair, neither file is. Photos chosen by themselves are always loaded (author's decision 2026-12-27).
+
 ## 0.57.0 — camera clock by a photo, corrections written into the files — 2026-12-27
 
 **Added**

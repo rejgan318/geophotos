@@ -11,6 +11,7 @@ import {
   firstTrackPoint,
   pickCoords,
   pickSubSec,
+  isRejected,
   pickAim,
   type TrackPoint,
   tagValue,
@@ -59,6 +60,8 @@ export interface ScannedFolder {
   sources: PhotoSource[]
   /** Subfolders that could not be read (no access): skipped. */
   unreadable: string[]
+  /** Photos not taken: rejected in Lightroom (`skipRejected`). */
+  rejected?: number
 }
 
 const COORD_TAGS = [
@@ -113,6 +116,8 @@ const TAGS = [
   '-EXIF:ExifImageWidth',
   '-EXIF:ExifImageHeight',
   '-XMP:DateTimeOriginal',
+  // The Rejected flag of Lightroom (§ 9.3).
+  '-XMP:Pick',
   // Videos (tz.md, §§ 3.3.6, 4.2): dates, the camera, the length.
   '-XMP:CreateDate',
   '-QuickTime:CreateDate',
@@ -148,6 +153,7 @@ const SIDECAR_TAGS = [
   '-XMP:GPSDestLongitude',
   // The shooting time (tz.md, § 4.2): a sidecar's comes first, as its coordinates.
   '-XMP:DateTimeOriginal',
+  '-XMP:Pick',
   ...ADDRESS_READ_ARGS
 ]
 
@@ -160,12 +166,13 @@ export async function hasSubfolders(folder: string): Promise<boolean> {
 /**
  * Reads the photos of a folder and, with `subfolders`, of all folders inside it, all levels
  * (tz.md, § 3.2). A photo from a subfolder is named by its path from the folder
- * (`2024-05\IMG_0001.jpg`). The photos of all folders are in one time order.
+ * (`2024-05\IMG_0001.jpg`). The photos of all folders are in one time order. `skipRejected` —
+ * without the photos rejected in Lightroom (§ 9.3).
  */
 export async function scanFolder(
   folder: string,
   exiftool: ExifTool,
-  opts: { subfolders?: boolean } = {}
+  opts: { subfolders?: boolean; skipRejected?: boolean } = {}
 ): Promise<ScannedFolder> {
   const unreadable: string[] = []
   const dirs = opts.subfolders ? await allFolders(folder, unreadable) : [folder]
@@ -179,11 +186,13 @@ export async function scanFolder(
       unreadable.push(dir)
     }
   }
-  items.sort((a, b) => comparePhotos(a.photo, b.photo))
+  const taken = opts.skipRejected ? items.filter((it) => !it.rejected) : items
+  taken.sort((a, b) => comparePhotos(a.photo, b.photo))
   return {
-    photos: items.map((it, id) => ({ id, ...it.photo })),
-    sources: items.map((it) => it.source),
-    unreadable
+    photos: taken.map((it, id) => ({ id, ...it.photo })),
+    sources: taken.map((it) => it.source),
+    unreadable,
+    rejected: items.length - taken.length
   }
 }
 
@@ -242,7 +251,7 @@ async function allFolders(folder: string, unreadable: string[]): Promise<string[
   return result
 }
 
-type Item = { photo: Omit<Photo, 'id'>; source: PhotoSource }
+type Item = { photo: Omit<Photo, 'id'>; source: PhotoSource; rejected?: boolean }
 
 /**
  * The photos of one folder (`dir`), named by their path from the opened `root` (§ 3.2). With
@@ -405,7 +414,11 @@ async function scanPhotos(
     }
     const track = tracks.get(name.toLowerCase()) ?? null
     const photo = toPhoto(displayName(root, path), path, rec, side, { video: format.video, track })
-    return { photo: live ? { ...photo, live: true as const } : photo, source }
+    // The JPEG of a RAW+JPEG pair goes with the RAW: for Lightroom they are one photo, its flag is
+    // in the sidecar of the RAW, which the JPEG otherwise does not read (§ 3.7).
+    const ofPair = owns || format.video ? undefined : sidecars.get(sidecarFiles.get(baseNameOf(name).toLowerCase())?.toLowerCase() ?? '')
+    const rejected = isRejected(ofPair) || isRejected(full.rec, sidecarRec, rec)
+    return { photo: live ? { ...photo, live: true as const } : photo, source, rejected }
   })
 }
 

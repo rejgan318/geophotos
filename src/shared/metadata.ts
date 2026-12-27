@@ -226,6 +226,18 @@ export function pickSubSec(rec: ExifRecord, sidecar?: ExifRecord): string | unde
   return exif ? sub : undefined
 }
 
+/**
+ * Whether Lightroom marked the photo Rejected (the X flag, `xmpDM:pick` = -1; tz.md, § 9.3): the
+ * first of the records with a flag decides — a sidecar comes before the file, as for the coordinates.
+ */
+export function isRejected(...records: readonly (ExifRecord | undefined)[]): boolean {
+  for (const r of records) {
+    const pick = r ? num(tagValue(r, 'Pick', 'XMP')) : null
+    if (pick !== null) return pick === -1
+  }
+  return false
+}
+
 /** Read error: reported by exiftool, or the file is not what its name says (e.g. text with .jpg). */
 export function readError(rec: ExifRecord, video = false): string | undefined {
   const e = tagValue(rec, 'Error', 'ExifTool') ?? rec['Error']

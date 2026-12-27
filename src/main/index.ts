@@ -813,23 +813,26 @@ async function openFolder(folder: string, selectPath?: string): Promise<boolean>
   if (!win || saving) return false
   if (!(await confirmDiscard())) return false
   const subfolders = await askSubfolders(folder)
-  return loadProject({ ...EMPTY_PROJECT, folder, subfolders }, { selectPath })
+  return loadProject({ ...EMPTY_PROJECT, folder, subfolders }, { selectPath, skipRejected: true })
 }
 
 /**
  * The photos of a project: the chosen files of its folder (or the whole folder without the files
- * taken off), and the added files.
+ * taken off), and the added files. `skipRejected` — the whole folder is being opened: without the
+ * photos rejected in Lightroom (tz.md, § 9.3); those chosen by themselves are always taken.
  */
-async function scanProject(project: Project): Promise<{ entries: Entry[]; unreadable: string[] }> {
+async function scanProject(project: Project, skipRejected = false): Promise<{ entries: Entry[]; unreadable: string[]; rejected: number }> {
   const unreadable: string[] = []
+  let rejected = 0
   const entries: Entry[] = []
   if (project.folder && project.picked) {
     const scanned = await scanFiles(project.folder, project.picked, exiftool)
     unreadable.push(...scanned.unreadable)
     entries.push(...entriesOfScan(scanned))
   } else if (project.folder) {
-    const scanned = await scanFolder(project.folder, exiftool, { subfolders: project.subfolders })
+    const scanned = await scanFolder(project.folder, exiftool, { subfolders: project.subfolders, skipRejected })
     unreadable.push(...scanned.unreadable)
+    rejected = scanned.rejected ?? 0
     entries.push(...entriesOfScan(scanned).filter((e) => !project.removed.some((r) => samePath(r, e.photo.path))))
   }
   if (project.added.length) {
@@ -839,7 +842,7 @@ async function scanProject(project: Project): Promise<{ entries: Entry[]; unread
     entries.push(...entriesOfScan(scanned).filter((e) => !have.has(e.photo.path.toLowerCase())))
   }
   // The corrections of the cameras' clocks (tz.md, § 3.9.8): the times on the strip with them.
-  return { entries: renumber(withClocks(entries, project.clocks)), unreadable }
+  return { entries: renumber(withClocks(entries, project.clocks)), unreadable, rejected }
 }
 
 /**
@@ -848,7 +851,7 @@ async function scanProject(project: Project): Promise<{ entries: Entry[]; unread
  */
 async function loadProject(
   opened: Project,
-  opts: { selectPath?: string; restored?: { scroll: number }; keep?: { paths: string[]; filter: StripFilter } } = {}
+  opts: { selectPath?: string; skipRejected?: boolean; restored?: { scroll: number }; keep?: { paths: string[]; filter: StripFilter } } = {}
 ): Promise<boolean> {
   const { selectPath, restored, keep } = opts
   if (!win) return false
@@ -860,7 +863,7 @@ async function loadProject(
   const started = Date.now()
   let scanned
   try {
-    scanned = await scanProject(project)
+    scanned = await scanProject(project, opts.skipRejected)
   } catch (e) {
     log.error(`Cannot open folder ${folder}: ${String(e)}`)
     await dialog.showMessageBox(win, {
@@ -912,7 +915,8 @@ async function loadProject(
   const parts = [
     name ? `folder ${name}${project.subfolders ? ' (with subfolders)' : ''}${opened.picked ? `, files chosen: ${opened.picked.length}` : ''}` : 'no folder',
     ...(project.added.length ? [`added files: ${project.added.length}`] : []),
-    ...(project.removed.length ? [`taken off the strip: ${project.removed.length}`] : [])
+    ...(project.removed.length ? [`taken off the strip: ${project.removed.length}`] : []),
+    ...(scanned.rejected ? [`rejected in Lightroom, not loaded: ${scanned.rejected}`] : [])
   ]
   fitWorkers()
   log.info(

@@ -92,6 +92,8 @@ The main window does not open: the program goes through all photos and videos wi
 
 **Does my data go anywhere — to a satellite, to the internet?** No. GPS only receives, like a radio or a TV: a watch or a phone listens to the satellites' signals and works out where you are by itself. GeoPhotos collects nothing either: it has no account and no statistics, and your photos stay with you. It goes online the way any map program does: for the map, for a place search and an update check; if you asked — for the address and altitude of a point; when you paste a link to a Wikipedia article — to Wikipedia. These are public services — OpenStreetMap, Google, Open-Meteo, GitHub, Wikipedia — used by millions of sites and programs.
 
+**I rejected photos in Lightroom (the X flag, rejected), but GeoPhotos still shows them. Why?** Lightroom does not write the X flag alone into the file. Select the rejected photos in the grid, press Ctrl+S and open the folder in GeoPhotos again. Do this before placing the photos on the map: Ctrl+S may replace the coordinates in the file with those in the catalog.
+
 **I came back to a folder a week later — do I start over?** No. In *Open Recent* each folder opens the way you left it: the same photos in the strip, the same current photo and the camera clock correction.
 
 **Which keys and mouse moves are not in the menus?** Here they are; everything else works as in ordinary Windows programs.
