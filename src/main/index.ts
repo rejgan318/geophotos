@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, protocol, screen, session, shell } from 'electron'
 import { windowTitle } from '@shared/app-info'
-import { pathsFromArgv } from '@shared/argv'
+import { currentFromArgv, pathsFromArgv } from '@shared/argv'
 import { isBatch, parseBatchArgs } from '@shared/batch-args'
 import { formatOf, isSupported, SUPPORTED_EXTENSIONS } from '@shared/formats'
 import { BUILTIN_SPEC, BUILTIN_UTILITIES, countOutcomes, forbiddenArg, REMOVE_ALL_ARGS, SHOW_ALL_ARGS, skipReason, type UtilityRef, type UtilitySpec, type UtilityTarget } from '@shared/utilities'
@@ -260,27 +260,31 @@ const batchArgs = isBatch(process.argv.slice(1)) ? parseBatchArgs(process.argv.s
 /** The batch window is running: the program state of the main window is not touched. */
 let batchOnly = batchArgs !== null
 let startupPaths = batchArgs ? [] : pathsFromArgv(process.argv.slice(1), (p) => kindOf(p) !== null, app.getAppPath()).map((p) => resolve(p))
+/** `--current` (tz.md, § 3.1): the photo to select among them. */
+let startupCurrent = batchArgs ? null : currentFromArgv(process.argv.slice(1))
 
 /**
  * One window (tz.md, 0.35.0): a second start hands its folders and files to the program already
  * running and ends; the batch mode (§ 10) runs on its own and takes no part in this.
  */
-const secondInstance = !batchArgs && !app.requestSingleInstanceLock({ paths: startupPaths })
+const secondInstance = !batchArgs && !app.requestSingleInstanceLock({ paths: startupPaths, current: startupCurrent })
 if (secondInstance) app.quit()
 else if (!batchArgs) {
   app.on('second-instance', (_e, _argv, _cwd, data) => {
-    const given = (data as { paths?: unknown } | null)?.paths
+    const { paths: given, current: photo } = (data ?? {}) as { paths?: unknown; current?: unknown }
     const paths = Array.isArray(given) ? given.filter((p): p is string => typeof p === 'string' && p !== '') : []
+    const select = typeof photo === 'string' && photo ? photo : null
     // Still starting (the exiftool window, say): they open with the window.
     if (!win) {
       startupPaths.push(...paths)
+      startupCurrent = select ?? startupCurrent
       return
     }
     if (win.isMinimized()) win.restore()
     win.show()
     win.focus()
     // As if dropped onto the window (§ 3.1): a folder opens (asking about unsaved changes), files are added.
-    if (paths.length) void openPaths(paths)
+    if (paths.length) void openPaths(paths, select)
   })
 }
 
@@ -705,13 +709,14 @@ async function restoreProject(s: Session, atStart: boolean): Promise<boolean> {
 /**
  * Folders and files dropped from Explorer or given at start (tz.md, § 3.1): the first folder
  * opens (a new project; other folders are not taken), then the files are added to the strip.
+ * `select` — the photo to select, alone (`--current`).
  */
-async function openPaths(list: readonly string[]): Promise<void> {
+async function openPaths(list: readonly string[], select: string | null = null): Promise<void> {
   const dirs = list.filter(isDirectory)
   const files = list.filter((p) => kindOf(p) === 'file')
   if (dirs.length > 1) log.info(`Several folders given, only the first opens: ${dirs.join('; ')}`)
-  if (dirs[0] && !(await openFolder(dirs[0]))) return
-  if (files.length) await addFiles(files)
+  if (dirs[0] && !(await openFolder(dirs[0], select ?? undefined))) return
+  if (files.length) await addFiles(files, select)
 }
 
 /** A link to a Wikipedia article: its coordinates from Wikipedia (tz.md, § 9.3); null offline or without them. */
@@ -952,20 +957,27 @@ let addingFiles: Promise<void> = Promise.resolve()
  * Adds files to the strip (tz.md, § 3.1: Add Files…, dropped files, files given at start)
  * without starting a new project: what is on the strip stays, with its unsaved changes. Files
  * already on it are not added again. The added photos become selected, the first of them current;
- * the map shows those with coordinates.
+ * the map shows those with coordinates. `select` — only this photo becomes selected, if it is on
+ * the strip (`--current`).
  */
-function addFiles(list: readonly string[]): Promise<void> {
-  addingFiles = addingFiles.then(() => addFilesNow(list)).catch((e) => log.error(`Adding files failed: ${String(e)}`))
+function addFiles(list: readonly string[], select: string | null = null): Promise<void> {
+  addingFiles = addingFiles.then(() => addFilesNow(list, select)).catch((e) => log.error(`Adding files failed: ${String(e)}`))
   return addingFiles
 }
 
-async function addFilesNow(list: readonly string[]): Promise<void> {
+async function addFilesNow(list: readonly string[], select: string | null): Promise<void> {
   if (!win) return
   const present = filesOf(entriesOf(current))
   const unique = [...new Map(list.filter((p) => isSupported(p) || isTrackFile(p)).map((p) => [p.toLowerCase(), p] as const)).values()]
   const fresh = unique.filter((p) => !present.has(p.toLowerCase()))
   if (!fresh.length) {
     log.info(`Nothing to add: ${list.length} file(s), on the strip already or not photos or videos`)
+    const there = select ? current?.data.photos.find((p) => samePath(p.path, select)) : undefined
+    if (current && there) {
+      selection = new Set([there.id])
+      win.webContents.send(IPC.folderLoaded, { ...keptView(current), selected: there.id, keep: { ids: [there.id], filter: ui.filter } })
+      refreshEditState()
+    }
     return
   }
   const base = current?.project ?? EMPTY_PROJECT
@@ -1028,7 +1040,8 @@ async function addFilesNow(list: readonly string[]): Promise<void> {
   // The added photos become selected; a track is selected alone (tz.md, § 3.9.4): only tracks
   // added — the first of them. The map shows all that was added.
   const photoIds = ids.filter((id) => !entries[id]!.photo.track)
-  const chosen = photoIds.length ? photoIds : ids.slice(0, 1)
+  const only = select ? entries.find((e) => samePath(e.photo.path, select))?.photo.id : undefined
+  const chosen = only !== undefined ? [only] : photoIds.length ? photoIds : ids.slice(0, 1)
   current = projectOf(entries, next, chosen[0] ?? null)
   selection = new Set(chosen)
   clearHistory()
@@ -2782,14 +2795,16 @@ void app.whenReady().then(async () => {
   ipcMain.handle(IPC.init, () => {
     // The window is ready: now the folder or photo from the launch parameter can be opened.
     const given = startupPaths
+    const select = startupCurrent
     startupPaths = []
+    startupCurrent = null
     // Folders and files given as parameters win over the last session (tz.md, § 7.2). When it is
     // over and nothing opened (the folder is gone, say), the start screen may show (§ 4.18).
     const idleAfter = (p: Promise<void>): void => void p.finally(() => {
       if (!current) win?.webContents.send(IPC.idle)
     })
     const firstRun = !given.length && !current && !lastSession && !recentFolders.length && !dev
-    if (given.length) setImmediate(() => idleAfter(openPaths(given)))
+    if (given.length) setImmediate(() => idleAfter(openPaths(given, select)))
     else if (!current && lastSession) setImmediate(() => idleAfter(restoreSession()))
     else if (firstRun) setImmediate(() => idleAfter(openDemoOnFirstRun()))
     // The window was reloaded (View → Reload in development): show the open folder again,

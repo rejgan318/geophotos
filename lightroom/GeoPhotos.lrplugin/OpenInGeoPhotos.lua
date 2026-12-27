@@ -46,9 +46,9 @@ end
 
 -- "start" does not wait for the program to close; the outer quotes are for cmd.exe. Each command
 -- in a task of its own: should Lightroom wait for GeoPhotos all the same, the others still go.
-local function run( program, arguments )
+local function run( command )
 	LrTasks.startAsyncTask( function()
-		LrTasks.execute( '"start "" "' .. program .. '"' .. arguments .. ' >nul 2>nul"' )
+		LrTasks.execute( '"' .. command .. ' >nul 2>nul"' )
 	end )
 	LrTasks.sleep( 0.2 )
 end
@@ -68,19 +68,28 @@ LrTasks.startAsyncTask( function()
 	local catalog = LrApplication.activeCatalog()
 	local files, missing = filesOf( catalog, catalog:getMultipleSelectedOrAllPhotos() )
 
-	local free = MAX_COMMAND - length( program )
+	-- The current photo of Lightroom becomes the only selected one in GeoPhotos: otherwise all the
+	-- added photos would be, and a drop of one of them onto the map would place them all.
+	local current = catalog:getTargetPhoto()
+	current = current and current:getRawMetadata( 'path' )
+	if not current or LrFileUtils.exists( current ) ~= 'file' then
+		current = files[ 1 ]
+	end
+	local start = 'start "" "' .. program .. '" --current "' .. ( current or '' ) .. '"'
+
+	local free = MAX_COMMAND - length( start )
 	local arguments, size = '', 0
 	for _, path in ipairs( files ) do
 		local argument = ' "' .. path .. '"'
 		if size > 0 and size + length( argument ) > free then
-			run( program, arguments )
+			run( start .. arguments )
 			arguments, size = '', 0
 		end
 		arguments = arguments .. argument
 		size = size + length( argument )
 	end
 	if size > 0 then
-		run( program, arguments )
+		run( start .. arguments )
 	end
 
 	if missing > 0 then
