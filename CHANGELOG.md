@@ -6,6 +6,14 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.62.0 — RAW+JPEG as one photo — 2026-12-27
+
+**Added**
+- A RAW and a JPEG (or HEIC) of one name from one folder are one photo in the strip: "IMG_0001.CR2 + JPG". The JPEG is shown; the coordinates, the address, the altitude and the clock correction are written for both files; Del takes both off (author's decision 2026-12-27).
+
+**Fixed**
+- The "not saved" pencil came back a second after Ctrl+Z on a photo with an altitude of 0 in its file: the program checked it against the terrain at once and replaced it.
+
 ## 0.61.0 — Undo after saving, groups, several folders, coordinates in the search — 2026-12-27
 
 **Added**

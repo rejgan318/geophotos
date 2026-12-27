@@ -66,6 +66,8 @@
 
 ## Files
 
+**I shoot RAW+JPEG — what happens to the pairs?** A pair of one name in one folder is one photo in the strip: "IMG_0001.CR2 + JPG". The JPEG is shown, and the coordinates are written for both files: for the RAW — into the XMP next to it, for the JPEG — into the file itself. Both have to be open for that: if you chose only one, the program leaves the other alone.
+
 **Isn't it risky that the program changes my files?** The picture is not recompressed and the quality does not change; the movie of a "live" photo stays whole. Only the coordinates, address, altitude and direction change — in the fields Lightroom reads; nothing else is touched, and there are no `*_original` copies. The program also marks itself in the XMP edit history, as Lightroom does: you can see which program changed the location and when. RAW files are never changed — an XMP is written next to them. If you don't want files changed at all — set `"save": { "xmpOnly": true }` in the settings file: everything goes into an XMP next to the file (but for JPEG, Lightroom and Explorer don't read such XMP files).
 
 ## Other

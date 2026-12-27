@@ -1,11 +1,12 @@
 import { constants, existsSync, rmSync } from 'node:fs'
 import { access, readFile, rename, writeFile } from 'node:fs/promises'
 import { missingEoiAt, NO_EOI } from '@shared/jpeg-eoi'
-import { addressText, formatCoords, type LatLon, type Photo } from '@shared/photo'
+import { addressText, formatCoords, type CoordSource, type LatLon, type Photo } from '@shared/photo'
 import { writePlan, writeResult, type WriteStep } from '@shared/write-plan'
 import { historyArgs, historyOf, historyWhen } from '@shared/xmp-history'
 import type { ExifTool } from './exiftool'
-import { rereadCoords, type PhotoSource } from './folder'
+import { rereadCoords, type PhotoSource, type RereadCoords } from './folder'
+import { filesOfItem, pairMeta } from './raw-jpeg'
 
 /** Logging used by saving; main passes electron-log, tests a stub. */
 export interface SaveLog {
@@ -124,29 +125,16 @@ export async function savePhotos(
   for (const item of items) {
     const { photo, source } = item
     try {
-      // A RAW file, or a video exiftool cannot write, is never changed (§§ 6.4, 3.3.6): coordinates
-      // inside it cannot be removed. Nor can a GPS track of a video (§ 6.6).
-      if (!photo.coords && source.write === 'xmp' && photo.coordSource !== 'sidecar') {
-        throw new Error(
-          source.video
-            ? 'The coordinates are inside the video file, which the program cannot change'
-            : 'The coordinates are inside the RAW file, which the program never changes'
-        )
-      }
-      if (!photo.coords && photo.coordSource === 'track') {
-        throw new Error('The coordinates are in the GPS track of the video, which the program does not remove')
-      }
-      // save.xmpOnly (§ 6.4): no file is changed, so coordinates inside one stay.
-      if (!photo.coords && opts.xmpOnly && source.write === 'file' && source.innerCoords) {
-        throw new Error('The coordinates are inside the file, which is not changed while save.xmpOnly is on')
-      }
+      // Both files of a RAW+JPEG pair get the same (§ 3.4), each by its own rules.
+      const files = filesOfItem(photo, source)
+      if (!photo.coords) for (const f of files) checkRemovable(f.source, f.photo.coordSource, !!opts.xmpOnly)
       // The direction goes with the coordinates (§ 4.21); none removes an old one.
       const write = { direction: photo.direction ?? null, target: photo.target ?? null, xmpOnly: !!opts.xmpOnly }
       // The MOV of an iPhone Live Photo gets the same as the photo (tz.md, § 3.3.7).
-      const steps = [
-        ...writePlan(source, photo.coords, photo.address, photo.altitude, write),
-        ...(source.live?.kind === 'pair' ? writePlan(source.live.video, photo.coords, photo.address, photo.altitude, write) : [])
-      ]
+      const steps = files.flatMap(({ source: s }) => [
+        ...writePlan(s, photo.coords, photo.address, photo.altitude, write),
+        ...(s.live?.kind === 'pair' ? writePlan(s.live.video, photo.coords, photo.address, photo.altitude, write) : [])
+      ])
       for (const step of steps) await runStep(exiftool, step, opts.agent, log)
       written.push(item)
       log.info(
@@ -165,28 +153,67 @@ export async function savePhotos(
     onProgress?.(++done, items.length)
   }
 
-  const reread = await rereadCoords(exiftool, written.map((w) => w.source))
-  const saved = written.map((w, i) => {
-    const r = reread[i]!
-    const source: PhotoSource = {
-      ...w.source,
-      xmpCoords: r.xmpCoords,
-      innerCoords: r.innerCoords,
-      sidecar: w.source.sidecar ? { ...w.source.sidecar, exists: r.sidecarExists, coords: r.sidecarCoords } : null,
-      fullSidecar: { path: w.source.fullSidecar?.path ?? `${w.source.path}.xmp`, exists: r.fullSidecarExists, coords: r.fullSidecarCoords }
+  const reread = await rereadCoords(exiftool, written.flatMap((w) => filesOfItem(w.photo, w.source).map((f) => f.source)))
+  let next = 0
+  const saved = written.map((w) => {
+    const r = reread[next++]!
+    const { pair, ...own } = w.source
+    if (!pair) return { id: w.photo.id, photo: withReread(w.photo, r), source: sourceAfter(own, r) }
+    const j = reread[next++]!
+    return {
+      id: w.photo.id,
+      photo: withReread(w.photo, pairMeta(r, j)),
+      source: {
+        ...sourceAfter(own, r),
+        pair: { raw: withReread(pair.raw, r), jpeg: withReread(pair.jpeg, j), source: sourceAfter(pair.source, j) }
+      }
     }
-    const { direction: _was, target: _at, ...rest } = w.photo
-    const photo: Photo = {
-      ...rest,
-      coords: r.coords,
-      coordSource: r.coordSource,
-      address: r.address,
-      altitude: r.altitude,
-      ...(r.direction !== undefined ? { direction: r.direction } : {}),
-      ...(r.target !== undefined ? { target: r.target } : {}),
-      modified: false
-    }
-    return { id: w.photo.id, photo, source }
   })
   return { saved, failed }
+}
+
+/**
+ * Throws when the coordinates of a file cannot be removed: a RAW file, or a video exiftool cannot
+ * write, is never changed (tz.md, §§ 6.4, 3.3.6), nor is a GPS track of a video removed (§ 6.6).
+ * `from` — where the file has them; null — it has none.
+ */
+function checkRemovable(source: PhotoSource, from: CoordSource | null, xmpOnly: boolean): void {
+  if (source.write === 'xmp' && from !== null && from !== 'sidecar') {
+    throw new Error(
+      source.video
+        ? 'The coordinates are inside the video file, which the program cannot change'
+        : 'The coordinates are inside the RAW file, which the program never changes'
+    )
+  }
+  if (from === 'track') throw new Error('The coordinates are in the GPS track of the video, which the program does not remove')
+  // save.xmpOnly (§ 6.4): no file is changed, so coordinates inside one stay.
+  if (xmpOnly && source.write === 'file' && source.innerCoords) {
+    throw new Error('The coordinates are inside the file, which is not changed while save.xmpOnly is on')
+  }
+}
+
+/** The source of a file after it was written: what its XMP files hold now. */
+function sourceAfter(source: PhotoSource, r: RereadCoords): PhotoSource {
+  return {
+    ...source,
+    xmpCoords: r.xmpCoords,
+    innerCoords: r.innerCoords,
+    sidecar: source.sidecar ? { ...source.sidecar, exists: r.sidecarExists, coords: r.sidecarCoords } : null,
+    fullSidecar: { path: source.fullSidecar?.path ?? `${source.path}.xmp`, exists: r.fullSidecarExists, coords: r.fullSidecarCoords }
+  }
+}
+
+/** The photo with what was read back from its files. */
+function withReread(photo: Photo, r: Pick<RereadCoords, 'coords' | 'coordSource' | 'address' | 'altitude' | 'direction' | 'target'>): Photo {
+  const { direction: _was, target: _at, ...rest } = photo
+  return {
+    ...rest,
+    coords: r.coords,
+    coordSource: r.coordSource,
+    address: r.address,
+    altitude: r.altitude,
+    ...(r.direction !== undefined ? { direction: r.direction } : {}),
+    ...(r.target !== undefined ? { target: r.target } : {}),
+    modified: false
+  }
 }

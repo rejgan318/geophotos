@@ -83,6 +83,13 @@ export class UndoHistory<R = never> {
     this.undoSteps.push({ kind: 'removal', states: [], removal: { count, data } })
   }
 
+  /** A photo goes by another path now (a JPEG joined its RAW, tz.md, § 3.4): its steps follow it. */
+  rename(from: string, to: string): void {
+    for (const step of [...this.undoSteps, ...this.redoSteps]) {
+      step.states = step.states.map((s) => (key(s.path) === key(from) ? { ...s, path: to } : s))
+    }
+  }
+
   /** Files that are no longer photos by themselves (the MOV of a live photo): out of their steps. */
   forget(paths: readonly string[]): void {
     const gone = new Set(paths.map(key))
