@@ -6,6 +6,12 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.64.0 — a carousel of a group's photos — 2026-12-27
+
+**Added**
+- Point at a group on the map and its photos go by over it, from the earliest one: the current photo is as large as over a single marker, the next ones grow out of the group on the right, the ones before go back under it on the left. In the thumbnail mode (T) the photos change in place of the group's thumbnail (author's decision 2026-12-27).
+- FAQ: how to see which photos are in a group.
+
 ## 0.63.2 — folders by Ctrl+V: hints — 2026-12-27
 
 **Changed**

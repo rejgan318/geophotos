@@ -902,6 +902,98 @@ body.grid.grid-photo #strip {
   white-space: nowrap;
 }
 
+/* Thumbnails of a hovered group (tz.md, § 4.8.2.1); group-ring.ts places the cards. */
+.group-ring {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ring-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: content-box;
+  padding: 3px;
+  background: #fff;
+  border-radius: 4px;
+  /* Deep, so each thumbnail stands clear of the one under it; it shrinks with the thumbnail. */
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+  will-change: transform;
+}
+
+/* In the thumbnail mode (tz.md, § 4.8.3) the photos turn in place of the group's own thumbnail, framed as it. */
+.thumbs .ring-card {
+  padding: 2px;
+  border-radius: 2px;
+}
+
+.thumbs .ring-card.selected {
+  background: var(--marker-selected);
+}
+
+.thumbs .ring-name {
+  display: none;
+}
+
+.thumbs .ring-placeholder {
+  height: calc(var(--hover-size) * 0.75);
+}
+
+.thumbs .ring-group {
+  width: 0;
+  height: 0;
+}
+
+.photo-thumb.turning .pt {
+  opacity: 0;
+}
+
+.ring-card img {
+  display: block;
+  margin: 0 auto;
+}
+
+.ring-placeholder {
+  width: var(--hover-size);
+  height: var(--hover-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-thumb);
+  color: var(--fg-dim);
+}
+
+.ring-placeholder svg {
+  width: 40%;
+  height: 40%;
+}
+
+.ring-name {
+  position: relative;
+  left: 50%;
+  width: max-content;
+  max-width: var(--hover-size);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  padding-top: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  color: #222;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ring-group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1002;
+  transform: translate(-50%, -50%);
+}
+
 /* The rectangle of a selection on the map (tz.md, § 4.4.3), while it is drawn. */
 .select-box {
   position: absolute;
