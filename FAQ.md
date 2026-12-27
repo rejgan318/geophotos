@@ -48,6 +48,12 @@
 
 ![Ctrl+A, then C: the map takes in all the photos](docs/img/all-on-map.webp)
 
+**Which photos are hidden in a group?** There are three ways to find out:
+
+- **Point at it** — the photos go by in a carousel, starting with the earliest.
+- **Click it** — the group fans out, and each photo gets its own marker. If the photos were taken in different places, the map zooms in to them.
+- **Right-click it** — all the photos of the group are selected in the strip, and their menu opens.
+
 ## Tracks
 
 **A GPX track — isn't the program about photos?** GeoPhotos works not only with photos but with videos and tracks too (GPX, KML, KMZ, FIT, TCX, GeoJSON). After opening the photos, use *File → Add Photos…* and choose one or several tracks. The track shows on the map where you went, and photos land on their places along it by themselves. Or you can simply browse the collection after placing.

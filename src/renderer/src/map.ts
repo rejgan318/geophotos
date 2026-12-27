@@ -9,6 +9,7 @@ import { type LatLon, type Photo } from '@shared/photo'
 import { distance } from '@shared/track'
 import type { Place } from '@shared/search'
 import type { MarkerStyle } from '@shared/settings'
+import { GroupRing } from './group-ring'
 import { FAVORITE_SVG, FILE_SVG, pinSvg } from './icons'
 
 /** The selected pin differs only by color, not by size (tz.md, § 4.8.1). */
@@ -97,6 +98,8 @@ interface GroupNode extends L.MarkerCluster {
 interface GroupLayer {
   _maxZoom: number
   _featureGroup: L.FeatureGroup
+  /** The group whose fan is open. */
+  _spiderfied: GroupNode | null
   _noanimationUnspiderfy(): void
 }
 
@@ -165,6 +168,8 @@ export class MapView {
   private generation = 0
   private readonly hoverSize: number
   private readonly thumbSize: number
+  /** Thumbnails of the group under the mouse (tz.md, § 4.8.2.1). */
+  private readonly ring: GroupRing
   /** Thumbnails instead of markers (T, View menu; tz.md, § 4.8.3). */
   private thumbs = false
   /** The photo of each marker: a group shows its earliest photo. */
@@ -311,6 +316,20 @@ export class MapView {
       if (this.thumbs) e.cluster.setOpacity(0)
     })
 
+    // Over the markers, under the controls of the map; the mouse goes through it to the group.
+    const ringPane = this.map.createPane('ring')
+    ringPane.style.zIndex = '660'
+    ringPane.style.pointerEvents = 'none'
+    this.ring = new GroupRing(ringPane, this.hoverSize, this.thumbSize)
+    this.cluster.on('clustermouseover', (ev) => {
+      const e = ev as L.LeafletMouseEvent
+      this.showRing(e.propagatedFrom as L.MarkerCluster, e.originalEvent)
+    })
+    this.cluster.on('clustermouseout clusterclick', () => this.ring.hide())
+    // A press starts a click, a drag or a menu; groups are re-created when the map zooms.
+    el.addEventListener('mousedown', () => this.ring.hide(), true)
+    this.map.on('movestart zoomstart', () => this.ring.hide())
+
     // The beam lies under the markers and over the tracks (§ 4.20).
     this.map.createPane('beam').style.zIndex = '460'
     this.beamRenderer = L.svg({ pane: 'beam', padding: 0.5 })
@@ -369,10 +388,32 @@ export class MapView {
     )
   }
 
+  /**
+   * The thumbnails of a group (tz.md, § 4.8.2.1), the earliest photo first; not while something is
+   * dragged and not around the middle of an open fan.
+   */
+  private showRing(group: L.MarkerCluster, e: MouseEvent): void {
+    if (this.still || e.buttons !== 0) return
+    if ((this.cluster as unknown as GroupLayer)._spiderfied === (group as unknown as GroupNode)) return
+    // Ids follow the strip, which is in time order.
+    const ids = group.getAllChildMarkers().flatMap((m) => this.photoOf.get(m) ?? [])
+    const photos = ids.sort((a, b) => a - b).map((id) => ({ url: thumbUrl(this.generation, id), name: this.photos[id]?.name ?? '', selected: this.thumbs && this.selected.has(id) }))
+    const icon = (group as unknown as ClusterNode)._icon
+    if (!icon) return
+    const { x, y } = this.map.latLngToLayerPoint(group.getLatLng())
+    // In the thumbnail mode the photos turn where the group's thumbnail stands, always above the point.
+    if (this.thumbs) return this.ring.show({ x, y, radius: 0, icon }, photos, false)
+    const radius = icon.offsetHeight / 2
+    const above = this.map.latLngToContainerPoint(group.getLatLng()).y - radius
+    const below = this.map.getSize().y - above - 2 * radius
+    this.ring.show({ x, y, radius, icon }, photos, above < this.ring.reach && below > above)
+  }
+
   /** Markers or thumbnails on the map (tz.md, § 4.8.3); the view stays. */
   setThumbnails(on: boolean): void {
     if (on === this.thumbs) return
     this.thumbs = on
+    this.ring.hide()
     // Before clearLayers, which also closes an open fan.
     ;(this.cluster.options as L.MarkerClusterGroupOptions).spiderfyDistanceMultiplier = this.fanSpacing()
     this.cluster.clearLayers()
@@ -423,6 +464,7 @@ export class MapView {
    * photos with coordinates, or without `fit` (the folder of the last run), the map stays (§ 7.3).
    */
   setPhotos(photos: Photo[], generation: number, fit: boolean): void {
+    this.ring.hide()
     this.generation = generation
     this.cluster.clearLayers()
     this.markers.clear()
@@ -461,6 +503,7 @@ export class MapView {
   setStill(on: boolean): void {
     if (on === this.still) return
     this.still = on
+    this.ring.hide()
     this.el.classList.toggle('map-still', on)
     const m = this.map
     for (const handler of [m.dragging, m.scrollWheelZoom, m.boxZoom, m.keyboard, m.touchZoom]) {
@@ -545,6 +588,7 @@ export class MapView {
    * their markers. The view does not change.
    */
   setShown(shown: ReadonlySet<number>): void {
+    this.ring.hide()
     this.shown = shown
     const add: L.Marker[] = []
     const remove: L.Marker[] = []
