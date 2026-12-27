@@ -70,7 +70,7 @@ How to do things — in [questions and answers](FAQ.md).
 
   ![Shift + drop of a camera photo onto a phone photo — the strip falls into the real order](docs/img/clock-by-photo.webp)
 
-- **Map** — OpenStreetMap, Esri and Google satellite, OpenTopoMap; markers or photo thumbnails, nearby ones grouped; point at a group and its photos go by in a carousel.
+- **Map** — OpenStreetMap, Esri and Google satellite, OpenTopoMap; markers or photo thumbnails, nearby ones grouped; click a group or point at it to see its photos.
 
   ![T switches the map between markers and photo thumbnails](docs/img/map-thumbnails.webp)
 
