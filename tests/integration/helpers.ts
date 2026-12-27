@@ -65,3 +65,28 @@ export async function writeTags(et: ExifTool, file: string, tags: string[]): Pro
     throw new Error(`exiftool write failed: ${stdout.toString()} ${stderr}`)
   }
 }
+
+/** A small JPEG XL picture, 32 × 24, as a bare codestream: the image library cannot make one. */
+export const JXL_CODESTREAM = Buffer.from(
+  '/wrFBgAVSAAsBTF19BLGZnthkJBwgmyKVWTPm5+8sG+lb/FILnQ6DnnPhHHIBEPYGBpqLdwBACqkQCpsVSTz8nIyJ8abGIwBnBQA6CZtBB8w7q' +
+  'wvU9YjfnvMAE50x0Wm5u9rW8QwUaSideubZDBh1SKOzAQmG/0oLZukTPBwYwF9jHiudDTnYcPgGT3nq6DFq03RifjkWXP/t20nuiUB8KLXRuTM' +
+  'GyaQzZkW5+oLkkctq0wawQy6xWHyWMqAAT5fnWeXnWD4La7y/AXOyojh+CrqGatAuFDq0nOI1MOet+d9o/oukQAIXAzRQ3Afuawx9zCXj9EsJq' +
+  'DS1ScHPHDwn3cIxngM92l6VXANUOB6H50j4gKWXMn04/AdjfztOhRCC/yfRu5A7H/He5h2DH3uuzoMTsT8ts4w48ZZ67296FIikIz3O/dk9NlA' +
+  'Io+wlQpa4nt1eH8=',
+  'base64'
+)
+
+/** The same picture in the container of JPEG XL, as cameras and Lightroom write it. */
+export function jxlFile(): Buffer {
+  const box = (type: string, data: Buffer): Buffer => {
+    const head = Buffer.alloc(8)
+    head.writeUInt32BE(8 + data.length)
+    head.write(type, 4, 'latin1')
+    return Buffer.concat([head, data])
+  }
+  return Buffer.concat([
+    box('JXL ', Buffer.from([0x0d, 0x0a, 0x87, 0x0a])),
+    box('ftyp', Buffer.from('jxl \0\0\0\0jxl ', 'latin1')),
+    box('jxlc', JXL_CODESTREAM)
+  ])
+}

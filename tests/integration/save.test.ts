@@ -7,7 +7,7 @@ import type { LatLon, Photo } from '@shared/photo'
 import { scanFolder, type ScannedFolder } from '../../src/main/folder'
 import { savePhotos, type SaveLog, type SaveOutcome } from '../../src/main/save'
 import { samsungTrailer } from '../unit/samsung-trailer'
-import { copyMaster, hasMaster, makeJpeg, newExifTool, tempDir, writeTags } from './helpers'
+import { copyMaster, hasMaster, JXL_CODESTREAM, jxlFile, makeJpeg, newExifTool, tempDir, writeTags } from './helpers'
 
 const et = newExifTool()
 afterAll(() => et.close())
@@ -283,6 +283,33 @@ describe('saving generated cases', () => {
     expect(outcome.saved.map((s) => s.photo.altitude).sort()).toEqual([-430.5, 1801].sort())
     const again = await scanFolder(dir, et)
     expect(again.photos.map((p) => p.altitude).sort()).toEqual([-430.5, 1801].sort())
+  })
+
+  it('JPEG XL: coordinates, address and altitude in the file itself, the picture is the same (§ 3.3.2)', async () => {
+    const dir = join(tmp.dir, 'jxl')
+    mkdirSync(dir)
+    writeFileSync(join(dir, 'boxes.jxl'), jxlFile())
+    writeFileSync(join(dir, 'bare.jxl'), JXL_CODESTREAM)
+    const before = await scanFolder(dir, et)
+    expect(before.photos).toHaveLength(2)
+    expect(before.photos.every((p) => !p.error && !p.coords)).toBe(true)
+    const place = { lat: -33.8568, lon: 151.2153 }
+    const address = { country: 'Україна', countryCode: 'UA', state: 'Львівська область', city: 'Львів', location: 'площа Ринок, 1' }
+    const photos = [...before.photos]
+    const meta = photos.map((p) => ({ coords: p.coords, address: p.address, altitude: p.altitude }))
+    for (const ch of assignCoords(photos, meta, [0, 1], place)) photos[ch.id] = ch
+    for (const ch of assignAddress(photos, meta, [0, 1], address)) photos[ch.id] = ch
+    for (const ch of assignAltitude(photos, meta, [0, 1], 12.5)) photos[ch.id] = ch
+    const items = photos.map((p) => ({ photo: p, source: before.sources[p.id]!, old: null }))
+    expect((await savePhotos(et, items, memoryLog())).failed).toEqual([])
+    const after = await scanFolder(dir, et)
+    for (const p of after.photos) {
+      near(p.coords, place)
+      expect(p.address, p.name).toEqual(address)
+      expect(p.altitude, p.name).toBe(12.5)
+      expect(readFileSync(p.path).includes(JXL_CODESTREAM), p.name).toBe(true)
+    }
+    expect(readdirSync(dir).sort()).toEqual(['bare.jxl', 'boxes.jxl'])
   })
 
   it('a Samsung JPEG without the end-of-image marker is repaired and written; with a damaged Samsung block it is not (§ 6.3)', async () => {

@@ -8,6 +8,9 @@ import type { ExifTool } from './exiftool'
 import { rereadCoords, type PhotoSource, type RereadCoords } from './folder'
 import { filesOfItem, pairMeta } from './raw-jpeg'
 
+/** What exiftool says of a JPEG XL file that is only the picture, without the container of the format. */
+const BARE_JXL = 'Will wrap JXL codestream'
+
 /** Logging used by saving; main passes electron-log, tests a stub. */
 export interface SaveLog {
   info(msg: string): void
@@ -64,7 +67,10 @@ export async function runStep(exiftool: ExifTool, step: WriteStep, agent?: strin
     const existing = step.create ? [] : historyOf((await exiftool.json(['-n', '-struct', '-XMP-xmpMM:History', step.path]))[0])
     args = [...args, ...historyArgs(existing, agent, historyWhen(new Date()), step.create)]
   }
-  const res = await writeFileTags(exiftool, args, step.path)
+  let res = await writeFileTags(exiftool, args, step.path)
+  // A bare JPEG XL picture has no place for metadata: exiftool asks for leave (-m) to put it into the
+  // container of the format. The picture itself stays as it is.
+  if (!res.ok && res.error.includes(BARE_JXL)) res = await writeFileTags(exiftool, ['-m', ...args], step.path)
   if (res.ok) return
   if (!step.create && res.error.includes(NO_EOI) && (await writeRepaired(exiftool, args, step.path))) {
     log?.info(`Repaired: ${step.path}: the missing end-of-image marker (FF D9) was added before the Samsung block; the picture is the same`)

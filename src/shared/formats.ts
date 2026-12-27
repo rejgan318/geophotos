@@ -10,6 +10,7 @@ export type PreviewKind =
   | 'image' // decoded directly (JPEG, PNG, WebP, AVIF, TIFF)
   | 'embedded' // embedded JPEG preview extracted by exiftool (RAW, DNG)
   | 'heic' // embedded JPEG preview, or full HEIC decoding when there is none
+  | 'jxl' // decoded by Chromium: the image library does not read it (JPEG XL)
   | 'system' // the thumbnail of the system, as Explorer shows it (videos, § 3.3.6)
   | 'track' // the shape of a track, drawn by the program (tz.md, § 3.9.3)
 
@@ -24,6 +25,7 @@ export interface FormatInfo {
 
 const FILE_IMAGE = ['jpg', 'jpeg', 'jpe', 'png', 'webp', 'avif', 'tif', 'tiff']
 const FILE_HEIC = ['heic', 'heif', 'hif']
+const FILE_JXL = ['jxl']
 const RAW_XMP = [
   'cr2', 'cr3', 'crw', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'arq', 'raf', 'rw2', 'rwl', 'raw',
   'orf', 'ori', 'pef', 'srw', '3fr', 'fff', 'iiq', 'x3f', 'gpr', 'erf', 'mef', 'mos', 'mrw',
@@ -48,6 +50,7 @@ const video = (write: WriteMode, ext: string): FormatInfo =>
 const FORMATS = new Map<string, FormatInfo>([
   ...FILE_IMAGE.map((e) => [e, photo('file', false, 'image')] as const),
   ...FILE_HEIC.map((e) => [e, photo('file', false, 'heic')] as const),
+  ...FILE_JXL.map((e) => [e, photo('file', false, 'jxl')] as const),
   // DNG is written inside, like Lightroom does (§ 3.3.2).
   ['dng', photo('file', true, 'embedded')],
   ...RAW_XMP.map((e) => [e, photo('xmp', true, 'embedded')] as const),
