@@ -44,9 +44,13 @@ local function filesOf( catalog, photos )
 	return files, missing
 end
 
--- "start" does not wait for the program to close; the outer quotes are for cmd.exe.
+-- "start" does not wait for the program to close; the outer quotes are for cmd.exe. Each command
+-- in a task of its own: should Lightroom wait for GeoPhotos all the same, the others still go.
 local function run( program, arguments )
-	LrTasks.execute( '"start "" "' .. program .. '"' .. arguments .. ' >nul 2>nul"' )
+	LrTasks.startAsyncTask( function()
+		LrTasks.execute( '"start "" "' .. program .. '"' .. arguments .. ' >nul 2>nul"' )
+	end )
+	LrTasks.sleep( 0.2 )
 end
 
 LrTasks.startAsyncTask( function()

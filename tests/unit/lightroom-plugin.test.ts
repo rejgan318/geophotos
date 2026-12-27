@@ -33,6 +33,7 @@ const LIGHTROOM = `
     },
     LrTasks = {
       startAsyncTask = function( f ) f() end,
+      sleep = function() end,
       execute = function( command ) commands[ #commands + 1 ] = command return 0 end,
     },
   }
