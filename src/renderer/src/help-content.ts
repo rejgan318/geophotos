@@ -61,6 +61,7 @@ export const SECTIONS: Section[] = [
       { action: 'help.action.boxSelect', text: 'help.boxSelect' },
       { action: 'help.action.direction', text: 'help.direction' },
       { action: 'help.action.rightClickMap', text: 'help.rightClickMap' },
+      { action: 'help.action.rightClickGroup', text: 'help.rightClickGroup' },
       { action: 'help.action.zoomPhoto', text: 'help.zoomPhoto' },
       { action: 'help.action.dropFromExplorer', text: 'help.dropFromExplorer' }
     ]

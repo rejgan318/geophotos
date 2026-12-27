@@ -104,6 +104,8 @@ export interface MapHandlers {
   onMarkerClick(photoId: number, mods: { ctrl: boolean; shift: boolean }): void
   /** A right click on the marker of a photo (not of a group): its context menu (tz.md, § 4.19). */
   onMarkerContextMenu(photoId: number, x: number, y: number): void
+  /** A right click on a group: the photos in it, the earliest first (tz.md, § 4.19). */
+  onGroupContextMenu(photoIds: number[], x: number, y: number): void
   /** A marker was dragged to a new point: all photos at its old point move there (§ 4.7). */
   onMarkerMoved(photoId: number, to: LatLon): Promise<void>
   /** A group that fans out on a click was dragged from one point to another (§ 4.7): its photos. */
@@ -297,6 +299,12 @@ export class MapView {
     // run before the groups are redrawn, and a far move would lose the mark.
     this.map.whenReady(() => this.map.on('zoomend moveend', () => this.highlightGroups()))
     this.cluster.on('animationend spiderfied unspiderfied', () => this.highlightGroups())
+    this.cluster.on('clustercontextmenu', (ev) => {
+      const e = ev as L.LeafletMouseEvent
+      e.originalEvent.preventDefault()
+      const ids = (e.propagatedFrom as L.MarkerCluster).getAllChildMarkers().flatMap((m) => this.photoOf.get(m) ?? [])
+      if (ids.length) this.h.onGroupContextMenu(ids.sort((a, b) => a - b), e.originalEvent.clientX, e.originalEvent.clientY)
+    })
     // The library leaves a fanned-out group half-seen at its point; thumbnails would cover it only
     // in part, so in the thumbnail mode it is hidden until the fan closes (then it is shown again).
     this.cluster.on('spiderfied', (e) => {

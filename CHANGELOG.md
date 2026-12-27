@@ -6,6 +6,19 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.61.0 — Undo after saving, groups, several folders, coordinates in the search — 2026-12-27
+
+**Added**
+- A right click on a group on the map selects all its photos and opens the usual menu; the group does not open (author's decision 2026-12-27).
+- The search field (Ctrl+F) takes coordinates, a map link, a Plus Code — all that Ctrl+V understands: Enter goes to the point and puts the mark (author's decision 2026-12-27).
+- Several folders dropped into the window at once all open, as one strip; before, only the first did (author's decision 2026-12-27).
+- If some of the photos dropped onto a track have no place on it, the status bar says how many were placed (author's decision 2026-12-27).
+
+**Changed**
+- Ctrl+Z works after saving, too, and after adding or taking off photos: the old coordinates come back as an unsaved change (author's decision 2026-12-27). Taking off the strip (Del) can be redone (Ctrl+Y).
+- The list of places below the search field (Ctrl+F): favorites show their key on the right, "Ctrl+1"…"Ctrl+9"; recent places no longer have numbers, Alt + digit or choosing by a digit — a click, or the arrows and Enter (author's decision 2026-12-27).
+- The settings file: defaults changed in a new version reach a file already created; your own values stay (author's decision 2026-12-27).
+
 ## 0.60.0 — a group dragged on the map, Samsung panoramas — 2026-12-27
 
 **Added**

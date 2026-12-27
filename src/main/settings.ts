@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import Ajv, { type ErrorObject } from 'ajv'
 import {
   applyEdits,
@@ -154,6 +155,43 @@ export function setUserSetting(
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const edits = modify(text, field, value, { formattingOptions: { ...FORMAT, eol } })
   writeFileSync(userPath, applyEdits(text, edits), 'utf8')
+}
+
+/** The default settings as the program ships them (without `$schema`). */
+export function defaultSettings(defaultsPath: string): Record<string, unknown> {
+  const { $schema: _schema, ...fields } = readJsonc(defaultsPath).value as Record<string, unknown>
+  return fields
+}
+
+/**
+ * A newer version changed some defaults (tz.md, § 8.3): in the user file, which was written with
+ * all of them, the old ones (`before` — the defaults of the last run) give way to the new. A value
+ * that differs from the old default is the user's own and stays, as do the comments. A field the
+ * new version no longer has goes, if the user left it alone. Returns the fields changed.
+ */
+export function refreshDefaults(paths: SettingsPaths, before: Record<string, unknown> | null): string[] {
+  if (!before || !existsSync(paths.user)) return []
+  const user = readJsonc(paths.user)
+  if (user.problems.length || !isObject(user.value)) return []
+  const changed: string[] = []
+  const walk = (was: Record<string, unknown>, now: Record<string, unknown>, own: Record<string, unknown>, path: string[]): void => {
+    for (const key of Object.keys(was)) {
+      if (!(key in own)) continue
+      const at = [...path, key]
+      if (isObject(was[key]) && isObject(now[key]) && isObject(own[key])) walk(was[key], now[key], own[key], at)
+      else if (isDeepStrictEqual(own[key], was[key]) && !isDeepStrictEqual(now[key], was[key])) {
+        if (key in now) setUserSetting(paths.user, paths.schema, paths.defaults, at, now[key])
+        else removeUserSetting(paths.user, at)
+        changed.push(at.join('.'))
+      }
+    }
+  }
+  walk(before, defaultSettings(paths.defaults), user.value, [])
+  return changed
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v)
 }
 
 /**

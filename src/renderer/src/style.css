@@ -736,7 +736,7 @@ body.grid.grid-photo #strip {
   background: #e3efff;
 }
 
-/* The places (tz.md, § 5.3): the number, the name and the star. */
+/* The places (tz.md, § 5.3): the name, the key of a favourite and the star. */
 .search-history li {
   display: flex;
   align-items: center;
@@ -751,13 +751,10 @@ body.grid.grid-photo #strip {
   text-overflow: ellipsis;
 }
 
-/* The number of a place (tz.md, § 5.3): the history (digit + Enter, Alt + digit), the first nine
-   favourites (Ctrl + digit). */
-.search-num {
+/* The key of a favourite place, Ctrl+1…9 (tz.md, § 5.3): pale, as the keys in a menu. */
+.search-key {
   flex: none;
-  width: 12px;
   color: #888;
-  text-align: right;
 }
 
 /* The star of a place (tz.md, § 5.3): empty in the history, filled for a favourite. */

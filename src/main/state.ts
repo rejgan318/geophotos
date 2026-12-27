@@ -49,6 +49,11 @@ export interface AppState {
    * their comments (`addUserSetting`): each is added once, so one the user removed does not come back.
    */
   settingsAdded: string[]
+  /**
+   * The default settings of the version that ran last (tz.md, § 8.3): what is still the same in the
+   * user settings file was not changed by the user. Null — before 0.61.0.
+   */
+  settingsDefaults: Record<string, unknown> | null
 }
 
 /** A project (tz.md, § 3.1) as kept between runs: with its current photo and the strip scroll. */
@@ -85,7 +90,7 @@ export interface MapState {
   thumbnails: boolean
 }
 
-const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [] }
+const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [], settingsDefaults: null }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -163,7 +168,8 @@ export function readState(file: string): AppState {
       places: (Array.isArray(v['places']) ? v['places'] : []).map(validPlace).filter((p): p is Place => !!p).slice(0, RECENT_PLACES),
       favorites: validFavorites(v['favorites']),
       eggs: validFoundEggs(v['eggs']),
-      settingsAdded: (Array.isArray(v['settingsAdded']) ? v['settingsAdded'] : []).filter((s): s is string => typeof s === 'string')
+      settingsAdded: (Array.isArray(v['settingsAdded']) ? v['settingsAdded'] : []).filter((s): s is string => typeof s === 'string'),
+      settingsDefaults: isObj(v['settingsDefaults']) ? v['settingsDefaults'] : null
     }
   } catch {
     return { ...EMPTY }
