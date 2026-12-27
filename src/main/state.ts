@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { dirname } from 'node:path'
 import { applyEdits, modify, parse } from 'jsonc-parser'
 import { MAX_RECENT } from '@shared/recent'
-import { isStripPosition, type StripPosition } from '@shared/ipc'
+import { isStripPosition, validVideoSound, type StripPosition, type VideoSound } from '@shared/ipc'
 import { GRID_THUMB, validGridThumb, validStripThumb } from '@shared/context-menu'
 import { validFoundEggs, type FoundEgg } from '@shared/eggs'
 import { RECENT_PLACES, validFavorites, validPlace, type Place } from '@shared/search'
@@ -38,6 +38,8 @@ export interface AppState {
   gridThumb: number
   /** Size of the thumbnails in the strip, px (§ 4.1). */
   stripThumb: number
+  /** The sound of videos in the photo view (§ 4.14). */
+  videoSound: VideoSound
   /** The search history: places found and gone to, latest first (§ 5.3). */
   places: Place[]
   /** Favourite places, in the order they were added (§ 5.3). */
@@ -90,7 +92,7 @@ export interface MapState {
   thumbnails: boolean
 }
 
-const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, places: [], favorites: [], eggs: [], settingsAdded: [], settingsDefaults: null }
+const EMPTY: AppState = { recentFolders: [], lastSession: null, projects: [], window: null, map: null, addFolder: null, stripPosition: 'bottom', gridThumb: GRID_THUMB.normal, stripThumb: GRID_THUMB.normal, videoSound: { volume: 1, muted: false }, places: [], favorites: [], eggs: [], settingsAdded: [], settingsDefaults: null }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -165,6 +167,7 @@ export function readState(file: string): AppState {
       stripPosition: isStripPosition(v['stripPosition']) ? v['stripPosition'] : 'bottom',
       gridThumb: validGridThumb(v['gridThumb']),
       stripThumb: validStripThumb(v['stripThumb']),
+      videoSound: validVideoSound(v['videoSound']),
       places: (Array.isArray(v['places']) ? v['places'] : []).map(validPlace).filter((p): p is Place => !!p).slice(0, RECENT_PLACES),
       favorites: validFavorites(v['favorites']),
       eggs: validFoundEggs(v['eggs']),

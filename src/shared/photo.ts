@@ -131,8 +131,8 @@ export interface Photo {
   clock?: number
   /** Model of the camera or phone, as written in the file (photo view, tz.md, 0.36.0). Absent if not written. */
   camera?: string
-  /** A video (tz.md, § 3.3.6): its length in seconds, null if unknown. Absent for photos. */
-  video?: { duration: number | null }
+  /** A video (tz.md, § 3.3.6): its length in seconds, null if unknown; `sound` — the file has it. Absent for photos. */
+  video?: { duration: number | null; sound?: true }
   /**
    * A track (tz.md, § 3.9): an item of the strip that is not a photo — no coordinates of its own,
    * never edited or saved, not counted or filtered. Absent for photos and videos.
@@ -163,7 +163,15 @@ export function fileSizeParts(bytes: number): { value: number; digits: number; u
   return { value: Number(v.toFixed(digits)), digits, unit: units[i]! }
 }
 
-/** "0:47", "1:02:03": length of a video (tz.md, § 4.13). */
+/**
+ * Length of a video (tz.md, § 4.13): the part of a second is dropped, as players and Explorer do —
+ * the player of the photo view shows its own next to it.
+ */
+export function videoLengthText(seconds: number): string {
+  return durationText(Math.floor(seconds))
+}
+
+/** "0:47", "1:02:03", to the nearest second. */
 export function durationText(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   const h = Math.floor(s / 3600)

@@ -6,6 +6,15 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.63.0 — videos play in the photo view — 2026-12-27
+
+**Added**
+- Videos play in the photo view (author's decision 2026-12-27): Space on a video, or an arrow to it, and it plays at once with its sound. The player's panel has pause, seeking, volume and full screen; the volume is remembered. Space and Esc go back to the map, as with photos. The program has not grown: Electron itself plays them.
+
+**Changed**
+- The "Open in Player" button is only for videos the program cannot play itself (old AVI, MPG) or plays without sound.
+- The length of a video is shown without the part of a second, as the player and Explorer show it; it used to be rounded and could be a second longer.
+
 ## 0.62.0 — RAW+JPEG as one photo — 2026-12-27
 
 **Added**

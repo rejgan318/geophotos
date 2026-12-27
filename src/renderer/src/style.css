@@ -372,6 +372,31 @@ body.grid.grid-photo #strip {
   background: transparent;
 }
 
+/* A video in the photo view with the player's own panel (tz.md, § 4.14). */
+#viewer .viewer-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  outline: none;
+}
+
+/* The still frame would show at the edges: its proportions may differ a little. */
+#viewer.viewer-playing > img,
+#viewer.viewer-playing > .viewer-placeholder {
+  visibility: hidden;
+}
+
+/* A video that plays without its sound: the button is away from the panel. */
+#viewer.viewer-playing .viewer-play {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  left: auto;
+  transform: none;
+}
+
 /* "Open in Player" of the photo view of a video (tz.md, § 4.14). */
 .viewer-play {
   position: absolute;

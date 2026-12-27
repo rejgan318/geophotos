@@ -907,7 +907,9 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     can: () => !!folder && !saving && [...sel.ids].some((id) => !isTrackId(id)),
     to: (at) => void setCoords([...sel.ids].filter((id) => !isTrackId(id)), at)
   })
-  const viewer = new PhotoView(byId('viewer'), t, (id) => void window.geophotos.openInPlayer(id))
+  const viewer = new PhotoView(byId('viewer'), t, (id) => void window.geophotos.openInPlayer(id), init.videoSound, (sound) =>
+    window.geophotos.action({ type: 'videoSound', sound })
+  )
   // The samples of the map in the help have its colours (the first track colour for a track).
   const help = new HelpView(t, {
     marker: init.map.markers.color,
@@ -1014,6 +1016,13 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       if (isTextInput(e.target)) return
+      // A video in full screen (tz.md, § 4.14): Esc leaves the full screen first.
+      if (e.key === 'Escape' && document.fullscreenElement) {
+        e.preventDefault()
+        e.stopPropagation()
+        void document.exitFullscreen()
+        return
+      }
       // Esc leaves the grid (tz.md, § 4.17), also from the photo view opened in it.
       if (e.key === 'Escape' && grid) {
         e.preventDefault()
@@ -1324,6 +1333,8 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
   /** Saving waits for addresses and altitudes: Esc cancels it (§ 5.5, 0.49.0). */
   let saveWaiting = false
   window.geophotos.onSaveState((s) => {
+    // A video in the photo view stops while files are written (§ 4.14); waiting writes nothing.
+    if (s.phase !== 'waiting') viewer.hold(s.phase === 'progress' || s.phase === 'utility')
     // Saving waits for the addresses and altitudes (§§ 5.5, 5.6): the overlay says how many are left.
     if (s.phase === 'waiting') {
       progressText.textContent = t('save.waiting', { count: s.left })

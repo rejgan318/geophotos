@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatWallTime } from '@shared/date-format'
 import { dateFromName, isCameraVideo, videoDate, wallTime, zoneAt } from '@shared/dates'
 import { firstTrackPoint, pickAltitude, pickCoords, pickDate, readError, toPhoto, videoDuration } from '@shared/metadata'
-import { durationText, fileSizeParts } from '@shared/photo'
+import { durationText, fileSizeParts, videoLengthText } from '@shared/photo'
 import { assignAddress, assignCoords, dropOnPhoto } from '@shared/edits'
 import { pointsWithoutAddress } from '@shared/geocode'
 import { pointsWithoutAltitude } from '@shared/elevation'
@@ -185,6 +185,8 @@ describe('video metadata (§ 3.3.6)', () => {
     expect(durationText(16.24)).toBe('0:16')
     expect(durationText(339)).toBe('5:39')
     expect(durationText(3723)).toBe('1:02:03')
+    // As the player and Explorer show it: the part of a second is dropped.
+    expect([15.6, 38.96, 62.68, 55, 0.7].map(videoLengthText)).toEqual(['0:15', '0:38', '1:02', '0:55', '0:00'])
   })
 
   it('file size for the status bar (§ 4.13): 1024-based, one decimal under 10', () => {

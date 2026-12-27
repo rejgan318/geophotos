@@ -1,7 +1,7 @@
 import { clockText } from '@shared/clock'
 import type { Translate } from '@shared/i18n'
 import { formatInstant, formatWallTime } from '@shared/date-format'
-import { addressText, altitudeText, durationText, fileSizeParts, formatCoords, type Photo } from '@shared/photo'
+import { addressText, altitudeText, durationText, fileSizeParts, formatCoords, videoLengthText, type Photo } from '@shared/photo'
 
 /** Regional format of the system for dates (tz.md, § 4.13); set once at start. */
 let dateLocale = 'en-US'
@@ -61,14 +61,14 @@ export function statusParts(p: Photo, t: Translate): { name: string; rest: strin
   // The time with the correction of the camera's clock, marked (tz.md, § 3.9.8).
   const rest = [p.clock ? `${photoDate(p, t)} (${clockText(p.clock)})` : photoDate(p, t)]
   if (p.size !== undefined) rest.push(fileSize(p.size, t))
-  if (p.video?.duration != null) rest.push(durationText(p.video.duration))
+  if (p.video?.duration != null) rest.push(videoLengthText(p.video.duration))
   return { name: p.name, rest }
 }
 
 /** Name and date, and the length of a video: "MVI_0592.MOV · 2010-08-21 05:32:16 · 0:15". */
 export function nameLine(p: Photo, t: Translate): string {
   const parts = [p.name, photoDate(p, t)]
-  if (p.video?.duration != null) parts.push(durationText(p.video.duration))
+  if (p.video?.duration != null) parts.push(videoLengthText(p.video.duration))
   return parts.join(' · ')
 }
 
@@ -88,7 +88,7 @@ export function photoTooltip(p: Photo, t: Translate): string {
   const lines = [p.name, photoDate(p, t), photoCoords(p, t)]
   if (p.live) lines.splice(1, 0, t('photo.live'))
   if (p.video) {
-    lines.splice(1, 0, p.video.duration === null ? t('photo.video') : t('photo.videoLength', { length: durationText(p.video.duration) }))
+    lines.splice(1, 0, p.video.duration === null ? t('photo.video') : t('photo.videoLength', { length: videoLengthText(p.video.duration) }))
   }
   if (p.modified) lines.push(t('photo.modified'))
   if (p.error) lines.push(t('photo.readError', { error: p.error }))
@@ -104,6 +104,6 @@ export function badgeTitles(p: Photo, t: Translate): { coords?: string; address?
   if (p.coords) r.coords = formatCoords(p.coords)
   if (p.address) r.address = addressText(p.address)
   if (p.altitude !== null) r.altitude = altitudeText(p.altitude)
-  if (p.video) r.video = p.video.duration === null ? t('photo.video') : durationText(p.video.duration)
+  if (p.video) r.video = p.video.duration === null ? t('photo.video') : videoLengthText(p.video.duration)
   return r
 }

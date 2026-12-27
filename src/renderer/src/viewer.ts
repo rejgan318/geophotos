@@ -1,5 +1,5 @@
 import type { Translate } from '@shared/i18n'
-import { fullUrl, liveUrl, thumbUrl } from '@shared/ipc'
+import { fullUrl, liveUrl, thumbUrl, videoUrl, type VideoSound } from '@shared/ipc'
 import type { Photo } from '@shared/photo'
 import { addressText, altitudeText } from '@shared/photo'
 import { clampZoom, doubleClickWidth, fitWidth, maxWidth, zoomAt, type Point, type Size, type Zoom } from '@shared/photo-zoom'
@@ -8,6 +8,9 @@ import { FILE_SVG } from './icons'
 
 /** One step of «+» / «−» in the photo view. */
 const KEY_STEP = Math.SQRT2
+
+/** After this long of playing, s, a video whose sound is not decoded at all is taken for one without it. */
+const SOUND_CHECK = 0.7
 
 /** How far Ctrl + an arrow moves the zoomed photo: a quarter of the view, as the map (§ 4.4.1). */
 const PAN_STEP = 0.25
@@ -47,12 +50,20 @@ export class PhotoView {
   /** The next `load` of the image is the full one replacing the view's image: the zoom stays. */
   private swapping = false
   private drag: { x: number; y: number } | null = null
+  /** The player of the video shown (§ 4.14); null — a photo, or a video that does not play here. */
+  private player: HTMLVideoElement | null = null
+  /** Files are being written: where the video was stopped and whether it was playing. */
+  private held: { time: number; playing: boolean } | null = null
+  private videoVersion = 0
 
   constructor(
     private readonly el: HTMLElement,
     private readonly t: Translate,
     /** "Open in Player" of a video (§ 4.14). */
-    onPlay: (id: number) => void
+    onPlay: (id: number) => void,
+    /** The sound of videos, kept between them and between runs (§ 4.14). */
+    private sound: VideoSound,
+    private readonly onSound: (sound: VideoSound) => void
   ) {
     this.img = document.createElement('img')
     this.img.alt = ''
@@ -122,6 +133,7 @@ export class PhotoView {
     this.el.hidden = !on
     if (!on) {
       this.stopLive()
+      this.stopVideo()
       // Shown again: the video plays again, the photo is fitted again (§ 4.14.1).
       this.shownUrl = ''
       this.resetZoom()
@@ -133,9 +145,10 @@ export class PhotoView {
     this.photoId = photo?.id ?? null
     this.generation = generation
     this.video = !!photo?.video
-    this.play.hidden = !photo?.video
     if (!photo) {
       this.stopLive()
+      this.stopVideo()
+      this.play.hidden = true
       this.caption.replaceChildren()
       this.img.hidden = true
       this.img.removeAttribute('src')
@@ -166,12 +179,32 @@ export class PhotoView {
     if (url === this.shownUrl) return
     this.shownUrl = url
     this.stopLive()
+    this.stopVideo()
+    // "Open in Player" — only for what does not play here (§ 4.14); known once it is tried.
+    this.play.hidden = true
     // Another photo: fitted, its own full image (§ 4.14.1).
     this.resetZoom()
     // The previous image stays until the next one is ready, so switching does not flash.
     this.img.src = url
     // A live photo plays its video once, muted, then the photo stays (tz.md, § 3.3.7).
     if (photo.live) this.playLive(liveUrl(generation, photo.id))
+    if (photo.video) this.playVideo(photo.video.sound === true)
+  }
+
+  /**
+   * Files are being written (§ 4.14): the video stops, then goes on from the same place — read
+   * anew, as its own file may be another one now.
+   */
+  hold(on: boolean): void {
+    const v = this.player
+    if (on) {
+      if (!v || this.held) return
+      this.held = { time: v.currentTime, playing: !v.paused && !v.ended }
+      v.pause()
+    } else if (v && this.held && this.photoId !== null) {
+      this.videoVersion++
+      v.src = videoUrl(this.generation, this.photoId, this.videoVersion)
+    }
   }
 
   /** «+» / «−» (§ 4.14.1): zoom at the centre of the view. */
@@ -350,6 +383,64 @@ export class PhotoView {
     this.img.style.left = `${(view.w - w) / 2 + this.zoom.x}px`
     this.img.style.top = `${(view.h - h) / 2 + this.zoom.y}px`
     this.el.classList.toggle('viewer-zoomed', !this.fitted)
+  }
+
+  /**
+   * The video plays at once with its sound, in the player Chromium has (§ 4.14). What it cannot
+   * open, or plays without the picture (old AVI, MPG, MJPEG), stays a still frame with "Open in
+   * Player"; without the sound only (AC-3) — plays, with the button too.
+   */
+  private playVideo(hasSound: boolean): void {
+    const v = document.createElement('video') as HTMLVideoElement & { webkitAudioDecodedByteCount?: number }
+    this.player = v
+    v.className = 'viewer-video'
+    v.controls = true
+    // The panel: play, time, seeking, volume, full screen — nothing else.
+    v.setAttribute('controlslist', 'nodownload noplaybackrate noremoteplayback')
+    v.disablePictureInPicture = true
+    v.playsInline = true
+    v.volume = this.sound.volume
+    v.muted = this.sound.muted
+    const failed = (): void => {
+      if (this.player !== v) return
+      this.stopVideo()
+      this.play.hidden = false
+    }
+    v.addEventListener('error', failed)
+    v.addEventListener('loadedmetadata', () => {
+      if (this.player !== v) return
+      if (!v.videoWidth) return failed()
+      const held = this.held
+      this.held = null
+      if (held) v.currentTime = held.time
+      if (!held || held.playing) void v.play().catch(() => {})
+    })
+    v.addEventListener('loadeddata', () => {
+      if (this.player === v) this.el.classList.add('viewer-playing')
+    })
+    v.addEventListener('timeupdate', () => {
+      if (this.player === v && hasSound && v.currentTime > SOUND_CHECK && v.webkitAudioDecodedByteCount === 0) this.play.hidden = false
+    })
+    v.addEventListener('volumechange', () => {
+      if (this.player !== v || (v.volume === this.sound.volume && v.muted === this.sound.muted)) return
+      this.sound = { volume: v.volume, muted: v.muted }
+      this.onSound(this.sound)
+    })
+    v.src = videoUrl(this.generation, this.photoId!, this.videoVersion)
+    this.el.insertBefore(v, this.caption)
+  }
+
+  private stopVideo(): void {
+    const v = this.player
+    this.player = null
+    this.held = null
+    this.el.classList.remove('viewer-playing')
+    if (!v) return
+    v.pause()
+    v.remove()
+    // The file is let go at once.
+    v.removeAttribute('src')
+    v.load()
   }
 
   private playLive(src: string): void {
