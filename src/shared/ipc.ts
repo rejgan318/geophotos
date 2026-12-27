@@ -186,6 +186,8 @@ export interface SetCoordsRequest {
   copied?: { address: Address | null; altitude: number | null }
   /** Photos dropped onto a track come one by one: the same group is one Undo step (§ 6.6). */
   group?: number
+  /** A group of the map was dragged from this point to `coords` (§ 4.7): each photo is shifted by as much. */
+  from?: LatLon
 }
 
 /**
@@ -503,14 +505,19 @@ export function parseThumbUrl(
 export function validSetCoords(v: unknown): v is SetCoordsRequest {
   if (!v || typeof v !== 'object') return false
   const r = v as Record<string, unknown>
-  const c = r['coords'] as Record<string, unknown> | null | undefined
+  const c = r['coords']
   const ids = r['ids']
   if (!Array.isArray(ids) || !ids.every((id) => Number.isInteger(id) && (id as number) >= 0)) return false
+  if (r['from'] !== undefined && (c === null || r['copied'] !== undefined || !validPoint(r['from']))) return false
   if (r['copied'] !== undefined && (c === null || !validCopied(r['copied']))) return false
   if (r['group'] !== undefined && !(typeof r['group'] === 'number' && Number.isFinite(r['group']))) return false
-  if (c === null) return true
+  return c === null || validPoint(c)
+}
+
+function validPoint(v: unknown): v is LatLon {
+  if (!v || typeof v !== 'object') return false
+  const c = v as Record<string, unknown>
   return (
-    !!c &&
     typeof c['lat'] === 'number' &&
     typeof c['lon'] === 'number' &&
     Number.isFinite(c['lat']) &&

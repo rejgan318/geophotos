@@ -13,7 +13,7 @@ import { isTrackFile, TRACK_EXTENSIONS, trackPreviewSvg, withTrackColors } from 
 import { EXIFTOOL_DOWNLOAD_URL, exiftoolCandidates } from '@shared/exiftool-places'
 import { cameraKey, clockText, takesClock, withClock, type Clocks } from '@shared/clock'
 import { clockWritePlan } from '@shared/clock-write'
-import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified, refetchAfterMove } from '@shared/edits'
+import { assignAddress, assignAltitude, assignCoords, assignTarget, pastePhotoData, photoCounts, photosAt, photosToSave, isModified, refetchAfterMove, shiftCoords } from '@shared/edits'
 import { checkedAltitude, ELEVATION_BATCH, needsAltitude, pointsWithoutAltitude } from '@shared/elevation'
 import { formatDuration } from '@shared/duration'
 import { pointKey, pointsWithoutAddress } from '@shared/geocode'
@@ -1434,7 +1434,7 @@ async function writeClocks(name: string): Promise<void> {
     sendSaveState({ phase: 'utility', text: t('utility.progress', { name, done, total: run.length }) })
     for (const { e, steps } of run) {
       try {
-        for (const step of steps) await runStep(exiftool, step)
+        for (const step of steps) await runStep(exiftool, step, undefined, log)
         changed.push(e.source.path)
         log.info(`Utility "${name}": ${e.source.path}: ${e.photo.date} — to ${steps.map((s) => (s.create ? `${s.path} (created)` : s.path)).join(', ')}`)
       } catch (err) {
@@ -2293,7 +2293,9 @@ function setCoords(req: unknown): void {
   const changed =
     req.copied && req.coords
       ? pastePhotoData(current.data.photos, current.fileMeta, req.ids, req.coords, req.copied.address, req.copied.altitude)
-      : assignCoords(current.data.photos, current.fileMeta, req.ids, req.coords)
+      : req.from && req.coords
+        ? shiftCoords(current.data.photos, current.fileMeta, req.ids, req.from, req.coords)
+        : assignCoords(current.data.photos, current.fileMeta, req.ids, req.coords)
   if (!changed.length) return
   // How they were: one Undo step (§ 6.6); the photos of one drop onto a track join one step.
   const kind: UndoKind = req.group !== undefined ? 'track' : req.coords === null ? 'clear' : req.copied ? 'paste' : 'place'

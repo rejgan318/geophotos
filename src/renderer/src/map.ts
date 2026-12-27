@@ -84,12 +84,30 @@ interface ClusterNode {
   getLatLng(): L.LatLng
 }
 
+/** Internal parts of a group of Leaflet.markercluster used to drag it (tz.md, § 4.7). */
+interface GroupNode extends L.MarkerCluster {
+  _zoom: number
+  _latlng: L.LatLng
+  _childClusters: GroupNode[]
+  /** Puts the icon where the group is. */
+  update(): this
+}
+
+/** The same for the whole layer of groups. */
+interface GroupLayer {
+  _maxZoom: number
+  _featureGroup: L.FeatureGroup
+  _noanimationUnspiderfy(): void
+}
+
 export interface MapHandlers {
   onMarkerClick(photoId: number, mods: { ctrl: boolean; shift: boolean }): void
   /** A right click on the marker of a photo (not of a group): its context menu (tz.md, § 4.19). */
   onMarkerContextMenu(photoId: number, x: number, y: number): void
   /** A marker was dragged to a new point: all photos at its old point move there (§ 4.7). */
   onMarkerMoved(photoId: number, to: LatLon): Promise<void>
+  /** A group that fans out on a click was dragged from one point to another (§ 4.7): its photos. */
+  onGroupMoved(ids: number[], from: LatLon, to: LatLon): Promise<void>
   /** Photos dragged from the strip were dropped onto the map (§ 4.5); `px` — the drop point on the map. */
   /** `shift` — dropped with Shift: onto a track line it sets the camera's clock (tz.md, § 3.9.8). */
   onDropPhotos(ids: number[], at: LatLon, px: L.Point, shift: boolean): void
@@ -410,6 +428,7 @@ export class MapView {
       if (m) this.markers.set(p.id, m)
     }
     this.cluster.addLayers([...this.markers.values()])
+    this.highlightGroups()
     if (fit) this.fitMarkers()
   }
 
@@ -1062,9 +1081,75 @@ export class MapView {
     g.setAttribute('r', String(this.beamLength))
   }
 
-  /** Groups that hide selected photos get the selected look. */
+  /** The groups that can already be dragged: their handlers are bound once. */
+  private readonly draggableGroups = new WeakSet<GroupNode>()
+
+  /**
+   * A group is dragged as a marker (tz.md, § 4.7) if a click on it fans it out: its photos stand at
+   * one point or a few metres apart. A group that only gathers photos of different places at this
+   * zoom is not. Groups are re-created and change their photos: called with the highlight.
+   */
+  private armGroups(): void {
+    const layer = this.cluster as unknown as GroupLayer
+    layer._featureGroup.eachLayer((l) => {
+      if (!(l instanceof L.MarkerCluster) || !l.dragging) return
+      const group = l as unknown as GroupNode
+      // The same check as the library's own on a click.
+      let bottom = group
+      while (bottom._childClusters.length === 1) bottom = bottom._childClusters[0]!
+      if (bottom._zoom !== layer._maxZoom || bottom.getChildCount() !== group.getChildCount()) {
+        group.dragging!.disable()
+        return
+      }
+      if (!this.draggableGroups.has(group)) {
+        this.draggableGroups.add(group)
+        this.bindGroupDrag(group)
+      }
+      group.dragging!.enable()
+    })
+  }
+
+  private bindGroupDrag(group: GroupNode): void {
+    // The library gives groups no options of markers.
+    Object.assign(group.options, { autoPan: true, autoPanPadding: [50, 50], autoPanSpeed: 10 })
+    let from: L.LatLng | null = null
+    group.on('dragstart', () => {
+      from = group.getLatLng()
+      // Dragged by the middle of its open fan: the fan closes first.
+      ;(this.cluster as unknown as GroupLayer)._noanimationUnspiderfy()
+    })
+    // Taken off the map while dragged (the wheel zoomed it): it stays where it was.
+    group.on('remove', () => {
+      if (from) group._latlng = from
+      from = null
+    })
+    group.on('dragend', () => {
+      if (!from) return
+      const start = from
+      from = null
+      const ids = group.getAllChildMarkers().flatMap((m) => this.photoOf.get(m) ?? [])
+      const dropped = group.getLatLng()
+      const snapped = this.snapToPlaces(this.map.latLngToContainerPoint(dropped))
+      const ll = dropped.wrap()
+      // The library counts by the photos, still at the old place; the icon stays where it was let go.
+      group._latlng = start
+      for (const id of ids) this.draggedNow.add(id)
+      void this.h
+        .onGroupMoved(ids, { lat: start.lat, lon: start.lng }, snapped ?? { lat: ll.lat, lon: ll.lng })
+        .finally(() => {
+          for (const id of ids) this.draggedNow.delete(id)
+          // Nothing moved, or the same group took the photos again: it stands where they are.
+          if ((this.cluster as unknown as GroupLayer)._featureGroup.hasLayer(group)) group.update()
+          this.highlightGroups()
+        })
+      this.placedOnMark(snapped)
+    })
+  }
+
+  /** Groups that hide selected photos get the selected look; those that can be dragged become so. */
   private highlightGroups(): void {
     this.showDirection()
+    this.armGroups()
     for (const el of this.highlighted) el.classList.remove('selected')
     this.highlighted = []
     for (const id of this.selected) {

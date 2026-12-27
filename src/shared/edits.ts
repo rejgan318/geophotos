@@ -57,6 +57,30 @@ export function assignCoords(
 }
 
 /**
+ * A group of the map dragged from one point to another (tz.md, § 4.7): its photos keep their places
+ * relative to that point, so those a few metres apart stay so, and those at one point stay at one.
+ * Returns only the photos that changed, as `assignCoords` does.
+ */
+export function shiftCoords(
+  photos: readonly Photo[],
+  file: readonly FileMeta[],
+  ids: readonly number[],
+  from: LatLon,
+  to: LatLon
+): Photo[] {
+  // The same distance in metres: a degree of longitude gets shorter away from the equator.
+  const cos = (lat: number): number => Math.max(0.01, Math.cos((lat * Math.PI) / 180))
+  const stretch = cos(from.lat) / cos(to.lat)
+  return [...new Set(ids)].flatMap((id) => {
+    const c = photos[id]?.coords
+    if (!c) return []
+    // The short way round: the group may stand on the 180th meridian.
+    const east = ((((c.lon - from.lon + 180) % 360) + 360) % 360) - 180
+    return assignCoords(photos, file, [id], { lat: to.lat + (c.lat - from.lat), lon: to.lon + east * stretch })
+  })
+}
+
+/**
  * Alt+drag (tz.md, § 4.21): the point of what was shot for the photos with coordinates; each is
  * turned to it from its own place. Those without coordinates, tracks, those standing at the point
  * itself and those that already have it are left out.

@@ -724,11 +724,18 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     ids: number[],
     coords: LatLon | null,
     copiedData?: { address: Address | null; altitude: number | null },
-    group?: number
+    group?: number,
+    from?: LatLon
   ): Promise<void> => {
     if (!folder || saving || !ids.length) return
     note('')
-    await window.geophotos.setCoords({ ids, coords, ...(copiedData ? { copied: copiedData } : {}), ...(group !== undefined ? { group } : {}) })
+    await window.geophotos.setCoords({
+      ids,
+      coords,
+      ...(copiedData ? { copied: copiedData } : {}),
+      ...(group !== undefined ? { group } : {}),
+      ...(from ? { from } : {})
+    })
   }
 
   // Photo ids are their positions in the strip, so they double as indexes.
@@ -747,6 +754,15 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
         return
       }
       await setCoords([id], to)
+    },
+    // A group dragged as a marker (tz.md, § 4.7): its photos are shifted together. All of them
+    // among more selected photos: all the selected ones go to the point, as with a marker.
+    onGroupMoved: async (ids, from, to) => {
+      if (sel.ids.size > ids.length && ids.every((id) => sel.ids.has(id))) {
+        await setCoords([...sel.ids].filter((i) => folder?.photos[i]?.coords), to)
+        return
+      }
+      await setCoords(ids, to, undefined, undefined, from)
     },
     // A rectangle on the map selects the photos inside it instead of the old selection (§ 4.4.3);
     // the current one is the first of them in the strip. An empty rectangle changes nothing.

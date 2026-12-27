@@ -6,6 +6,14 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.60.0 — a group dragged on the map, Samsung panoramas — 2026-12-27
+
+**Added**
+- A group of photos standing at one point (or a few metres apart) can be dragged on the map like a marker, without opening it: all its photos move, Ctrl+Z brings them back in one step. The cursor over such a group is four arrows. A group of photos from different places, gathered only because the map is zoomed out, is not dragged (author's decision 2026-12-27).
+
+**Fixed**
+- Coordinates were not saved into some Samsung panoramas: "JPEG EOI marker not found". Such a file has no end-of-image marker; the program now adds it when saving, the picture itself does not change. A file with a damaged Samsung block is not repaired — an error, as before (author's decision 2026-12-27).
+
 ## 0.59.0 — plug-in for Lightroom Classic — 2026-12-27
 
 **Added**
