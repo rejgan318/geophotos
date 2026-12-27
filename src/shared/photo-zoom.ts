@@ -1,5 +1,5 @@
 /**
- * Zoom and pan of the photo view (tz.md, § 9.3 «Увеличение в просмотре фото»): the geometry
+ * Zoom and pan of the photo view (tz.md, § 4.14.1 «Увеличение в просмотре фото»): the geometry
  * alone, without the DOM. Sizes are CSS pixels; a position is relative to the centre of the view.
  */
 
@@ -47,7 +47,7 @@ export function clampZoom(z: Zoom, aspect: number, view: Size): Zoom {
 
 /**
  * Zooms to the width `w` (kept within `min`…`max`), the point of the image under `at` staying
- * where it is: the wheel at the cursor, the keys at the centre (§ 9.3).
+ * where it is: the wheel at the cursor, the keys at the centre (§ 4.14.1).
  */
 export function zoomAt(z: Zoom, w: number, at: Point, min: number, max: number, aspect: number, view: Size): Zoom {
   const nw = clamp(w, min, Math.max(min, max))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { agentName, historyArgs, historyOf, historyWhen, serialize } from '@shared/xmp-history'
 
-describe('the XMP history mark (tz.md, § 9.3)', () => {
+describe('the XMP history mark (tz.md, § 6.11)', () => {
   it('names the program with its version', () => {
     expect(agentName('0.54.0')).toBe('GeoPhotos 0.54.0')
   })

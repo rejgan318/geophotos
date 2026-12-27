@@ -29,7 +29,7 @@ export const ALTITUDE_SVG =
 
 /** A video (tz.md, § 3.3.6): a strip of film. */
 export const VIDEO_SVG =
-  // The holes are a mask, so that the event animation can run the film through (tz.md, § 9.3):
+  // The holes are a mask, so that the event animation can run the film through (tz.md, § 4.22):
   // more of them above the frame, a run of two holes brings those in. Holes large enough to be seen (author).
   '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="film-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">' +
   '<rect width="24" height="24" fill="#fff"/><g class="film-run" fill="#000"><rect x="5.5" y="-19.5" width="3" height="3"/><rect x="15.5" y="-19.5" width="3" height="3"/><rect x="5.5" y="-13.5" width="3" height="3"/><rect x="15.5" y="-13.5" width="3" height="3"/><rect x="5.5" y="-7.5" width="3" height="3"/><rect x="15.5" y="-7.5" width="3" height="3"/><rect x="5.5" y="-1.5" width="3" height="3"/><rect x="15.5" y="-1.5" width="3" height="3"/><rect x="5.5" y="4.5" width="3" height="3"/><rect x="15.5" y="4.5" width="3" height="3"/><rect x="5.5" y="10.5" width="3" height="3"/><rect x="15.5" y="10.5" width="3" height="3"/><rect x="5.5" y="16.5" width="3" height="3"/><rect x="15.5" y="16.5" width="3" height="3"/></g>' +

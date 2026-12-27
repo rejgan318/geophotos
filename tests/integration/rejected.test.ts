@@ -9,7 +9,7 @@ afterAll(() => et.close())
 
 const names = (s: { photos: { name: string }[] }): string[] => s.photos.map((p) => p.name).sort()
 
-describe('photos rejected in Lightroom (tz.md, § 9.3)', () => {
+describe('photos rejected in Lightroom (tz.md, § 3.2.1)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 
@@ -40,7 +40,7 @@ describe('photos rejected in Lightroom (tz.md, § 9.3)', () => {
   })
 })
 
-describe.skipIf(!hasMaster)('a rejected RAW+JPEG pair (tz.md, § 9.3)', () => {
+describe.skipIf(!hasMaster)('a rejected RAW+JPEG pair (tz.md, § 3.2.1)', () => {
   const tmp = tempDir()
   afterAll(() => tmp.remove())
 

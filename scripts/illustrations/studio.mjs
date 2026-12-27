@@ -1,4 +1,4 @@
-// The studio for illustration recordings (tz.md, 9.3 "Иллюстрации"): GeoPhotos on a copy of the
+// The studio for illustration recordings (docs/illustrations.md): GeoPhotos on a copy of the
 // demo folder with its own profile, the real mouse (robot.py) and the screen recorded by ffmpeg.
 import { _electron } from 'playwright-core'
 import { spawn, spawnSync } from 'node:child_process'
@@ -34,7 +34,7 @@ export async function openStudio({ width, height, x = 120, y = 60, prepare }) {
   mkdirSync(profile, { recursive: true })
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({ language: 'en' }))
   prepare?.(demo)
-  // No easter eggs in the recordings (tz.md, 9.3).
+  // No easter eggs in the recordings (tz.md, 4.24).
   const app = await _electron.launch({ args: ['.', `--user-data-dir=${profile}`, demo], cwd: ROOT, env: { ...process.env, GEOPHOTOS_NO_EGGS: '1' } })
   const page = await app.firstWindow()
   const geo = await app.evaluate(({ BrowserWindow, screen }, b) => {

@@ -1,4 +1,4 @@
-"""Real mouse and keyboard for the illustration recordings (tz.md, 9.3 "Иллюстрации").
+"""Real mouse and keyboard for the illustration recordings (docs/illustrations.md).
 
 Reads commands from stdin, one per line, answers "ok" after each:
   move X Y MS      — glide to the physical screen point in MS milliseconds (eased)

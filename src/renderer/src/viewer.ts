@@ -13,7 +13,7 @@ const KEY_STEP = Math.SQRT2
 const PAN_STEP = 0.25
 
 /**
- * The full image of the current photo (tz.md, § 9.3 «Увеличение в просмотре фото»): not asked
+ * The full image of the current photo (tz.md, § 4.14.1 «Увеличение в просмотре фото»): not asked
  * for yet, on its way, there is none better than the photo view's image, or shown.
  */
 type Full = 'unknown' | 'loading' | 'none' | 'loaded'
@@ -21,7 +21,7 @@ type Full = 'unknown' | 'loading' | 'none' | 'loaded'
 /**
  * Photo view (tz.md, § 4.14): the current photo in place of the map, fitted whole, with the
  * file name and shooting date. The strip and the status bar stay; ← → change the photo.
- * Zoom (§ 9.3): the wheel at the cursor, «+» / «−» at the centre, a double click — fitted ↔ 100 %;
+ * Zoom (§ 4.14.1): the wheel at the cursor, «+» / «−» at the centre, a double click — fitted ↔ 100 %;
  * the zoomed photo is moved by the mouse and Ctrl + arrows. When the image of the view is not
  * enough, the full one is loaded; meanwhile the view's image is shown enlarged.
  */
@@ -122,7 +122,7 @@ export class PhotoView {
     this.el.hidden = !on
     if (!on) {
       this.stopLive()
-      // Shown again: the video plays again, the photo is fitted again (§ 9.3).
+      // Shown again: the video plays again, the photo is fitted again (§ 4.14.1).
       this.shownUrl = ''
       this.resetZoom()
     }
@@ -166,7 +166,7 @@ export class PhotoView {
     if (url === this.shownUrl) return
     this.shownUrl = url
     this.stopLive()
-    // Another photo: fitted, its own full image (§ 9.3).
+    // Another photo: fitted, its own full image (§ 4.14.1).
     this.resetZoom()
     // The previous image stays until the next one is ready, so switching does not flash.
     this.img.src = url
@@ -174,13 +174,13 @@ export class PhotoView {
     if (photo.live) this.playLive(liveUrl(generation, photo.id))
   }
 
-  /** «+» / «−» (§ 9.3): zoom at the centre of the view. */
+  /** «+» / «−» (§ 4.14.1): zoom at the centre of the view. */
   zoomStep(dir: 1 | -1): void {
     if (!this.zoomable) return
     this.zoomTo(this.zoom.w * KEY_STEP ** dir, { x: 0, y: 0 }, true)
   }
 
-  /** Ctrl + arrows (§ 9.3): the zoomed photo moves as the map does — the view goes that way. */
+  /** Ctrl + arrows (§ 4.14.1): the zoomed photo moves as the map does — the view goes that way. */
   panStep(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
     if (!this.zoomable || this.fitted) return
     const view = this.viewSize()
@@ -201,7 +201,7 @@ export class PhotoView {
     this.zoomTo(this.zoom.w * 2 ** ((-e.deltaY * lines) / 260), this.at(e), false)
   }
 
-  /** A double click (§ 9.3): fitted ↔ 100 % at the point clicked; a small photo — twice as large. */
+  /** A double click (§ 4.14.1): fitted ↔ 100 % at the point clicked; a small photo — twice as large. */
   private async onDoubleClick(e: MouseEvent): Promise<void> {
     if (!this.zoomable || e.target === this.play) return
     e.preventDefault()
@@ -252,7 +252,7 @@ export class PhotoView {
     this.fitted = this.zoom.w <= fit + 0.5
     if (this.fitted) this.zoom = { w: fit, x: 0, y: 0 }
     this.apply(animate)
-    // The view's image is not enough any more: the full one (§ 9.3).
+    // The view's image is not enough any more: the full one (§ 4.14.1).
     if (this.full === 'unknown' && this.zoom.w * devicePixelRatio > this.img.naturalWidth + 1) void this.loadFull()
   }
 

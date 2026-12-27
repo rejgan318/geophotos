@@ -79,7 +79,7 @@ function open(paths: string[], absent: string[] = [], target: string | null = pa
   return { commands: commands!, messages: messages!, passed: args.flatMap((a) => a.slice(1)), selected: args.map((a) => a[0]!) }
 }
 
-describe('the plug-in for Lightroom Classic (tz.md, § 9.3)', () => {
+describe('the plug-in for Lightroom Classic (tz.md, § 2.7)', () => {
   it('one command in the File menu, its script is there', () => {
     const [item] = run(
       `local info = ( function() ${source('Info.lua')} end )()

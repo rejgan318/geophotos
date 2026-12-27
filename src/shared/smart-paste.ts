@@ -2,7 +2,7 @@ import { parseCoords } from './coords-parse'
 import type { LatLon } from './photo'
 
 /**
- * Smart paste (tz.md, § 9.3, 0.48.0): coordinates from what people copy — map links, a
+ * Smart paste (tz.md, § 4.12.1, 0.48.0): coordinates from what people copy — map links, a
  * Wikipedia coordinate line, a piece of GPX, a full Plus Code — and a plain pair (§ 4.12).
  * No guessing: what can be read two ways is not taken.
  */
@@ -196,7 +196,7 @@ function resolution(seg: string): number {
 
 /**
  * A link to a Wikipedia article (also to its map, `…#/maplink/0`): the coordinates of the
- * article are asked from Wikipedia by its title (tz.md, § 9.3). The request URL, or null.
+ * article are asked from Wikipedia by its title (tz.md, § 4.12.1). The request URL, or null.
  */
 export function wikipediaRequest(text: string): string | null {
   if (text.length > PASTE_MAX_LENGTH) return null

@@ -1,5 +1,5 @@
 /**
- * Event animation (tz.md, § 9.3 "Анимация событий"): a badge that comes from an action comes to
+ * Event animation (tz.md, § 4.22 "Анимация событий"): a badge that comes from an action comes to
  * life for a moment — in its colour, with its short joke, then quiet grey; the same on hovering the
  * badge itself. A marker that gets coordinates lands; one whose coordinates change slides there.
  * Only on an event, never in a loop; none when Windows asks for less animation.

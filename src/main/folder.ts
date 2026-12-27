@@ -37,7 +37,7 @@ export interface PhotoSource extends WriteInfo {
   /** Embedded preview tag for `embedded` and `heic`; null if the file has none. */
   previewTag: string | null
   /**
-   * The largest embedded image of a RAW or DNG file (zooming in the photo view, tz.md, § 9.3);
+   * The largest embedded image of a RAW or DNG file (zooming in the photo view, tz.md, § 4.14.1);
    * absent or null — the same as `previewTag`.
    */
   fullTag?: string | null
@@ -121,7 +121,7 @@ const TAGS = [
   '-EXIF:ExifImageWidth',
   '-EXIF:ExifImageHeight',
   '-XMP:DateTimeOriginal',
-  // The Rejected flag of Lightroom (§ 9.3).
+  // The Rejected flag of Lightroom (§ 3.2.1).
   '-XMP:Pick',
   // Videos (tz.md, §§ 3.3.6, 4.2): dates, the camera, the length.
   '-XMP:CreateDate',
@@ -172,7 +172,7 @@ export async function hasSubfolders(folder: string): Promise<boolean> {
  * Reads the photos of a folder and, with `subfolders`, of all folders inside it, all levels
  * (tz.md, § 3.2). A photo from a subfolder is named by its path from the folder
  * (`2024-05\IMG_0001.jpg`). The photos of all folders are in one time order. `skipRejected` —
- * without the photos rejected in Lightroom (§ 9.3).
+ * without the photos rejected in Lightroom (§ 3.2.1).
  */
 export async function scanFolder(
   folder: string,

@@ -54,7 +54,7 @@ const near = (c: LatLon | null | undefined, expected: LatLon): void => {
   expect(c?.lon).toBeCloseTo(expected.lon, 6)
 }
 
-describe.skipIf(!hasMaster)('saving the test photos (master set, tz.md, § 9.2)', () => {
+describe.skipIf(!hasMaster)('saving the test photos (master set, make-project.md, § 7)', () => {
   const tmp = tempDir()
   const dir = tmp.dir
   const log = memoryLog()

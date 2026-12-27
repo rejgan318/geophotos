@@ -190,7 +190,7 @@ export function pickAddress(rec: ExifRecord, sidecar: ExifRecord | undefined): A
 /**
  * Shooting time (tz.md, § 4.2): a photo's time in the same order as its coordinates (§ 3.7) — the
  * XMP sidecar, the embedded XMP, EXIF (a sidecar is made on purpose: what it says overrides what is
- * inside a RAW file; the clock corrections are written there, § 9.3); a video's time by the rules
+ * inside a RAW file; the clock corrections are written there, § 6.10); a video's time by the rules
  * of `videoDate`; then a date in the file name; then the file modification time.
  */
 export function pickDate(
@@ -212,7 +212,7 @@ export function pickDate(
 
 /**
  * Digits after the second of the shooting time `pickDate` takes from a photo ("89" of 15:35:10.89);
- * undefined — not known. They keep the order of a burst (tz.md, § 9.3): XMP has them in the time
+ * undefined — not known. They keep the order of a burst (tz.md, § 6.10): XMP has them in the time
  * itself, EXIF — in SubSecTimeOriginal, which also serves an XMP time of the same second without them.
  */
 export function pickSubSec(rec: ExifRecord, sidecar?: ExifRecord): string | undefined {
@@ -227,7 +227,7 @@ export function pickSubSec(rec: ExifRecord, sidecar?: ExifRecord): string | unde
 }
 
 /**
- * Whether Lightroom marked the photo Rejected (the X flag, `xmpDM:pick` = -1; tz.md, § 9.3): the
+ * Whether Lightroom marked the photo Rejected (the X flag, `xmpDM:pick` = -1; tz.md, § 3.2.1): the
  * first of the records with a flag decides — a sidecar comes before the file, as for the coordinates.
  */
 export function isRejected(...records: readonly (ExifRecord | undefined)[]): boolean {
@@ -378,7 +378,7 @@ export function comparePhotos(a: Omit<Photo, 'id'>, b: Omit<Photo, 'id'>): numbe
 
 /** Which embedded preview to extract: the first one present (biggest first for RAW). */
 /**
- * The largest embedded image of a RAW or DNG file, for zooming in the photo view (tz.md, § 9.3
+ * The largest embedded image of a RAW or DNG file, for zooming in the photo view (tz.md, § 4.14.1
  * «Увеличение в просмотре фото»): by the byte counts exiftool gives for them; without counts —
  * the preview of the photo view.
  */
