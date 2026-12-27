@@ -6,6 +6,12 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.63.1 — Electron and libraries updated — 2026-12-27
+
+**Changed**
+- Electron (45.8.2) and the libraries are updated; the program works as before.
+- README: Undo works after saving too; the notes about which old version brought what are gone.
+
 ## 0.63.0 — videos play in the photo view — 2026-12-27
 
 **Added**

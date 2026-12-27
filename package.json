@@ -1,7 +1,7 @@
 {
   "name": "geophotos",
   "productName": "GeoPhotos",
-  "version": "0.63.0",
+  "version": "0.63.1",
   "private": true,
   "description": "Manual geotagging of photos on a map",
   "license": "MIT",
@@ -16,29 +16,29 @@
     "test:integration": "vitest run --project integration --passWithNoTests"
   },
   "devDependencies": {
-    "@types/leaflet": "1.9.22",
+    "@types/leaflet": "1.9.23",
     "@types/leaflet.markercluster": "1.5.6",
     "@types/node": "24.19.2",
-    "electron": "45.2.3",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "fengari": "^0.1.5",
     "leaflet": "1.9.4",
     "leaflet.markercluster": "1.5.3",
-    "playwright-core": "1.65.2",
-    "typescript": "7.0.2",
-    "vite": "8.3.7",
-    "vitest": "5.1.0"
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@photostructure/tz-lookup": "11.8.0",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "electron-log": "5.4.4",
     "electron-updater": "6.8.11",
-    "fast-xml-parser": "5.12.1",
+    "fast-xml-parser": "5.12.2",
     "fit-file-parser": "6.2.10",
     "heic-decode": "2.1.0",
     "jsonc-parser": "3.3.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   }
 }

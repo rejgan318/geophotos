@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { LatLon } from '@shared/photo'
 import { scanFolder } from '../../src/main/folder'
-import { fileMetaOf, joinPairs, type Entry } from '../../src/main/raw-jpeg'
-import { savePhotos } from '../../src/main/save'
+import { shiftWall } from '@shared/clock'
+import { clockPlanOf, fileMetaOf, joinPairs, type Entry } from '../../src/main/raw-jpeg'
+import { runStep, savePhotos } from '../../src/main/save'
 import { hasMaster, MASTER_DIR, newExifTool, tempDir } from './helpers'
 
 const et = newExifTool()
@@ -65,5 +66,33 @@ describe.skipIf(!hasMaster || !existsSync(join(MASTER_DIR, 'IMG_2743.JPG')))('a 
     expect(readFileSync(at('IMG_2743.JPG')).equals(jpeg)).toBe(true)
     expect((await gps('IMG_2743.xmp'))[1]).toBe(11)
     expect((await gps('IMG_2743.JPG.xmp'))[1]).toBe(11)
+  })
+  it('the clock correction goes into both files (§ 6.10); the RAW stays; with xmpOnly — next to both', async () => {
+    for (const n of ['IMG_2743.xmp', 'IMG_2743.JPG.xmp']) rmSync(at(n), { force: true })
+    copyFileSync(join(MASTER_DIR, 'IMG_2743.JPG'), at('IMG_2743.JPG'))
+    const hash = (n: string): string => createHash('sha256').update(readFileSync(at(n))).digest('hex')
+    const time = async (n: string, tag: string): Promise<string> =>
+      String((await et.json([`-${tag}`, at(n)]))[0]?.['DateTimeOriginal']).replace(/^(\d+):(\d+):/, '$1-$2-').slice(0, 19)
+    const correct = async (seconds: number, xmpOnly: boolean): Promise<string> => {
+      const [item] = await read()
+      const wall = shiftWall(item!.photo.date!, seconds)
+      const plan = clockPlanOf({ ...item!, photo: { ...item!.photo, date: wall } }, seconds, xmpOnly)
+      if (!('steps' in plan)) throw new Error('skipped')
+      for (const step of plan.steps) await runStep(et, step)
+      const again = await read()
+      expect(again).toHaveLength(1)
+      expect(again[0]!.photo.date).toBe(wall)
+      return wall
+    }
+    const raw = hash('IMG_2743.CR2')
+    const wall = await correct(3780, false)
+    expect(await time('IMG_2743.xmp', 'XMP:DateTimeOriginal')).toBe(wall)
+    expect(await time('IMG_2743.JPG', 'EXIF:DateTimeOriginal')).toBe(wall)
+
+    const jpeg = hash('IMG_2743.JPG')
+    const wall2 = await correct(-60, true)
+    expect(await time('IMG_2743.xmp', 'XMP:DateTimeOriginal')).toBe(wall2)
+    expect(await time('IMG_2743.JPG.xmp', 'XMP:DateTimeOriginal')).toBe(wall2)
+    expect([hash('IMG_2743.CR2'), hash('IMG_2743.JPG')]).toEqual([raw, jpeg])
   })
 })
