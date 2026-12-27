@@ -5,7 +5,7 @@ import { fullUrl, liveUrl, parseThumbUrl, thumbUrl, videoUrl } from '@shared/ipc
 
 describe('formats (tz.md, § 3.3)', () => {
   it('ordinary formats and DNG are written into the file', () => {
-    for (const n of ['a.jpg', 'a.JPEG', 'a.heic', 'a.HIF', 'a.png', 'a.webp', 'a.avif', 'a.tif', 'a.TIFF', 'a.dng']) {
+    for (const n of ['a.jpg', 'a.JPEG', 'a.heic', 'a.HIF', 'a.png', 'a.webp', 'a.avif', 'a.jxl', 'a.tif', 'a.TIFF', 'a.dng']) {
       expect(formatOf(n)?.write, n).toBe('file')
     }
   })

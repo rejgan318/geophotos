@@ -97,7 +97,7 @@ Latitude and longitude, the altitude, and the address (country, country code, st
 
 | Format | Written to |
 |---|---|
-| JPEG, HEIC/HEIF, AVIF, PNG, WebP, TIFF, DNG | Coordinates and altitude: EXIF inside the file; the embedded XMP and an existing sidecar are updated too if they already hold coordinates. Address: XMP of the file and of an existing sidecar (old IPTC place names are removed) |
+| JPEG, JPEG XL, HEIC/HEIF, AVIF, PNG, WebP, TIFF, DNG | Coordinates and altitude: EXIF inside the file; the embedded XMP and an existing sidecar are updated too if they already hold coordinates. Address: XMP of the file and of an existing sidecar (old IPTC place names are removed) |
 | Other RAW (CR2, CR3, NEF, ARW, RAF, ORF, RW2, …) | Only the XMP sidecar, Lightroom-style (`IMG_0001.CR2` → `IMG_0001.xmp`). An existing sidecar is updated with its other contents kept. The RAW file is never modified |
 
 No `*_original` backup copies are left. Read-only files are reported and skipped.

@@ -6,6 +6,12 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.65.0 — JPEG XL — 2026-12-27
+
+**Added**
+- JPEG XL photos (`.jxl`): shown on the strip, in the photo view and on the map; coordinates, address and altitude are written into the file itself, the picture does not change (author's decision 2026-12-27).
+- FAQ: what to know before writing into a JPEG XL made from a JPEG without loss.
+
 ## 0.64.0 — a carousel of a group's photos — 2026-12-27
 
 **Added**

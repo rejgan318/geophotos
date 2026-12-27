@@ -41,9 +41,14 @@ export type SystemThumbnail = (path: string, size: number) => Promise<Buffer>
 
 const noSystemThumbnail: SystemThumbnail = () => Promise.reject(new Error('no system thumbnails'))
 
+/** A JPEG of a JPEG XL file, its longest side at most `size` (jxl-decoder.ts). Given by main: it needs Electron. */
+export type JxlImage = (path: string, size: number) => Promise<Buffer>
+
+const noJxlImage: JxlImage = () => Promise.reject(new Error('no JPEG XL decoder'))
+
 /** Makes one thumbnail JPEG (tz.md, § 3.3.4). Throws when the photo cannot be shown. */
-export function makeThumbnail(source: PhotoSource, exiftool: ExifTool, system = noSystemThumbnail): Promise<Buffer> {
-  return makeImage(source, exiftool, THUMB_SIZE, system)
+export function makeThumbnail(source: PhotoSource, exiftool: ExifTool, system = noSystemThumbnail, jxl = noJxlImage): Promise<Buffer> {
+  return makeImage(source, exiftool, THUMB_SIZE, system, jxl)
 }
 
 /**
@@ -55,12 +60,14 @@ export async function makeImage(
   source: PhotoSource,
   exiftool: ExifTool,
   size: number,
-  system = noSystemThumbnail
+  system = noSystemThumbnail,
+  jxl = noJxlImage
 ): Promise<Buffer> {
   const toThumb = (img: Sharp): Promise<Buffer> => resized(img, size)
   if (source.preview === 'system') {
     return toThumb(sharp(await system(source.path, size), { failOn: 'none' }))
   }
+  if (source.preview === 'jxl') return jxl(source.path, size)
   if (source.preview === 'image') {
     // Read into memory: avoids any trouble with non-Latin paths in the image library.
     return toThumb(sharp(await readFile(source.path), { failOn: 'none' }).rotate())
@@ -96,10 +103,11 @@ const fullJpeg = async (img: Sharp): Promise<FullImage> => ({ data: await img.jp
 /**
  * The largest image of the photo there is, for zooming in the photo view (tz.md, § 4.14.1
  * «Увеличение в просмотре фото»): JPEG and PNG — the file itself; RAW and DNG — the largest
- * embedded image; HEIC — the decoded picture. Null when the image of the photo view
+ * embedded image; HEIC — the decoded picture; JPEG XL — the file, the window reads it. Null when the image of the photo view
  * (`LARGE_SIZE`) already is all there is, and for videos. Throws when the photo cannot be read.
  */
 export async function makeFull(source: PhotoSource, exiftool: ExifTool): Promise<FullImage | null> {
+  if (source.preview === 'jxl') return { data: await readFile(source.path), type: 'image/jxl' }
   if (source.preview === 'image') {
     const file = await readFile(source.path)
     const meta = await sharp(file, { failOn: 'none' }).metadata()
@@ -145,13 +153,14 @@ export class ThumbnailService {
   constructor(
     private readonly exiftool: ExifTool,
     private readonly parallel: number | (() => number) = 3,
-    private readonly system = noSystemThumbnail
+    private readonly system = noSystemThumbnail,
+    private readonly jxl = noJxlImage
   ) {}
 
   get(source: PhotoSource): Promise<Buffer> {
     let p = this.cache.get(source.path)
     if (!p) {
-      p = this.limited(() => makeThumbnail(source, this.exiftool, this.system))
+      p = this.limited(() => makeThumbnail(source, this.exiftool, this.system, this.jxl))
       this.cache.set(source.path, p)
     }
     return p
@@ -163,7 +172,7 @@ export class ThumbnailService {
     if (p) {
       this.large.delete(source.path)
     } else {
-      p = makeImage(source, this.exiftool, LARGE_SIZE, this.system)
+      p = makeImage(source, this.exiftool, LARGE_SIZE, this.system, this.jxl)
       p.catch(() => this.large.delete(source.path))
     }
     this.large.set(source.path, p)

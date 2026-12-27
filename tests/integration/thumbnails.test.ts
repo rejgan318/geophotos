@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { scanFolder, type ScannedFolder } from '../../src/main/folder'
 import { LARGE_SIZE, makeFull, makeImage, makeThumbnail, THUMB_SIZE } from '../../src/main/thumbnails'
-import { copyMaster, hasMaster, newExifTool, tempDir } from './helpers'
+import { copyMaster, hasMaster, jxlFile, newExifTool, tempDir } from './helpers'
 
 const et = newExifTool()
 afterAll(() => et.close())
@@ -64,6 +64,27 @@ describe('thumbnail failures', () => {
     const file = join(tmp.dir, 'broken.jpg')
     writeFileSync(file, Buffer.from('this is not a jpeg at all'))
     const { sources } = await scanFolder(tmp.dir, et)
+    await expect(makeThumbnail(sources[0]!, et)).rejects.toThrow()
+  })
+})
+
+describe('JPEG XL (tz.md, § 3.3.4)', () => {
+  const tmp = tempDir()
+  afterAll(() => tmp.remove())
+
+  it('images come from the decoder of the program, the full one is the file itself', async () => {
+    const file = join(tmp.dir, 'a.jxl')
+    writeFileSync(file, jxlFile())
+    const { sources } = await scanFolder(tmp.dir, et)
+    const asked: [string, number][] = []
+    const decoder = (path: string, size: number): Promise<Buffer> => {
+      asked.push([path, size])
+      return Promise.resolve(Buffer.from('jpeg'))
+    }
+    expect((await makeThumbnail(sources[0]!, et, undefined, decoder)).toString()).toBe('jpeg')
+    await makeImage(sources[0]!, et, LARGE_SIZE, undefined, decoder)
+    expect(asked).toEqual([[file, THUMB_SIZE], [file, LARGE_SIZE]])
+    expect(await makeFull(sources[0]!, et)).toEqual({ data: jxlFile(), type: 'image/jxl' })
     await expect(makeThumbnail(sources[0]!, et)).rejects.toThrow()
   })
 })

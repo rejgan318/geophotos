@@ -76,6 +76,8 @@
 
 **Isn't it risky that the program changes my files?** The picture is not recompressed and the quality does not change; the movie of a "live" photo stays whole. Only the coordinates, address, altitude and direction change — in the fields Lightroom reads; nothing else is touched, and there are no `*_original` copies. The program also marks itself in the XMP edit history, as Lightroom does: you can see which program changed the location and when. RAW files are never changed — an XMP is written next to them. If you don't want files changed at all — set `"save": { "xmpOnly": true }` in the settings file: everything goes into an XMP next to the file (but for JPEG, Lightroom and Explorer don't read such XMP files).
 
+One exception is for those who compressed an archive of JPEGs into JPEG XL without loss, to turn it back later: after the coordinates are written the picture is the same, but an exact copy of the original JPEG can no longer be made from it. Turn on `"xmpOnly": true` for such files — the coordinates go into an XMP next to them.
+
 ## Other
 
 **I opened photos from an iPhone and the markers have some cones. What are they?** An iPhone records not only the point but also where the camera was looking. GeoPhotos draws this as a sector from the marker; the width of the sector is the real angle of the lens, from the focal length.

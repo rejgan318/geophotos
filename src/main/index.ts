@@ -75,6 +75,7 @@ import { checkForUpdates, installAndRestart, isInstalled } from './updates'
 import { faqUrl, releasePageUrl, REPO_URL, type UpdateState } from '@shared/updates'
 import sharp from 'sharp'
 import { byteRange, serveVideoFile } from './media'
+import { JxlDecoder } from './jxl-decoder'
 import { Eggs, parseEggUrl } from './eggs'
 import type { FoundEgg } from '@shared/eggs'
 
@@ -83,6 +84,8 @@ protocol.registerSchemesAsPrivileged([
   // corsEnabled: the window fetches the full image of the photo view's zoom (tz.md, § 4.14.1).
   { scheme: THUMB_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
 ])
+
+const jxlDecoder = new JxlDecoder()
 
 const dev = !app.isPackaged
 const resourcesDir = dev ? app.getAppPath() : process.resourcesPath
@@ -403,7 +406,7 @@ async function startup(): Promise<boolean> {
   void clearOutput()
   exiftool = new ExifTool(settings.exiftoolPath)
   // As many thumbnails at once as there are exiftool processes (previews of RAW come from them), at least 3.
-  thumbnails = new ThumbnailService(exiftool, () => Math.max(3, exiftool.size), systemThumbnail)
+  thumbnails = new ThumbnailService(exiftool, () => Math.max(3, exiftool.size), systemThumbnail, jxlDecoder.decode)
   placeSearch = new PlaceSearch(settings.search.url, userAgent(), settings.language)
   geocoder = new Geocoder(settings.geocode.url, userAgent(), settings.language, settings.geocode.minIntervalMs)
   elevation = new ElevationService(settings.elevation.url, userAgent())
@@ -2695,6 +2698,7 @@ function createWindow(): BrowserWindow {
   w.on('unmaximize', keepPlace)
   // maximize() also shows the window: both wait until the page is ready.
   w.once('ready-to-show', () => (place?.maximized ? w.maximize() : w.show()))
+  w.on('closed', () => jxlDecoder.close())
   // The title is set by main (folder, unsaved mark), not by the page.
   w.on('page-title-updated', (e) => e.preventDefault())
   // Closing the window (Exit, Alt+F4, ×) with unsaved changes asks first (tz.md, § 6.5).
