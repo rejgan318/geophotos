@@ -6,7 +6,7 @@ import { ADDRESS_TAGS } from './metadata'
  */
 
 /** The built-in utilities, in the order of the submenu; names come from the locale (`utility.<id>`). */
-export const BUILTIN_UTILITIES = ['showAllMetadata', 'removeAllExceptLocation', 'removeMotionVideo'] as const
+export const BUILTIN_UTILITIES = ['showAllMetadata', 'removeAllExceptLocation', 'removeMotionVideo', 'writeClockCorrections'] as const
 export type BuiltinUtility = (typeof BUILTIN_UTILITIES)[number]
 
 /** A utility of the settings (`utilities`, tz-config.md): run exactly as written, RAW included. */
@@ -30,7 +30,10 @@ export interface UtilitySpec {
 export const BUILTIN_SPEC: Record<BuiltinUtility, UtilitySpec> = {
   showAllMetadata: { readOnly: true, showOutput: true },
   removeAllExceptLocation: { readOnly: false, showOutput: false },
-  removeMotionVideo: { readOnly: false, showOutput: false }
+  removeMotionVideo: { readOnly: false, showOutput: false },
+  // The corrections of the cameras' clocks into the files (§ 9.3): all photos of the project with
+  // a correction, not the selected ones; its own question and plan (clock-write.ts).
+  writeClockCorrections: { readOnly: false, showOutput: false }
 }
 
 /** All tags by group, with the names the arguments of a utility use (`-GPSLatitude`). */
@@ -217,7 +220,7 @@ export interface UtilityTarget {
  * take every photo, as written.
  */
 export function skipReason(ref: UtilityRef, f: UtilityTarget): SkipReason | null {
-  if (!('builtin' in ref) || BUILTIN_SPEC[ref.builtin].readOnly) return null
+  if (!('builtin' in ref) || BUILTIN_SPEC[ref.builtin].readOnly || ref.builtin === 'writeClockCorrections') return null
   if (f.raw) return 'raw'
   if (f.video) return 'video'
   if (ref.builtin === 'removeMotionVideo' && f.live !== 'embedded') return 'noVideo'

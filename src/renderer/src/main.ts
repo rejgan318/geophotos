@@ -32,7 +32,8 @@ import type L from './leaflet-global'
 import { TrackLayer } from './track-layer'
 import { TrackSummaryView } from './track-view'
 import { placeAt, photoInstant, placeOnTracks } from '@shared/track-match'
-import { instantAt } from '@shared/clock'
+import { instantAt, wallDiff } from '@shared/clock'
+import { dropOnPhoto } from '@shared/edits'
 
 const byId = (id: string): HTMLElement => document.getElementById(id)!
 
@@ -439,6 +440,26 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
     const newTrack = byPath.get(trackPath)
     if (rest.length && newTrack !== undefined) await dropOnTrack(rest, newTrack)
   }
+  /**
+   * A drop with Shift onto a photo of another camera in the strip (tz.md, § 9.3 «Поправка часов по
+   * снимку»): `grab` was taken at the time of `target`; the difference is how far its camera's clock
+   * is. Main asks whether to take it for all photos of that camera; the coordinates go by § 4.5 in
+   * any case — with the correction in one Undo step, or (no) as an ordinary drop.
+   */
+  const shiftDropOnPhoto = async (ids: readonly number[], grab: number, target: number): Promise<void> => {
+    if (!folder) return
+    const p = folder.photos[grab]
+    const q = folder.photos[target]
+    const diff = p?.date && q?.date ? wallDiff(q.date, p.date) : null
+    const drop = dropOnPhoto(folder.photos, [...ids], target)
+    if (!p || diff === null) {
+      if (drop) await setCoords(drop.ids, drop.coords)
+      return
+    }
+    const seconds = (p.clock ?? 0) + diff
+    const taken = await window.geophotos.setClock({ generation: folder.generation, id: grab, seconds, target, ...(drop ? { drop } : {}) })
+    if (!taken && drop) await setCoords(drop.ids, drop.coords)
+  }
   /** The track under this point of the map that some of these photos have a place on; null — none. */
   const dropTrack = (ids: readonly number[], px: L.Point): number | null => {
     const track = tracks.trackAt(px)
@@ -826,6 +847,7 @@ ${t(key === 'all' ? 'filter.allHint' : 'filter.hint')}`
       if (view === 'map') map.revealCurrent()
     },
     onDropOnPhoto: (ids, coords) => void setCoords(ids, coords),
+    onShiftDropOnPhoto: (ids, grab, target) => void shiftDropOnPhoto(ids, grab, target),
     dragged: () => dragged,
     canDropOnTrack: (ids, track) => ids.some((id) => placeOn(id, track) !== null),
     // Each photo to its place on the track by its time (tz.md, § 3.9.7); coordinates are

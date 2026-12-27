@@ -21,6 +21,17 @@ export function takesClock(p: Pick<Photo, 'track' | 'date' | 'dateSource'>): boo
   return !p.track && !!p.date && p.dateSource !== 'file'
 }
 
+/** Seconds from the wall time `b` to `a` ("YYYY-MM-DD HH:MM:SS"); null — not such a time. */
+export function wallDiff(a: string, b: string): number | null {
+  const ms = (w: string): number | null => {
+    const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$/.exec(w)
+    return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!) : null
+  }
+  const x = ms(a)
+  const y = ms(b)
+  return x === null || y === null ? null : Math.round((x - y) / 1000)
+}
+
 /** "YYYY-MM-DD HH:MM:SS" moved by whole seconds. */
 export function shiftWall(wall: string, seconds: number): string {
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$/.exec(wall)

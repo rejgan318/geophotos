@@ -63,7 +63,10 @@ How to do things — in [questions and answers](FAQ.md).
 
   ![Three photos dropped onto a track land along it, each at its own time](docs/img/photos-on-track.webp)
 
-- **Camera clock off** — corrected with one drop holding Shift; the times in the files stay.
+- **Camera clock off** — corrected with one drop holding Shift — onto the track or onto a phone photo; the corrected times go into the files if you wish.
+
+  ![Shift + drop of a camera photo onto a phone photo — the strip falls into the real order](docs/img/clock-by-photo.webp)
+
 - **Map** — OpenStreetMap, Esri and Google satellite, OpenTopoMap; markers or photo thumbnails, nearby ones grouped.
 
   ![T switches the map between markers and photo thumbnails](docs/img/map-thumbnails.webp)

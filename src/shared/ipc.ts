@@ -216,27 +216,23 @@ export function validSetDirection(v: unknown): v is SetDirectionRequest {
 }
 
 /**
- * A photo dropped with Shift onto a track line (tz.md, § 3.9.8): where it goes (on the line) and
- * the correction of its camera's clock that puts it there, seconds.
+ * A correction of a camera's clock, set by a drop with Shift (tz.md, § 3.9.8): the photo `id`
+ * belongs where it was dropped — onto a track line (`coords`, where it goes on the line), or onto
+ * the photo `target` of another camera (§ 9.3: taken at its time; `drop` — the coordinates the drop
+ * gives by § 4.5, if any). `seconds` — the correction that puts it there.
  */
 export interface SetClockRequest {
   generation: number
   id: number
-  coords: LatLon
   seconds: number
+  coords?: LatLon
+  target?: number
+  drop?: { ids: number[]; coords: LatLon }
 }
 
-export function validSetClock(v: unknown): v is SetClockRequest {
-  if (!v || typeof v !== 'object') return false
-  const r = v as Record<string, unknown>
-  const c = r['coords'] as Record<string, unknown> | null | undefined
-  const int = (n: unknown): boolean => typeof n === 'number' && Number.isInteger(n)
+function validLatLon(v: unknown): v is LatLon {
+  const c = v as Record<string, unknown> | null | undefined
   return (
-    int(r['generation']) &&
-    int(r['id']) &&
-    (r['id'] as number) >= 0 &&
-    int(r['seconds']) &&
-    Math.abs(r['seconds'] as number) < 864000 &&
     !!c &&
     typeof c === 'object' &&
     typeof c['lat'] === 'number' &&
@@ -244,6 +240,30 @@ export function validSetClock(v: unknown): v is SetClockRequest {
     Math.abs(c['lat']) <= 90 &&
     typeof c['lon'] === 'number' &&
     Number.isFinite(c['lon'])
+  )
+}
+
+export function validSetClock(v: unknown): v is SetClockRequest {
+  if (!v || typeof v !== 'object') return false
+  const r = v as Record<string, unknown>
+  const int = (n: unknown): boolean => typeof n === 'number' && Number.isInteger(n)
+  const id = (n: unknown): boolean => int(n) && (n as number) >= 0
+  const drop = r['drop'] as Record<string, unknown> | undefined
+  return (
+    int(r['generation']) &&
+    id(r['id']) &&
+    int(r['seconds']) &&
+    Math.abs(r['seconds'] as number) < 864000 &&
+    // Onto a track line — its point; onto a photo — that photo.
+    (r['coords'] !== undefined ? validLatLon(r['coords']) && r['target'] === undefined : id(r['target'])) &&
+    (drop === undefined ||
+      (!!drop &&
+        typeof drop === 'object' &&
+        Array.isArray(drop['ids']) &&
+        drop['ids'].length > 0 &&
+        drop['ids'].length <= 100000 &&
+        drop['ids'].every(id) &&
+        validLatLon(drop['coords'])))
   )
 }
 

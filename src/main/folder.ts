@@ -10,6 +10,7 @@ import {
   largestPreviewTag,
   firstTrackPoint,
   pickCoords,
+  pickSubSec,
   pickAim,
   type TrackPoint,
   tagValue,
@@ -98,6 +99,7 @@ const TAGS = [
   '-File:FileType',
   '-File:MIMEType',
   '-EXIF:DateTimeOriginal',
+  '-EXIF:SubSecTimeOriginal',
   // The time zone of the shooting time (phones): the exact instant, for the place on a track (tz.md, § 3.9.7).
   '-EXIF:OffsetTimeOriginal',
   // Where the camera looked (phones; tz.md, 0.35.0) and what was shot (§ 4.21): the sector at the current photo's marker.
@@ -144,6 +146,8 @@ const SIDECAR_TAGS = [
   '-XMP:GPSImgDirection',
   '-XMP:GPSDestLatitude',
   '-XMP:GPSDestLongitude',
+  // The shooting time (tz.md, § 4.2): a sidecar's comes first, as its coordinates.
+  '-XMP:DateTimeOriginal',
   ...ADDRESS_READ_ARGS
 ]
 
@@ -377,10 +381,12 @@ async function scanPhotos(
     const full = fullSidecar(name)
     const side = full.rec ?? sidecarRec
     const orientation = Number(tagValue(rec ?? {}, 'Orientation', 'EXIF') ?? 1)
+    const subSec = format.video ? undefined : pickSubSec(rec ?? {}, side)
     const source: PhotoSource = {
       path,
       write: format.write,
       video: format.video,
+      ...(subSec ? { subSec } : {}),
       xmpCoords: !!rec && xmpCoords(rec) !== null,
       innerCoords: !!rec && pickCoords(rec, undefined).coords !== null,
       fullSidecar: fullSidecarInfo(folder, name, full),
