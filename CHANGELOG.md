@@ -6,6 +6,11 @@ What changes in the program and in the decisions behind it — for users, withou
 
 ## In progress
 
+## 0.65.1 — grey controls on the map — 2026-12-28
+
+**Changed**
+- The controls on the map are dark grey instead of white, a little lighter than the window: the search field with the list of places, the zoom buttons, the choice of the layer, the scale, the map source line, the hints and the name field of a favorite place. The map itself, the markers and the photos in their white frames are as before (author's decision 2026-12-28).
+
 ## 0.65.0 — JPEG XL — 2026-12-27
 
 **Added**

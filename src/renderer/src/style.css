@@ -17,6 +17,12 @@
   /* Information badges (address, altitude, live photo, track): one quiet colour, told apart by
      shape; colour is left to the states — coordinates (marker colour) and unsaved (amber). */
   --badge: #cfd3d6;
+  /* What lies on the map (tz.md, § 4.16): lighter than the window, or it looks like black holes
+     in a light map. */
+  --map-bg: #4a4a4a;
+  --map-fg: #eee;
+  --map-fg-dim: #b5b5b5;
+  --map-line: #6a6a6a;
 }
 
 html,
@@ -687,17 +693,88 @@ body.grid.grid-photo #strip {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
-/* Place search on the map (tz.md, § 5.3). */
-/* The controls on the map are light (Leaflet): their fields and switches too, though the window
-   is dark (color-scheme, tz.md, § 4.16) — otherwise the text typed is white on white. */
-.leaflet-control {
-  color-scheme: light;
+/* The controls on the map are dark, a little lighter than the window (tz.md, § 4.16); Leaflet's own are light.
+   leaflet.css comes later: each selector here must outweigh the one there. */
+.leaflet-container .leaflet-bar a {
+  background-color: var(--map-bg);
+  border-bottom-color: var(--map-line);
+  color: var(--map-fg);
 }
 
+.leaflet-container .leaflet-bar a:hover,
+.leaflet-container .leaflet-bar a:focus {
+  background-color: #5a5a5a;
+}
+
+.leaflet-container .leaflet-bar a.leaflet-disabled {
+  background-color: var(--map-bg);
+  color: #888;
+}
+
+/* Leaflet's dark edge, fainter. */
+.leaflet-container.leaflet-touch .leaflet-bar,
+.leaflet-container.leaflet-touch .leaflet-control-layers {
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.leaflet-container .leaflet-control-layers {
+  background: var(--map-bg);
+  color: var(--map-fg);
+}
+
+/* The picture of the button is dark grey: turned light. */
+.leaflet-container .leaflet-control-layers-toggle {
+  filter: invert(1) brightness(1.5);
+}
+
+.leaflet-container .leaflet-control.leaflet-control-attribution,
+.leaflet-container .leaflet-control-scale-line {
+  background: rgba(74, 74, 74, 0.8);
+  color: var(--map-fg);
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: #8ab4f8;
+}
+
+.leaflet-container .leaflet-control-scale-line {
+  border-color: #aaa;
+  text-shadow: none;
+}
+
+.leaflet-container .leaflet-tooltip {
+  background-color: var(--map-bg);
+  border-color: var(--map-bg);
+  color: var(--map-fg);
+}
+
+.leaflet-container .leaflet-tooltip-top::before {
+  border-top-color: var(--map-bg);
+}
+
+.leaflet-container .leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--map-bg);
+}
+
+.leaflet-container .leaflet-tooltip-left::before {
+  border-left-color: var(--map-bg);
+}
+
+.leaflet-container .leaflet-tooltip-right::before {
+  border-right-color: var(--map-bg);
+}
+
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
+  background: var(--map-bg);
+  color: var(--map-fg);
+}
+
+/* Place search on the map (tz.md, § 5.3). */
 .search-box {
   width: 300px;
-  background: #fff;
-  color: #222;
+  background: var(--map-bg);
+  color: var(--map-fg);
   font: 13px 'Segoe UI', sans-serif;
 }
 
@@ -716,23 +793,27 @@ body.grid.grid-photo #strip {
   background: transparent;
 }
 
+.search-box input::placeholder {
+  color: var(--map-fg-dim);
+}
+
 .search-clear {
   border: none;
   background: transparent;
   width: 28px;
   font-size: 16px;
-  color: #777;
+  color: var(--map-fg-dim);
   cursor: pointer;
 }
 
 .search-clear:hover {
-  color: #222;
+  color: #fff;
 }
 
 .search-message {
   padding: 4px 8px 6px;
-  color: #555;
-  border-top: 1px solid #ddd;
+  color: var(--map-fg-dim);
+  border-top: 1px solid var(--map-line);
 }
 
 .search-message[hidden],
@@ -746,7 +827,7 @@ body.grid.grid-photo #strip {
   padding: 0;
   max-height: 300px;
   overflow-y: auto;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--map-line);
 }
 
 .search-results li {
@@ -758,7 +839,8 @@ body.grid.grid-photo #strip {
 }
 
 .search-results li.active {
-  background: #e3efff;
+  background: #4a6c94;
+  color: #fff;
 }
 
 /* The places (tz.md, § 5.3): the name, the key of a favourite and the star. */
@@ -779,7 +861,7 @@ body.grid.grid-photo #strip {
 /* The key of a favourite place, Ctrl+1…9 (tz.md, § 5.3): pale, as the keys in a menu. */
 .search-key {
   flex: none;
-  color: #888;
+  color: var(--map-fg-dim);
 }
 
 /* The star of a place (tz.md, § 5.3): empty in the history, filled for a favourite. */
@@ -788,7 +870,7 @@ body.grid.grid-photo #strip {
   width: 22px;
   border: none;
   background: transparent;
-  color: #999;
+  color: var(--map-fg-dim);
   font-size: 15px;
   cursor: pointer;
 }
@@ -800,7 +882,7 @@ body.grid.grid-photo #strip {
 
 /* The line between the history and the favourite places. */
 .search-history li.search-first-favorite {
-  border-top: 1px solid #ccc;
+  border-top: 1px solid var(--map-line);
 }
 
 /* The name of a favourite edited in the list. */
@@ -809,7 +891,7 @@ body.grid.grid-photo #strip {
   padding: 1px 4px;
   border: 1px solid #1a73e8;
   border-radius: 2px;
-  background: #fff;
+  background: #1e1e1e;
 }
 
 /* A favourite place on the map (§ 5.3): the star disc, with a shadow to stand out on any map. */
@@ -824,10 +906,6 @@ body.grid.grid-photo #strip {
 }
 
 /* Its name edited right above it. */
-.favorite-popup {
-  color-scheme: light;
-}
-
 .favorite-popup .leaflet-popup-content {
   margin: 6px;
 }
@@ -839,8 +917,8 @@ body.grid.grid-photo #strip {
   border: 1px solid #1a73e8;
   border-radius: 2px;
   font: 13px 'Segoe UI', sans-serif;
-  color: #222;
-  background: #fff;
+  color: var(--map-fg);
+  background: #1e1e1e;
   outline: none;
 }
 
@@ -860,12 +938,18 @@ body.grid.grid-photo #strip {
   box-shadow: 0 0 0 2px #fff, 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 
-/* Thumbnail over a hovered marker (tz.md, § 4.8.2); --hover-size comes from the settings. */
+/* Thumbnail over a hovered marker (tz.md, § 4.8.2); --hover-size comes from the settings. In a
+   white frame, as the thumbnails of a group and those of the thumbnail mode. */
 .leaflet-tooltip.hover-thumb {
   padding: 3px;
   border: none;
+  background: #fff;
   border-radius: 4px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.leaflet-tooltip.hover-thumb::before {
+  border-top-color: #fff;
 }
 
 .hover-thumb img {
